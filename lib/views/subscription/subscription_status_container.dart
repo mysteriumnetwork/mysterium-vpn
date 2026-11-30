@@ -11,6 +11,7 @@ import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/components/components.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
@@ -37,10 +38,16 @@ class SubscriptionStatusContainer extends HookConsumerWidget {
       final plansStore = ref.read(subscriptionPlansStorePOD);
       final subscriptionStore = ref.read(subscriptionStorePOD);
       Future.microtask(() async {
-        final products = await plansStore.future;
+        final List<PurchasableProduct> products;
+        try {
+          products = await plansStore.future;
+        } catch (_) {
+          refreshAll().ignore();
+          return;
+        }
         if (products.isEmpty) {
-          await subscriptionStore.refreshSubscriptionConfig();
-          await plansStore.refresh();
+          await subscriptionStore.ensureSubscriptionConfigLoaded();
+          plansStore.refresh().ignore();
         }
       });
 

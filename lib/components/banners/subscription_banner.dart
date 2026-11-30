@@ -17,7 +17,7 @@ class SubscriptionBanner extends HookConsumerWidget {
     final subscriptionStore = ref.watch(subscriptionStorePOD);
 
     return Observer(
-      builder: (context) => switch (subscriptionStore.subscriptionFuture.status) {
+      builder: (context) => switch (subscriptionStore.loadStatus) {
         FutureStatus.pending => StateCard(
           icon: UntitledUI.shopping_cart_02,
           message: S.current.checkSubsStatusTitle,
@@ -28,7 +28,7 @@ class SubscriptionBanner extends HookConsumerWidget {
           supportingText: S.current.checkSubsStatusFailedDesc,
           primaryButton: ButtonSecondary(
             size: ButtonSize.small,
-            onPressed: subscriptionStore.refreshSubscription,
+            onPressed: () => subscriptionStore.refreshAll().ignore(),
             child: Text(S.current.retryBtn),
           ),
         ),

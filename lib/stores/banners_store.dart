@@ -48,7 +48,7 @@ abstract class _BannersStore with Store {
 
   @computed
   bool get shouldShowSubscriptionBanner {
-    final status = _subscriptionStore.subscriptionFuture.status;
+    final status = _subscriptionStore.loadStatus;
     if (status == FutureStatus.pending || status == FutureStatus.rejected) {
       return true;
     }

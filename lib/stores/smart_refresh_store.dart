@@ -92,6 +92,10 @@ abstract class _SmartRefreshStore
 
   @visibleForTesting
   Future<void> refreshSubscriptionOnResume() async {
+    // Only fetches if the config never loaded, and swallows its own failures.
+    if (_authSessionStore.isAuthenticated) {
+      unawaited(_subscriptionStore.ensureSubscriptionConfigLoaded());
+    }
     try {
       await _subscriptionStore.refreshSubscription(force: true);
     } on Object catch (e, stack) {

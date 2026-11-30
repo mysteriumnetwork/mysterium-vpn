@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mobx/mobx.dart' hide when;
@@ -30,6 +32,14 @@ void main() {
   late PurchasableProduct planPlusAnnual;
   late SubscriptionPlanFeatures featuresBasic;
   late SubscriptionPlanFeatures featuresPlus;
+
+  final loadedConfig = SubscriptionConfigResponse(
+    gateways: [SubscriptionConfigResponseGatewaysInner(name: 'apple', enabled: true)],
+    plans: [],
+    countries: [],
+    stripePublishableKey: '',
+    stripeReturnUrl: '',
+  );
 
   setUp(() {
     mockService = MockSubscriptionRepository();
@@ -67,17 +77,8 @@ void main() {
     when(mockSubscriptionStore.subscriptionFuture)
         .thenAnswer((_) => ObservableFuture.value(Subscription.empty()));
 
-    when(mockSubscriptionStore.subscriptionConfigFuture).thenAnswer(
-      (_) => ObservableFuture.value(
-        SubscriptionConfigResponse(
-          gateways: [SubscriptionConfigResponseGatewaysInner(name: 'apple', enabled: true)],
-          plans: [],
-          countries: [],
-          stripePublishableKey: '',
-          stripeReturnUrl: '',
-        ),
-      ),
-    );
+    when(mockSubscriptionStore.subscriptionConfigFuture)
+        .thenAnswer((_) => ObservableFuture.value(loadedConfig));
 
     when(
       mockService.getProductsDetails(any, any),
@@ -299,6 +300,149 @@ void main() {
       final result = store.bestValueProducts;
 
       expect(result, equals([planBasicAnnual, planPlusAnnual]));
+    });
+  });
+
+  group('recovering from a failed load', () {
+    /// A mock getter is not observable; these let the store's reactions see a swapped future.
+    late Observable<ObservableFuture<SubscriptionConfigResponse?>> configFuture;
+    late Observable<ObservableFuture<Subscription>> subscriptionFuture;
+
+    SubscriptionPlansStore newStore() {
+      final store = SubscriptionPlansStore(
+        mockService,
+        mockSubscriptionStore,
+        mockRemoteConfigStore,
+        mockInAppPurchase,
+        testPlatformGateway: 'apple',
+      );
+      addTearDown(store.dispose);
+      return store;
+    }
+
+    void loadConfig() =>
+        runInAction(() => configFuture.value = ObservableFuture.value(loadedConfig));
+
+    setUp(() {
+      configFuture = Observable(ObservableFuture.error(Exception('offline')));
+      subscriptionFuture = Observable(ObservableFuture.value(Subscription.empty()));
+      when(mockSubscriptionStore.subscriptionConfigFuture).thenAnswer((_) => configFuture.value);
+      when(mockSubscriptionStore.subscriptionFuture).thenAnswer((_) => subscriptionFuture.value);
+    });
+
+    test('a failed config rejects the product list', () async {
+      final store = newStore();
+
+      await expectLater(store.future, throwsException);
+
+      expect(store.future.status, FutureStatus.rejected);
+    });
+
+    test('reloads the products once the config becomes available', () async {
+      final store = newStore();
+      await expectLater(store.future, throwsException);
+
+      loadConfig();
+      await pumpEventQueue();
+
+      expect(store.future.status, FutureStatus.fulfilled);
+      expect(store.future.value, hasLength(4));
+    });
+
+    test('waits for the subscription as well as the config', () async {
+      runInAction(() => subscriptionFuture.value = ObservableFuture.error(Exception('offline')));
+      final store = newStore();
+      await expectLater(store.future, throwsException);
+
+      loadConfig();
+      await pumpEventQueue();
+      verifyNever(mockService.getProductsDetails(any, any));
+
+      runInAction(() => subscriptionFuture.value = ObservableFuture.value(Subscription.empty()));
+      await pumpEventQueue();
+
+      expect(store.future.value, hasLength(4));
+      verify(mockService.getProductsDetails(any, any)).called(1);
+    });
+
+    test('retries a load that was still waiting on the failed config', () async {
+      final subscription = Completer<Subscription>();
+      runInAction(() => subscriptionFuture.value = ObservableFuture(subscription.future));
+      final store = newStore();
+      final firstLoad = store.future;
+      // Lets the load reach its inputs while the config is still the failed one.
+      await pumpEventQueue();
+
+      loadConfig();
+      subscription.complete(Subscription.empty());
+      await expectLater(firstLoad, throwsException);
+      await pumpEventQueue();
+
+      expect(store.future.status, FutureStatus.fulfilled);
+      expect(store.future.value, hasLength(4));
+      verify(mockService.getProductsDetails(any, any)).called(1);
+    });
+
+    test('reports loading while a failed load is retried', () async {
+      final store = newStore();
+      await expectLater(store.future, throwsException);
+
+      final config = Completer<SubscriptionConfigResponse?>();
+      runInAction(() => configFuture.value = ObservableFuture(config.future));
+      final retry = store.refresh();
+
+      expect(store.future.status, FutureStatus.pending);
+
+      config.complete(loadedConfig);
+      await retry;
+    });
+
+    test('does not repeat a retry that started with the recovery', () async {
+      final store = newStore();
+      await expectLater(store.future, throwsException);
+
+      final config = Completer<SubscriptionConfigResponse?>();
+      runInAction(() => configFuture.value = ObservableFuture(config.future));
+      final retry = store.refresh();
+      config.complete(loadedConfig);
+      await retry;
+      await pumpEventQueue();
+
+      verify(mockService.getProductsDetails(any, any)).called(1);
+    });
+
+    test('a reload that fails after a plan change is not reported as an error', () async {
+      newStore();
+
+      runInAction(
+        () => subscriptionFuture.value = ObservableFuture.value(
+          Subscription(active: true, planId: 'plan_monthly_plus'),
+        ),
+      );
+
+      await pumpEventQueue();
+    });
+
+    test('does not start a load nobody asked for', () async {
+      newStore();
+
+      loadConfig();
+      await pumpEventQueue();
+
+      verifyNever(mockService.getProductsDetails(any, any));
+    });
+
+    test('does not reload products that loaded with the config', () async {
+      final pending = Completer<SubscriptionConfigResponse?>();
+      runInAction(() => configFuture.value = ObservableFuture(pending.future));
+      final store = newStore();
+      final firstLoad = store.future;
+
+      pending.complete(loadedConfig);
+      await firstLoad;
+      await pumpEventQueue();
+
+      verify(mockService.getProductsDetails(any, any)).called(1);
     });
   });
 }
