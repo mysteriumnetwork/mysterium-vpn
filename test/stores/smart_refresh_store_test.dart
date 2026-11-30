@@ -84,6 +84,34 @@ void main() {
     verify(logger.handle(error, any)).called(1);
   });
 
+  test('resume retries the subscription config for a signed-in user', () async {
+    when(authSession.isAuthenticated).thenReturn(true);
+    final store = buildStore();
+
+    await store.refreshSubscriptionOnResume();
+
+    verify(subscriptions.ensureSubscriptionConfigLoaded()).called(1);
+  });
+
+  test('resume leaves the subscription config alone when signed out', () async {
+    final store = buildStore();
+
+    await store.refreshSubscriptionOnResume();
+
+    verifyNever(subscriptions.ensureSubscriptionConfigLoaded());
+  });
+
+  test('resume retries the config even when the subscription refresh fails', () async {
+    when(authSession.isAuthenticated).thenReturn(true);
+    when(subscriptions.refreshSubscription(force: anyNamed('force')))
+        .thenAnswer((_) async => throw Exception('offline'));
+    final store = buildStore();
+
+    await store.refreshSubscriptionOnResume();
+
+    verify(subscriptions.ensureSubscriptionConfigLoaded()).called(1);
+  });
+
   group('plan changes', () {
     /// The reaction is debounced by 200ms.
     Future<void> settle(WidgetTester tester) => tester.pump(const Duration(milliseconds: 300));

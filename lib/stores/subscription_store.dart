@@ -114,6 +114,18 @@ abstract class _SubscriptionStore with Store {
       _subscriptionFuture.status == FutureStatus.pending ||
       subscriptionConfigFuture.status == FutureStatus.pending;
 
+  /// Subscription and config as one: pending while either loads, else rejected if either failed.
+  @computed
+  FutureStatus get loadStatus {
+    if (isSubscriptionLoading) {
+      return FutureStatus.pending;
+    }
+    final failed =
+        _subscriptionFuture.status == FutureStatus.rejected ||
+        subscriptionConfigFuture.status == FutureStatus.rejected;
+    return failed ? FutureStatus.rejected : FutureStatus.fulfilled;
+  }
+
   @computed
   StoreState get storeState => switch (subscriptionConfigFuture.status) {
     FutureStatus.pending => StoreState.loading,
@@ -319,9 +331,16 @@ abstract class _SubscriptionStore with Store {
       );
   }
 
-  Future<Subscription> updateSubscription(Future<Subscription> Function() update) async {
-    _subscriptionFuture = _subscriptionFuture.replace(update());
-    return await _subscriptionFuture;
+  Future<Subscription> updateSubscription(Future<Subscription> Function() update) async =>
+      _trackKeepingLoaded(update());
+
+  /// Tracks [next]; a failure keeps the loaded subscription but still reaches the caller.
+  Future<Subscription> _trackKeepingLoaded(Future<Subscription> next) {
+    final loaded = _subscriptionFuture.value;
+    _subscriptionFuture = _subscriptionFuture.replaceOrReset(
+      loaded == null ? next : next.catchError((Object _) => loaded),
+    );
+    return next;
   }
 
   Future<String?> _fetchOtherSubscriber() async {
@@ -351,16 +370,17 @@ abstract class _SubscriptionStore with Store {
         _subscriptionFuture.value?.active == false ||
         (_subscriptionFuture.value?.isExpired ?? false) ||
         _subscriptionFuture.status == FutureStatus.rejected) {
-      _subscriptionFuture = _subscriptionFuture.replaceOrReset(_fetchSubscription());
+      return await _trackKeepingLoaded(_fetchSubscription());
     }
 
     return await _subscriptionFuture;
   }
 
+  /// No-op once the config has loaded; a failed fetch is retried.
   @action
-  Future<api.SubscriptionConfigResponse?> refreshSubscriptionConfig() async {
+  Future<api.SubscriptionConfigResponse?> ensureSubscriptionConfigLoaded() async {
     try {
-      return await _configStore.refreshConfig();
+      return await _configStore.ensureLoaded();
     } catch (e, stack) {
       if (kDebugMode) {
         log('Failed to refresh subscription config', error: e, stackTrace: stack);
@@ -379,20 +399,26 @@ abstract class _SubscriptionStore with Store {
 
   @action
   Future<void> refreshAll() async {
-    await Future.wait([refreshSubscriptionConfig(), refreshSubscription()]);
+    await Future.wait([ensureSubscriptionConfigLoaded(), refreshSubscription()]);
     await refreshOtherSubscriber();
   }
 
   @action
   Future<void> pauseSubscription(String periodCode) async {
     await _subscriptionService.pauseSubscription(periodCode);
-    await refreshSubscription(force: true);
+    await _reloadAfterChange();
   }
 
   @action
   Future<void> resumeSubscription() async {
     await _subscriptionService.resumeSubscription();
-    await refreshSubscription(force: true);
+    await _reloadAfterChange();
+  }
+
+  /// The loaded subscription predates the change, so a failure must not keep it.
+  Future<void> _reloadAfterChange() async {
+    _subscriptionFuture = _subscriptionFuture.replaceOrReset(_fetchSubscription());
+    await _subscriptionFuture;
   }
 
   Future<api.OrderSummaryResponse> calculateOrderBreakdown({

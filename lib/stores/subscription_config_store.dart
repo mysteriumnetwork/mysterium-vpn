@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:mobx/mobx.dart';
-import 'package:mysterium_vpn/common/extensions/observable_future_extensions.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
@@ -17,7 +16,7 @@ abstract class _SubscriptionConfigStore with Store, Disposeable {
     _reactions = [
       reaction((_) => _authSessionStore.accessToken, (token) {
         if (token != null) {
-          _future = ObservableFuture(_fetch());
+          ensureLoaded().ignore();
         }
       }, fireImmediately: true),
     ];
@@ -37,10 +36,18 @@ abstract class _SubscriptionConfigStore with Store, Disposeable {
     return config;
   }
 
+  /// Fetches unless a config is loaded or loading.
   @action
-  Future<SubscriptionConfigResponse?> refreshConfig() async {
-    _future = _future.replaceOrReset(_fetch());
-    return await _future;
+  Future<SubscriptionConfigResponse?> ensureLoaded() {
+    if (_future.value == null && _future.status != FutureStatus.pending) {
+      _future = ObservableFuture(_fetch());
+    }
+    return _future;
+  }
+
+  @action
+  void mockFailureStatus() {
+    _future = ObservableFuture.error(Exception('mock error'));
   }
 
   @override

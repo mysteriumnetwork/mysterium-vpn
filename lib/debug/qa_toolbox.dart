@@ -455,6 +455,13 @@ class QAToolbox extends HookConsumerWidget {
         },
       ),
       _QAActionButton(
+        label: 'Fail config',
+        onPressed: () async {
+          ref.read(subscriptionConfigStorePOD).mockFailureStatus();
+          showSnackbar('Subscription config set to failed');
+        },
+      ),
+      _QAActionButton(
         label: 'Mock Offer',
         onPressed: () async {
           await ref.read(subscriptionLimitedTimeOfferStorePOD).mockOffer();

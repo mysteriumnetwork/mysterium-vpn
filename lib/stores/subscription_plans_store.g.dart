@@ -50,6 +50,24 @@ mixin _$SubscriptionPlansStore on _SubscriptionPlansStore, Store {
         name: '_SubscriptionPlansStore.bestValueProducts',
       )).value;
 
+  late final _$_inputsFailedAtom = Atom(
+    name: '_SubscriptionPlansStore._inputsFailed',
+    context: context,
+  );
+
+  @override
+  bool get _inputsFailed {
+    _$_inputsFailedAtom.reportRead();
+    return super._inputsFailed;
+  }
+
+  @override
+  set _inputsFailed(bool value) {
+    _$_inputsFailedAtom.reportWrite(value, super._inputsFailed, () {
+      super._inputsFailed = value;
+    });
+  }
+
   late final _$_futureAtom = Atom(name: '_SubscriptionPlansStore._future', context: context);
 
   ObservableFuture<List<PurchasableProduct>> get future {
