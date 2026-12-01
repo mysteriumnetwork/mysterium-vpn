@@ -1,5 +1,4 @@
-/// Tunables for signed domain discovery, delivered as a single ConfigCat JSON
-/// value (`domainDiscoveryConfig`).
+/// Tunables for domain discovery, from the ConfigCat JSON `domainDiscoveryConfig`.
 class DiscoveryTuning {
   const DiscoveryTuning({
     this.enabled = true,
@@ -11,8 +10,7 @@ class DiscoveryTuning {
   factory DiscoveryTuning.fromJson(Map<String, dynamic> json) {
     const defaults = DiscoveryTuning();
 
-    // A day is the ceiling for every interval here: anything longer is a typo,
-    // and silently honouring it would strand the feature for that long.
+    // Anything over a day is a typo that would strand the feature that long.
     const ceilingMinutes = 24 * 60;
 
     Duration minutes(String key, Duration fallback, {int min = 1}) {
@@ -25,8 +23,7 @@ class DiscoveryTuning {
 
     return DiscoveryTuning(
       enabled: enabled is bool ? enabled : defaults.enabled,
-      // Zero is meaningful only for the check interval: it turns the background
-      // warm-up off while leaving failover itself on.
+      // Zero turns the background check off and leaves failover on.
       checkInterval: minutes('checkIntervalMinutes', defaults.checkInterval, min: 0),
       cooldown: minutes('cooldownMinutes', defaults.cooldown),
       refreshInterval: minutes('refreshIntervalMinutes', defaults.refreshInterval),

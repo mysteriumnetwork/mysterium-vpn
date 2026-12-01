@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
@@ -23,14 +24,11 @@ class DomainDiscovery {
     Future<bool> Function()? online,
     DiscoveryTuning Function()? tuning,
     DiscoveryReporter? report,
-    this.verifier = const DiscoveryVerifier(),
+    DiscoveryVerifier verifier = const DiscoveryVerifier(),
     DateTime Function()? now,
+    Duration? resolveTimeout,
+    this.apiHosts = const {},
     this.browserHosts = const {},
-    this.resolveTimeout = defaultResolveTimeout,
-    this.sources = const [
-      'https://static-resources-hub.github.io/config.json',
-      'https://raw.githubusercontent.com/static-resources-hub/static-resources-hub.github.io/main/config.json',
-    ],
   }) : _read = read,
        _write = write,
        _client = client ?? Dio(),
@@ -38,11 +36,22 @@ class DomainDiscovery {
        _online = online ?? (() async => true),
        _tuning = tuning,
        _report = report,
-       _now = now ?? DateTime.now;
+       _verifier = verifier,
+       _now = now ?? DateTime.now,
+       resolveTimeout = resolveTimeout ?? const Duration(seconds: 6);
 
-  static const cacheKey = 'domain_discovery_v1';
-  static const probeTimeout = Duration(seconds: 3);
-  static const defaultResolveTimeout = Duration(seconds: 6);
+  static final cacheKey = StorageKeys.domainDiscovery.name;
+  static const _timeout = Duration(seconds: 3);
+  static const _sources = [
+    'https://static-resources-hub.github.io/config.json',
+    'https://raw.githubusercontent.com/static-resources-hub/static-resources-hub.github.io/main/config.json',
+  ];
+
+  /// API hosts that may fail over. With [browserHosts], the only hosts touched.
+  final Set<String> apiHosts;
+
+  /// Hosts opened in a browser or web view.
+  final Set<String> browserHosts;
 
   /// Longest a link tap may wait on discovery.
   final Duration resolveTimeout;
@@ -54,31 +63,27 @@ class DomainDiscovery {
   final Future<bool> Function() _online;
   final DiscoveryTuning Function()? _tuning;
   final DiscoveryReporter? _report;
+  final DiscoveryVerifier _verifier;
   final DateTime Function() _now;
-  final Set<String> browserHosts;
-  final List<String> sources;
-  final DiscoveryVerifier verifier;
   final _records = <String, _DomainRecord>{};
   final _warmed = <String, DateTime>{};
   final _exhausted = <String>{};
+  final _confirming = <String, Future<void>>{};
   DiscoveryConfig? _config;
+  Object? _cachedConfig;
+  DateTime? _fetchedAt;
   DateTime? _lastAttempt;
   int _refreshFailures = 0;
   Future<void>? _refreshing;
+  Future<void>? _verifying;
   Future<void> _writing = Future.value();
-  Future<void>? _loading;
+  bool _loaded = false;
   bool _closed = false;
 
-  // Read live: the store memoises the decode, and a kill switch must not lag.
-  DiscoveryTuning get settings => _tuning?.call() ?? const DiscoveryTuning();
+  // Read live: a kill switch must not lag.
+  DiscoveryTuning get _settings => _tuning?.call() ?? const DiscoveryTuning();
 
-  bool get enabled => settings.enabled;
-
-  Duration get cooldown => settings.cooldown;
-
-  Duration get refreshInterval => settings.refreshInterval;
-
-  Duration get checkInterval => settings.checkInterval;
+  bool get enabled => _settings.enabled;
 
   Future<bool> _isOnline() async {
     try {
@@ -88,18 +93,61 @@ class DomainDiscovery {
     }
   }
 
-  bool supports(Uri uri) => uri.scheme == 'https' && uri.port == 443;
+  bool supports(Uri uri) =>
+      uri.scheme == 'https' &&
+      uri.port == 443 &&
+      (apiHosts.contains(uri.host) || browserHosts.contains(uri.host));
 
+  bool _browser(Uri uri) => browserHosts.contains(uri.host) && supports(uri);
+
+  String _kind(Uri original) => browserHosts.contains(original.host) ? 'web' : 'api';
+
+  /// The hosts to try, best first, from what is already known.
   Future<List<Uri>> cachedCandidates(Uri original) async {
     if (!enabled || !supports(original)) {
       return [original];
     }
-    await _load();
-    final alternatives = _config?.mappings[original.host];
-    if (alternatives == null || alternatives.isEmpty) {
+    _load();
+    final record = _records[original.origin];
+    // Every request of an unblocked user: nothing to rank, nothing to verify.
+    if (record == null) {
       return [original];
     }
-    final hosts = {original.host, ...alternatives}.toList();
+    _recheck(original, record);
+    return _ranked(original);
+  }
+
+  // A lapsed cooldown re-tests the primary with a health check, never a live request.
+  void _recheck(Uri original, _DomainRecord record) {
+    final preferred = record.preferred;
+    final now = _now();
+    bool cooling(String host) => record.failed[host]?.isAfter(now) ?? false;
+    if (preferred == null || cooling(preferred) || cooling(original.host)) {
+      return;
+    }
+    // Renewed up front, so the check runs once per cooldown however it ends.
+    record.failed[original.host] = now.add(_settings.cooldown);
+    unawaited(_check(original, answered: original.replace(host: preferred)));
+  }
+
+  Future<List<Uri>> candidatesAfterFailure(Uri original) async {
+    if (!enabled || !supports(original)) {
+      return [original];
+    }
+    _load();
+    await _loadConfig();
+    if (!_closed) {
+      await (_refreshing ??= _refresh().whenComplete(() => _refreshing = null));
+    }
+    return _ranked(original);
+  }
+
+  Future<List<Uri>> _ranked(Uri original) async {
+    await _loadConfig();
+    final alternatives = _config?.mappings[original.host];
+    if (alternatives == null) {
+      return [original];
+    }
     final record = _records[original.origin];
     final now = _now();
     int rank(String host) {
@@ -112,27 +160,12 @@ class DomainDiscovery {
       return host == record?.preferred ? 1 : 2;
     }
 
-    final ordered = hosts.indexed.toList()
-      ..sort((a, b) {
-        final comparison = rank(a.$2).compareTo(rank(b.$2));
-        return comparison == 0 ? a.$1.compareTo(b.$1) : comparison;
-      });
-    return ordered.map((host) => original.replace(host: host.$2)).toList();
+    final hosts = {original.host, ...alternatives}.toList();
+    mergeSort(hosts, compare: (a, b) => rank(a).compareTo(rank(b)));
+    return [for (final host in hosts) original.replace(host: host)];
   }
 
-  Future<List<Uri>> candidatesAfterFailure(Uri original) async {
-    if (!enabled) {
-      return [original];
-    }
-    await _load();
-    if (!_closed && supports(original)) {
-      await (_refreshing ??= _refresh().whenComplete(() => _refreshing = null));
-    }
-    return cachedCandidates(original);
-  }
-
-  /// Whether anything is known to be blocked. Cross-origin on purpose: a
-  /// blocked API is taken as evidence that the web host is blocked too.
+  /// Whether any origin is known to be blocked; a blocked API implicates the web host too.
   bool get degraded => enabled && _records.values.any(_evidence);
 
   Future<void> record(
@@ -144,26 +177,31 @@ class DomainDiscovery {
     if (!enabled || !supports(original)) {
       return;
     }
-    await _load();
+    _load();
     final origin = original.origin;
+    if (success) {
+      _exhausted.remove(origin);
+    }
     // The path every request of an unblocked user takes: nothing to remember.
     if (success && candidate.host == original.host && !_records.containsKey(origin)) {
+      return;
+    }
+    // A fallback failing opens no episode: only the primary's trouble does.
+    if (!success && candidate.host != original.host && !_records.containsKey(origin)) {
       return;
     }
     // Without a network a failure says nothing about blocking.
     if (!success && !await _isOnline()) {
       return;
     }
+    await _loadConfig();
+    final config = _config;
     // Only a loaded config can prove a host has no alternatives.
-    final alternatives = _config?.mappings[original.host];
-    if (_config != null && (alternatives == null || alternatives.isEmpty)) {
+    if (config != null && !config.mappings.containsKey(original.host)) {
       if (_records.remove(origin) != null) {
         await _save();
       }
       return;
-    }
-    if (success) {
-      _exhausted.remove(origin);
     }
     final now = _now();
     final record = _records.putIfAbsent(origin, _DomainRecord.new);
@@ -176,13 +214,18 @@ class DomainDiscovery {
     if (success) {
       // Only ever a fallback: the original sorts first anyway.
       final preferred = candidate.host == original.host ? null : candidate.host;
-      changed = changed || record.preferred != preferred;
+      changed |= record.preferred != preferred;
       record.preferred = preferred;
-      final cleared = record.failed.remove(candidate.host) != null;
-      changed = changed || cleared;
+      if (preferred == null) {
+        // The primary answering ends the episode, fallback cooldowns included.
+        changed |= record.failed.isNotEmpty;
+        record.failed.clear();
+      } else {
+        changed |= record.failed.remove(candidate.host) != null;
+      }
     } else if (!record.failed.containsKey(candidate.host)) {
       // An existing cooldown does not slide.
-      record.failed[candidate.host] = now.add(cooldown);
+      record.failed[candidate.host] = now.add(_settings.cooldown);
       changed = true;
     }
     _reportTransition(
@@ -192,6 +235,10 @@ class DomainDiscovery {
       hadPreferred: hadPreferred,
       reason: reason,
     );
+    // Back on the path that remembers nothing.
+    if (record.isEmpty) {
+      _records.remove(origin);
+    }
     if (changed) {
       await _save();
     }
@@ -212,7 +259,7 @@ class DomainDiscovery {
     if (report == null) {
       return;
     }
-    final kind = browserHosts.contains(original.host) ? 'web' : 'api';
+    final kind = _kind(original);
     final host = original.host;
     if (!wasFailing && _failing(record)) {
       report(AnalyticsEvent.domainBlockDetected, {'kind': kind, 'host': host, 'reason': reason});
@@ -236,7 +283,7 @@ class DomainDiscovery {
       return;
     }
     _report?.call(AnalyticsEvent.domainFailoverExhausted, {
-      'kind': browserHosts.contains(original.host) ? 'web' : 'api',
+      'kind': _kind(original),
       'host': original.host,
       'candidates': candidates,
     });
@@ -251,7 +298,7 @@ class DomainDiscovery {
       Duration(minutes: 30),
     ];
     if (_refreshFailures == 0 || _refreshFailures > backoff.length) {
-      return refreshInterval;
+      return _settings.refreshInterval;
     }
     return backoff[_refreshFailures - 1];
   }
@@ -264,35 +311,30 @@ class DomainDiscovery {
     if (!await _isOnline()) {
       return;
     }
-    _lastAttempt = _now();
-    for (final source in sources) {
-      final token = CancelToken();
-      _logger?.info('[discovery] Fetching configuration from ${Uri.parse(source).origin}');
+    final started = _lastAttempt = _now();
+    for (final source in _sources) {
+      final origin = Uri.parse(source).origin;
+      _logger?.info('[discovery] Fetching configuration from $origin');
       try {
-        final fetched = await _fetchConfig(source, token).timeout(
-          const Duration(seconds: 3),
-          onTimeout: () {
-            token.cancel('Discovery timeout');
-            throw TimeoutException('Discovery timeout');
-          },
-        );
+        final fetched = await _within(_timeout, (token) => _fetchConfig(source, token));
         if (fetched.version < (_config?.version ?? 0)) {
           throw const FormatException('Discovery configuration is older than the cached one');
         }
         _config = fetched;
-        _logger?.info(
-          '[discovery] Verified configuration from ${Uri.parse(source).origin}: '
-          '${_config!.mappings.length} domain mappings',
-        );
+        _fetchedAt = started;
         _refreshFailures = 0;
+        _logger?.info(
+          '[discovery] Verified configuration from $origin: '
+          '${fetched.mappings.length} domain mappings',
+        );
         await _save();
         return;
       } on Exception catch (error) {
+        // The previous configuration stays in use.
         _logger?.warning(
           '[discovery] Configuration fetch or verification failed for '
-          '${Uri.parse(source).origin} (${error.runtimeType})',
+          '$origin (${error.runtimeType})',
         );
-        // Preserve the previous configuration during discovery outages.
       }
       if (_closed) {
         return;
@@ -331,12 +373,26 @@ class DomainDiscovery {
       }
       bytes.addAll(chunk);
     }
-    return DiscoveryConfig.parse(utf8.decode(bytes), verifier: verifier, now: _now());
+    return DiscoveryConfig.parse(utf8.decode(bytes), verifier: _verifier, now: _now());
   }
 
-  Future<void> _load() => _loading ??= _loadVerifiedCache();
+  Future<T> _within<T>(Duration limit, Future<T> Function(CancelToken) run) {
+    final token = CancelToken();
+    return run(token).timeout(
+      limit,
+      onTimeout: () {
+        token.cancel('Discovery timeout');
+        throw TimeoutException('Discovery timeout');
+      },
+    );
+  }
 
-  Future<void> _loadVerifiedCache() async {
+  // Cheap and synchronous: the cached config is only verified once it is needed.
+  void _load() {
+    if (_loaded) {
+      return;
+    }
+    _loaded = true;
     try {
       final raw = _read(cacheKey);
       if (raw == null || raw.length > 2 << 20) {
@@ -346,142 +402,137 @@ class DomainDiscovery {
       if (json is! Map<String, dynamic>) {
         return;
       }
-      final config = json['config'];
-      if (config != null) {
-        _config = await DiscoveryConfig.parse(
-          jsonEncode(config),
-          verifier: verifier,
-          allowExpired: true,
-          now: _now(),
-        );
-        _logger?.info(
-          '[discovery] Loaded verified configuration from cache: '
-          '${_config!.mappings.length} domain mappings'
-          '${_config!.expiresAt.isAfter(_now()) ? '' : ' (expired; retained for offline recovery)'}',
-        );
-        final fetched = json['fetched_at'];
-        if (fetched is String && _config!.expiresAt.isAfter(_now())) {
-          _lastAttempt = DateTime.tryParse(fetched);
-        }
-      }
-      final warmed = json['warmed'];
-      if (warmed is Map<String, dynamic>) {
-        for (final entry in warmed.entries) {
-          final value = entry.value;
-          final at = value is String ? DateTime.tryParse(value) : null;
-          if (at != null) {
-            _warmed[entry.key] = at;
-          }
-        }
-      }
+      _cachedConfig = json['config'];
+      final fetched = json['fetched_at'];
+      _fetchedAt = fetched is String ? DateTime.tryParse(fetched) : null;
+      _warmed.addAll(_instants(json['warmed']));
       final records = json['records'];
       if (records is Map<String, dynamic>) {
         for (final entry in records.entries) {
-          final value = entry.value;
-          if (value is! Map<String, dynamic>) {
-            continue;
+          final record = _DomainRecord.fromJson(entry.value);
+          if (!record.isEmpty) {
+            _records[entry.key] = record;
           }
-          final record = _DomainRecord();
-          final preferred = value['preferred'];
-          if (preferred is String) {
-            record.preferred = preferred;
-          }
-          final failures = value['failed'];
-          if (failures is Map<String, dynamic>) {
-            for (final failure in failures.entries) {
-              final date = failure.value;
-              final until = date is String ? DateTime.tryParse(date) : null;
-              if (until != null) {
-                record.failed[failure.key] = until;
-              }
-            }
-          }
-          _records[entry.key] = record;
         }
       }
     } on Exception catch (error) {
-      _logger?.warning('[discovery] Ignoring invalid or unreadable cache (${error.runtimeType})');
       // Storage failures must not prevent requests.
+      _logger?.warning('[discovery] Ignoring unreadable cache (${error.runtimeType})');
+    }
+  }
+
+  Future<void> _loadConfig() => _verifying ??= _verifyCached();
+
+  Future<void> _verifyCached() async {
+    final cached = _cachedConfig;
+    if (cached == null) {
+      return;
+    }
+    try {
+      final config = await DiscoveryConfig.parse(
+        jsonEncode(cached),
+        verifier: _verifier,
+        allowExpired: true,
+      );
+      final expired = !config.expiresAt.isAfter(_now());
+      _config = config;
+      // An expired config is refetched on first use.
+      if (!expired) {
+        _lastAttempt = _fetchedAt;
+      }
+      _logger?.info(
+        '[discovery] Loaded verified configuration from cache: '
+        '${config.mappings.length} domain mappings'
+        '${expired ? ' (expired; retained for offline recovery)' : ''}',
+      );
+    } on Exception catch (error) {
+      _cachedConfig = null;
+      _logger?.warning('[discovery] Ignoring invalid cached configuration (${error.runtimeType})');
     }
   }
 
   Future<void> _save() {
     final json = jsonEncode({
-      'config': _config?.json,
-      'fetched_at': _utc(_lastAttempt),
+      'config': _config?.json ?? _cachedConfig,
+      'fetched_at': _utc(_fetchedAt),
       'warmed': _warmed.map((host, at) => MapEntry(host, _utc(at))),
-      'records': _records.map(
-        (origin, record) => MapEntry(origin, {
-          'preferred': record.preferred,
-          'failed': record.failed.map((host, until) => MapEntry(host, _utc(until))),
-        }),
-      ),
+      'records': _records.map((origin, record) => MapEntry(origin, record.toJson())),
     });
     return _writing = _writing.then((_) async {
       try {
         await _write(cacheKey, json);
       } on Exception catch (error) {
+        // In-memory state keeps working without persistence.
         _logger?.warning('[discovery] Could not persist cache (${error.runtimeType})');
-        // Keep using in-memory state if persistence is unavailable.
       }
     });
   }
 
-  // UTC, so a persisted instant survives a time-zone change.
-  String? _utc(DateTime? at) => at?.toUtc().toIso8601String();
-
   bool _due(String host) {
     final last = _warmed[host];
-    return last == null || _now().difference(last) >= checkInterval;
+    return last == null || _now().difference(last) >= _settings.checkInterval;
   }
 
-  /// Health-checks the browser hosts off the critical path: the only detector
-  /// of a blocked web host on a device whose API is fine.
+  /// Health-checks the browser hosts: the only detector of a web-only block.
   Future<void> warmBrowserHosts() async {
-    if (!enabled || checkInterval == Duration.zero) {
+    if (!enabled || _settings.checkInterval == Duration.zero) {
       return;
     }
-    await _load();
-    if (!await _isOnline()) {
+    _load();
+    final due = browserHosts.where(_due).toList();
+    if (due.isEmpty || !await _isOnline()) {
       return;
     }
-    var checked = false;
-    for (final host in browserHosts) {
-      final original = Uri.https(host);
-      if (_closed || !supports(original) || !_due(host)) {
-        continue;
-      }
+    for (final host in due) {
       _warmed[host] = _now();
-      checked = true;
-      final outcome = await _probe(original);
-      switch (outcome.kind) {
-        case _Probe.healthy:
-          await record(original, original, success: true);
-        case _Probe.blocked:
-          await recordBrowserFailure(original, original, reason: outcome.reason);
-        case _Probe.silent:
-          // Only a fallback answering tells dropped packets from a bad link.
-          final fallback = await _healthyFallback(original);
-          if (fallback != null) {
-            await record(original, original, success: false, reason: outcome.reason);
-            await record(original, fallback, success: true);
-          }
-        case _Probe.unhealthy:
-          // Our own edge failing: fail over, but record no block.
-          final fallback = await _healthyFallback(original);
-          if (fallback != null) {
-            await record(original, fallback, success: true);
-          }
-      }
-      if (outcome.kind != _Probe.healthy) {
-        _logger?.warning(
-          '[discovery] Browser host failed its background check: '
-          '${original.origin} (${outcome.reason})',
-        );
+      await _check(Uri.https(host));
+    }
+    await _save();
+  }
+
+  /// [original] failed a request the way a flaky link also does, then [fallback] answered.
+  Future<void> confirmBlock(Uri original, Uri fallback, {required String reason}) async {
+    if (!enabled || !supports(original)) {
+      return;
+    }
+    // Requests failing over together share one health check.
+    await (_confirming[original.origin] ??= _check(
+      original,
+      answered: fallback,
+      reason: reason,
+    ).whenComplete(() => _confirming.remove(original.origin)));
+  }
+
+  // Health-checks [original] and records the verdict; [answered] is a fallback seen working.
+  Future<void> _check(Uri original, {Uri? answered, String? reason}) async {
+    if (_closed) {
+      return;
+    }
+    final outcome = await _probe(original);
+    if (_closed) {
+      return;
+    }
+    if (outcome.kind == _Probe.healthy) {
+      await record(original, original, success: true);
+      return;
+    }
+    _logger?.warning('[discovery] Health check failed: ${original.origin} (${outcome.reason})');
+    var fallback = answered;
+    if (outcome.kind == _Probe.blocked) {
+      await candidatesAfterFailure(original);
+    } else {
+      // Only a fallback answering tells a block or an outage from a bad link.
+      fallback ??= await _healthyFallback(original);
+      if (fallback == null) {
+        return;
       }
     }
-    if (checked) {
-      await _save();
+    // Our own edge failing is an outage: fail over, but record no block.
+    if (outcome.kind != _Probe.unhealthy) {
+      await record(original, original, success: false, reason: reason ?? outcome.reason);
+    }
+    if (fallback != null) {
+      await record(original, fallback, success: true);
     }
   }
 
@@ -494,30 +545,25 @@ class DomainDiscovery {
     return null;
   }
 
-  /// Reports a navigation failure seen outside this service. [target] is the
-  /// URL that failed, recorded against [original]'s origin.
-  Future<void> recordBrowserFailure(
-    Uri original,
-    Uri target, {
-    String reason = 'webview_error',
-  }) async {
-    if (!enabled || !browserHosts.contains(original.host) || !supports(original)) {
+  /// Reports that [target], loaded for [original], failed outside this service.
+  Future<void> recordBrowserFailure(Uri original, Uri target) async {
+    if (!enabled || !_browser(original)) {
       return;
     }
-    await _load();
-    if (!await _isOnline()) {
-      return;
+    // One failed page load proves little about the primary: a health check decides.
+    if (target.host == original.host) {
+      return _check(original);
     }
     await candidatesAfterFailure(original);
-    await record(original, target, success: false, reason: reason);
+    await record(original, target, success: false, reason: 'webview_error');
   }
 
   /// The browser URL to open: [original] unless something is known to be blocked.
   Future<Uri> resolveBrowserUrl(Uri original) async {
-    if (!browserHosts.contains(original.host) || !supports(original)) {
+    if (!_browser(original)) {
       return original;
     }
-    await _load();
+    _load();
     if (!degraded) {
       return original;
     }
@@ -526,17 +572,17 @@ class DomainDiscovery {
   }
 
   Future<Uri> _probeCandidates(Uri original) async {
-    final ranked = await cachedCandidates(original);
-    // The primary is re-checked first once per interval, or it would never
-    // win a link back; otherwise probing it first only buys a timeout.
-    final recheck = checkInterval > Duration.zero && _due(original.host);
+    final ranked = await _ranked(original);
+    // Once per interval the primary goes first, or it would never win a link back.
+    final recheck = _settings.checkInterval > Duration.zero && _due(original.host);
     if (recheck) {
       _warmed[original.host] = _now();
       unawaited(_save());
     }
-    var candidates = recheck
-        ? [original, ...ranked.where((uri) => uri.host != original.host)]
-        : _fallbacksFirst(ranked, original);
+    var candidates = _fallbacksFirst(ranked, original);
+    if (recheck) {
+      candidates.insert(0, candidates.removeLast());
+    }
     final tried = <String>{};
     var refreshed = false;
     while (candidates.isNotEmpty) {
@@ -586,32 +632,20 @@ class DomainDiscovery {
 
   List<Uri> _fallbacksFirst(List<Uri> ranked, Uri original) => [
     ...ranked.where((uri) => uri.host != original.host),
-    ...ranked.where((uri) => uri.host == original.host),
+    original,
   ];
 
   // Silent means no answer at all, which alone cannot tell a block from a bad link.
   Future<({_Probe kind, String reason})> _probe(Uri candidate) async {
-    final token = CancelToken();
     try {
-      final health = candidate.replace(
-        path: '/api/v1/healthcheck',
-        query: '',
-        fragment: '',
-        userInfo: '',
+      final response = await _within(
+        _timeout,
+        (token) => _client.get<Object?>(
+          Uri.https(candidate.host, '/api/v1/healthcheck').toString(),
+          options: Options(followRedirects: false, validateStatus: (_) => true),
+          cancelToken: token,
+        ),
       );
-      final response = await _client
-          .get<Object?>(
-            health.toString(),
-            options: Options(followRedirects: false, validateStatus: (_) => true),
-            cancelToken: token,
-          )
-          .timeout(
-            probeTimeout,
-            onTimeout: () {
-              token.cancel('Health check timeout');
-              throw TimeoutException('Health check timeout');
-            },
-          );
       final status = response.statusCode ?? 0;
       final data = response.data;
       if (status == 200 && data is Map<String, dynamic> && data['status'] == 'OK') {
@@ -634,6 +668,40 @@ class DomainDiscovery {
 }
 
 class _DomainRecord {
+  _DomainRecord();
+
+  _DomainRecord.fromJson(Object? json) {
+    if (json is Map<String, dynamic>) {
+      final host = json['preferred'];
+      preferred = host is String ? host : null;
+      failed.addAll(_instants(json['failed']));
+    }
+  }
+
   String? preferred;
   final failed = <String, DateTime>{};
+
+  bool get isEmpty => preferred == null && failed.isEmpty;
+
+  Map<String, dynamic> toJson() => {
+    'preferred': preferred,
+    'failed': failed.map((host, until) => MapEntry(host, _utc(until))),
+  };
+}
+
+// UTC, so a persisted instant survives a time-zone change.
+String? _utc(DateTime? at) => at?.toUtc().toIso8601String();
+
+Map<String, DateTime> _instants(Object? json) {
+  final instants = <String, DateTime>{};
+  if (json is Map<String, dynamic>) {
+    for (final entry in json.entries) {
+      final value = entry.value;
+      final at = value is String ? DateTime.tryParse(value) : null;
+      if (at != null) {
+        instants[entry.key] = at;
+      }
+    }
+  }
+  return instants;
 }

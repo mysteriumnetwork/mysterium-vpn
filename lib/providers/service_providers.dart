@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:configcat_client/configcat_client.dart';
-
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -16,7 +15,6 @@ import 'package:mysterium_vpn/common/interceptors/refresh_token.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/common/interceptors/test_flags_interceptor.dart';
 import 'package:mysterium_vpn/common/interceptors/transport_errors.dart';
-import 'package:mysterium_vpn/common/ui/url_launcher.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/debug/network_logger/dio_network_logger_interceptor.dart';
 import 'package:mysterium_vpn/env.dart';
@@ -47,12 +45,12 @@ final domainDiscoveryPOD = Provider<DomainDiscovery>((ref) {
     logger: ref.watch(loggerPOD),
     read: prefs.getString,
     write: prefs.setString,
-    // read, not watch: watching would tear down this service and all three
-    // Dio instances built on it if the config store were ever invalidated.
+    // read, not watch: an invalidated store must not tear down the API client.
     tuning: () => ref.read(remoteConfigStorePOD).domainDiscoveryConfig,
     online: () async => (await Connectivity().checkConnectivity()).hasConnectivity,
     report: (event, parameters) =>
-        analyticsStoreRef?.logEvent(event, parameters: parameters).ignore(),
+        ref.read(analyticsStorePOD).logEvent(event, parameters: parameters).ignore(),
+    apiHosts: {Uri.parse(Env.baseUrl).host},
     browserHosts: {Env.webAppUri.host},
   );
   ref.onDispose(discovery.close);
@@ -85,7 +83,7 @@ final vpnApiDioPOD = Provider<Dio>((ref) {
   dio.httpClientAdapter = DiscoveryAdapter(
     dio.httpClientAdapter,
     ref.watch(domainDiscoveryPOD),
-    logger: ref.watch(loggerPOD),
+    logger: logger,
   );
 
   dio.interceptors.addAll([
@@ -153,11 +151,6 @@ final notifierDioPOD = Provider<Dio>((ref) {
     ),
   );
 
-  dio.httpClientAdapter = DiscoveryAdapter(
-    dio.httpClientAdapter,
-    ref.watch(domainDiscoveryPOD),
-    logger: ref.watch(loggerPOD),
-  );
   dio.interceptors.addAll([
     // Ahead of the retries: re-types the aborts they would otherwise skip.
     TransportErrorsInterceptor(),
@@ -222,11 +215,6 @@ final externalApiServicePOD = Provider<ExternalApiService>((ref) {
 
 final externalNetworkServicePOD = Provider<NetworkService>((ref) {
   final dio = Dio(ref.watch(dioOptionsPOD));
-  dio.httpClientAdapter = DiscoveryAdapter(
-    dio.httpClientAdapter,
-    ref.watch(domainDiscoveryPOD),
-    logger: ref.watch(loggerPOD),
-  );
   dio.interceptors.addAll([TransportErrorsInterceptor(), RetryRequestInterceptor(dio: dio)]);
 
   return DioNetworkService(dio);

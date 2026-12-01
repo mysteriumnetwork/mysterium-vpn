@@ -48,9 +48,7 @@ class RestAuthRepository extends AuthRepository {
     try {
       await _ensureInitialized;
     } catch (e) {
-      // Nothing awaits this constructor, so an unhandled rejection here takes
-      // down the zone. The same future is awaited by signInWithGoogle, which is
-      // where a missing Google platform actually matters.
+      // Nothing awaits this, so an unhandled rejection would take down the zone.
       _logger.warning('Google Sign-In initialisation failed: $e');
     }
   }
@@ -125,11 +123,7 @@ class RestAuthRepository extends AuthRepository {
     return result.code;
   }
 
-  /// Reachable web-app origin for the magic link; null lets the backend use its default.
-  ///
-  /// Null is also the answer when discovery hands back the origin the backend
-  /// already defaults to, so an unblocked user sends exactly the request they
-  /// sent before this existed.
+  /// Reachable web-app origin for the magic link; null when it is the backend's default.
   Future<String?> _preferredOrigin() async {
     final resolve = _resolveWebUrl;
     if (resolve == null || Env.webAppUrl.isEmpty) {

@@ -53,9 +53,10 @@ class DiscoveryConfig {
   final DateTime expiresAt;
   final Map<String, List<String>> mappings;
 
+  static final _domain = RegExp(
+    r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$',
+  );
+
   static bool _validDomain(String host) =>
-      host.length <= 253 &&
-      InternetAddress.tryParse(host) == null &&
-      RegExp(r'^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$')
-          .hasMatch(host);
+      host.length <= 253 && InternetAddress.tryParse(host) == null && _domain.hasMatch(host);
 }

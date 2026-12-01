@@ -123,8 +123,7 @@ abstract class Env {
     };
   }
 
-  /// [webAppUrl] as a URI. The dart-define is normally a bare host, but it is
-  /// tolerated with a scheme so every caller derives the same origin.
+  /// [webAppUrl] as a URI; the define is a bare host, but a scheme is tolerated.
   static final Uri webAppUri = Uri.parse(
     webAppUrl.contains('://') ? webAppUrl : 'https://$webAppUrl',
   );

@@ -22,25 +22,21 @@ class DiscoveryAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     final original = options.uri;
-    if (!_discovery.supports(original)) {
+    // Off, or not ours: the request goes out exactly as it would without discovery.
+    if (!_discovery.enabled || !_discovery.supports(original)) {
       return _inner.fetch(options, requestStream, cancelFuture);
     }
+    bool isCancelled() => options.cancelToken?.isCancelled ?? false;
     final tried = <String>{};
-
     var refreshed = false;
     var consumed = false;
     // Set once anything in this request looked like blocking, not a flaky link.
     var blocked = false;
-    var cancelled = false;
-    unawaited(
-      cancelFuture?.then((_) {
-        cancelled = true;
-      }),
-    );
+    // The primary's transport failure, held until a health check agrees.
+    String? suspect;
     var candidates = await _discovery.cachedCandidates(original);
-    final safeMethod = {'GET', 'HEAD', 'OPTIONS'}.contains(options.method.toUpperCase());
     while (true) {
-      if (cancelled || (options.cancelToken?.isCancelled ?? false)) {
+      if (isCancelled()) {
         throw DioException.requestCancelled(requestOptions: options, reason: 'Cancelled');
       }
       final candidate = candidates.removeAt(0);
@@ -71,41 +67,47 @@ class DiscoveryAdapter implements HttpClientAdapter {
       final body = requestStream == null ? null : trackedBody();
       ResponseBody? response;
       DioException? failure;
+      var isBlock = false;
       try {
         response = await _inner.fetch(attempt, body, cancelFuture);
-        if (cancelled || (options.cancelToken?.isCancelled ?? false)) {
+        if (isCancelled()) {
           await response.stream.listen(null).cancel();
           throw DioException.requestCancelled(requestOptions: options, reason: 'Cancelled');
         }
         await _bufferResponse(response, attempt);
-        if (!_blockedResponse(response) && !_unavailableResponse(response)) {
+        final headers = Headers.fromMap(response.headers);
+        isBlock = blockedByResponse(response.statusCode, headers);
+        if (!isBlock && !unavailableResponse(response.statusCode, headers)) {
           if (isFallback) {
             _logger?.info(
               '[discovery] API ${options.method} fallback response: '
               '${original.origin} -> ${candidate.origin} (HTTP ${response.statusCode})',
             );
           }
-          // A fallback is only worth remembering when a block put us there.
-          if (!isFallback || blocked) {
+          if (isFallback && suspect != null) {
+            // Never awaited: the response must not wait on a health check.
+            unawaited(_discovery.confirmBlock(original, candidate, reason: suspect));
+          } else if (!isFallback || blocked) {
+            // A fallback is only worth remembering when a block put us there.
             await _discovery.record(original, candidate, success: true);
           }
           return response;
         }
       } on DioException catch (error) {
-        if (cancelled ||
-            error.type == DioExceptionType.cancel ||
-            (options.cancelToken?.isCancelled ?? false) ||
-            !retryableTransport(error)) {
+        if (error.type == DioExceptionType.cancel || isCancelled() || !retryableTransport(error)) {
           throw _restore(error, options);
         }
         failure = error;
         response = null;
       } on IOException catch (error, stack) {
-        if (cancelled || (options.cancelToken?.isCancelled ?? false)) {
+        if (isCancelled()) {
           rethrow;
         }
         failure = DioException(requestOptions: options, error: error, stackTrace: stack);
         response = null;
+      }
+      if (failure != null) {
+        isBlock = blockedByTransport(failure);
       }
       final reason = response != null
           ? 'HTTP ${response.statusCode}'
@@ -115,24 +117,29 @@ class DiscoveryAdapter implements HttpClientAdapter {
       _logger?.warning(
         '[discovery] API ${options.method} endpoint failed: ${candidate.origin} ($reason)',
       );
-      if (response != null ? _blockedResponse(response) : blockedByTransport(failure!)) {
+      if (isBlock) {
         blocked = true;
-        await _discovery.record(
-          original,
-          candidate,
-          success: false,
-          reason: response != null ? responseLabel(response.statusCode) : transportLabel(failure!),
-        );
+        final label = response != null
+            ? responseLabel(response.statusCode)
+            : transportLabel(failure!);
+        // A censor's response is proof; one transport error on the primary is not.
+        if (failure != null && !isFallback) {
+          suspect = label;
+        } else {
+          await _discovery.record(original, candidate, success: false, reason: label);
+        }
       }
-      // A block fails before anything is sent, so it is safe to replay.
-      final beforeSend = failure != null && blockedByTransport(failure);
+      // A transport block fails before anything is sent, so it is safe to replay.
+      final beforeSend = failure != null && isBlock;
+      // A retry stays on one domain: the first attempt already walked the others.
+      final firstAttempt = options.attempt == 0;
       // Preserve no-retry and consumed-body semantics for requests with side effects.
       final canReplay =
-          !cancelled &&
-          !(options.cancelToken?.isCancelled ?? false) &&
+          firstAttempt &&
+          !isCancelled() &&
           !options.disableRetry &&
           !consumed &&
-          (safeMethod || beforeSend);
+          (options.isIdempotent || beforeSend);
       if (canReplay) {
         if (!refreshed) {
           candidates = await _discovery.candidatesAfterFailure(original);
@@ -140,15 +147,14 @@ class DiscoveryAdapter implements HttpClientAdapter {
         }
         candidates.removeWhere((uri) => tried.contains(uri.host));
       }
-      if (!canReplay ||
-          cancelled ||
-          (options.cancelToken?.isCancelled ?? false) ||
-          candidates.isEmpty) {
-        _logger?.warning(
-          '[discovery] API ${options.method} failover stopped for ${original.origin}: '
-          '${!canReplay ? 'request cannot be replayed safely' : 'no untried fallback domains'}',
-        );
-        if (canReplay && candidates.isEmpty && blocked) {
+      if (!canReplay || candidates.isEmpty) {
+        if (firstAttempt) {
+          _logger?.warning(
+            '[discovery] API ${options.method} failover stopped for ${original.origin}: '
+            '${!canReplay ? 'request cannot be replayed safely' : 'no untried fallback domains'}',
+          );
+        }
+        if (canReplay && blocked) {
           await _discovery.reportExhausted(original, tried.length);
         }
         if (response != null) {
@@ -156,9 +162,7 @@ class DiscoveryAdapter implements HttpClientAdapter {
         }
         throw _restore(failure!, options);
       }
-      if (response != null) {
-        await response.stream.listen(null).cancel();
-      }
+      await response?.stream.listen(null).cancel();
     }
   }
 
@@ -178,14 +182,7 @@ class DiscoveryAdapter implements HttpClientAdapter {
     }
   }
 
-  bool _blockedResponse(ResponseBody response) =>
-      blockedByResponse(response.statusCode, Headers.fromMap(response.headers));
-
-  bool _unavailableResponse(ResponseBody response) =>
-      unavailableResponse(response.statusCode, Headers.fromMap(response.headers));
-
-  // Callers retry and report from the error's options, so they must be the
-  // caller's own and not a fallback attempt's rewritten URL.
+  // Callers retry and report from the error's options: theirs, not a fallback's.
   DioException _restore(DioException error, RequestOptions options) =>
       identical(error.requestOptions, options) ? error : error.copyWith(requestOptions: options);
 

@@ -2,16 +2,11 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
-const _blockingTypes = {
-  DioExceptionType.connectionTimeout,
-  DioExceptionType.connectionError,
-  DioExceptionType.badCertificate,
-};
+const _blockingTypes = {DioExceptionType.connectionTimeout, DioExceptionType.connectionError};
 
 const _timeoutTypes = {DioExceptionType.sendTimeout, DioExceptionType.receiveTimeout};
 
-/// Interference rather than a weak link. Every case fails before the request
-/// is sent, so it is also safe to replay.
+/// Interference, not a weak link. Each fails before anything is sent, so a replay is safe.
 bool blockedByTransport(DioException error) =>
     _blockingTypes.contains(error.type) || _tlsHandshake(error.error);
 
@@ -46,6 +41,5 @@ String transportLabel(DioException error) => switch (error.type) {
   DioExceptionType.sendTimeout ||
   DioExceptionType.receiveTimeout => 'timeout',
   DioExceptionType.connectionError => 'connection_error',
-  DioExceptionType.badCertificate => 'bad_certificate',
   _ => error.type.name,
 };

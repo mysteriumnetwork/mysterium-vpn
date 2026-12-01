@@ -45,8 +45,7 @@ enum _Load { loading, done, failed }
 /// There is no [WebResourceErrorType] for it, so the raw code is the only seam.
 const _iosNavigationCancelled = -999;
 
-/// Tracks a hosted page whose loaded URL may be a discovery fallback of the
-/// one the caller asked for.
+/// A hosted page whose loaded URL may be a discovery fallback of the one asked for.
 class WebViewTarget {
   WebViewTarget(this.original);
 
@@ -59,8 +58,7 @@ class WebViewTarget {
 
   Future<Uri> resolve() async => current = await resolveWebUrl(original);
 
-  /// Reports [failed] when it is the page this target loaded. Errors further
-  /// along a hosted flow, on someone else's site, say nothing about our domain.
+  /// Reports [failed] only when it is on the host this target loaded.
   void recover(Uri? failed) {
     final loaded = current ?? original;
     if (failed?.host == loaded.host) {
@@ -68,8 +66,7 @@ class WebViewTarget {
     }
   }
 
-  /// Where a retry should go: a new URL once the domain has changed, or null
-  /// to reload the failed page in place.
+  /// Where a retry should go: a new URL if the domain changed, else null to reload.
   Future<Uri?> retarget() async {
     final previous = current;
     final reported = _reported;
@@ -207,8 +204,7 @@ class InAppWebViewScreen extends HookWidget {
                                     if (!context.mounted) {
                                       return;
                                     }
-                                    // Reload keeps a multi-step flow on its
-                                    // page; only a new domain starts over.
+                                    // Reload keeps a multi-step flow on its page.
                                     await (next == null
                                         ? controller.reload()
                                         : controller.loadRequest(next));

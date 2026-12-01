@@ -128,7 +128,6 @@ void main() {
     var source = valid;
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(source));
     final service = testDiscovery(adapter, storage: storage, now: () => now);
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     expect((await service.candidatesAfterFailure(original)).length, 2);
     final cached = storage[DomainDiscovery.cacheKey];

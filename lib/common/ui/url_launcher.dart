@@ -16,8 +16,7 @@ AnalyticsStore? analyticsStoreRef;
 /// Resolves a web-app URL to one that is actually reachable; set at app init.
 Future<Uri> Function(Uri)? webUrlResolver;
 
-/// Reports that the URL really opened for a web-app link failed to load, so
-/// the next resolution can pick something else.
+/// Reports that the URL opened for a web-app link failed to load; set at app init.
 Future<void> Function(Uri original, Uri target)? webUrlFailureReporter;
 
 Future<Uri> resolveWebUrl(Uri uri) async => await webUrlResolver?.call(uri) ?? uri;

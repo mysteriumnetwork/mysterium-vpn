@@ -72,7 +72,7 @@ class RetryRequestInterceptor extends Interceptor {
   bool evaluate(DioException error, int attempt) {
     // Replaying a non-idempotent request duplicates its side effect, and a lost
     // response is indistinguishable from a request the server never saw.
-    if (!_idempotentMethods.contains(error.requestOptions.method.toUpperCase())) {
+    if (!error.requestOptions.isIdempotent) {
       return false;
     }
 
@@ -101,6 +101,9 @@ extension RequestOptionsX on RequestOptions {
   static const _kAttemptKey = 'ro_attempt';
 
   int get attempt => _attempt;
+
+  /// Safe to replay: the request has no side effect to duplicate.
+  bool get isIdempotent => _idempotentMethods.contains(method.toUpperCase());
 
   bool get disableRetry => (extra[_kDisableRetryKey] as bool?) ?? false;
 

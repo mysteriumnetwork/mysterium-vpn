@@ -68,7 +68,6 @@ void main() {
     final storage = <String, String>{};
     var now = DateTime.utc(2026, 11, 16);
     final service = testDiscovery(adapter, storage: storage, now: () => now);
-    addTearDown(service.close);
     final original = Uri.https(apiHost, '/api/v1/test', {'secret': 'never-cache'});
     expect(await service.cachedCandidates(original), [original]);
     expect(adapter.calls, isEmpty);
@@ -84,7 +83,8 @@ void main() {
     await restarted.candidatesAfterFailure(original);
     expect(adapter.calls.length, 2);
     now = now.add(const Duration(minutes: 31));
-    expect((await restarted.cachedCandidates(original)).first, original);
+    // A lapsed cooldown alone does not put requests back on the primary.
+    expect((await restarted.cachedCandidates(original)).first, alternative);
   });
 
   test('failed refresh retains expired cache and retries on demand each hour', () async {
@@ -95,7 +95,6 @@ void main() {
       (_, _) async => offline ? jsonResponse('{}', 503) : jsonResponse(await discoveryJson()),
     );
     final service = testDiscovery(adapter, storage: storage, now: () => now);
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     await service.candidatesAfterFailure(original);
     offline = true;
@@ -111,8 +110,7 @@ void main() {
     state['config'] = jsonDecode(await signTestEnvelope(config));
     storage[DomainDiscovery.cacheKey] = jsonEncode(state);
     final restarted = testDiscovery(adapter, storage: storage, now: () => now);
-    expect((await restarted.cachedCandidates(original)).length, 2);
-    await restarted.candidatesAfterFailure(original);
+    expect((await restarted.candidatesAfterFailure(original)).length, 2);
     expect(adapter.calls.length, 5);
   });
 
@@ -123,6 +121,7 @@ void main() {
       write: (_, _) async => throw Exception('read only'),
       client: adapterClient(adapter),
       verifier: testVerifier,
+      apiHosts: {apiHost},
     );
     addTearDown(service.close);
     expect((await service.candidatesAfterFailure(Uri.https(apiHost))).length, 2);
@@ -148,7 +147,6 @@ void main() {
       logger: logger,
       tuning: () => const DiscoveryTuning(checkInterval: Duration.zero),
     );
-    addTearDown(service.close);
     // Only a degraded service probes at all, so give it something to go on.
     final apiOrigin = Uri.https(apiHost);
     await service.candidatesAfterFailure(apiOrigin);
@@ -177,7 +175,6 @@ void main() {
     final storage = <String, String>{};
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, storage: storage);
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     // Load a verified config so the "no alternatives" short-circuit cannot be
     // what keeps storage empty.
@@ -194,7 +191,6 @@ void main() {
   test('a browser URL is handed back untouched while nothing is known to fail', () async {
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter);
-    addTearDown(service.close);
     final original = Uri.https(appHost, '/login');
 
     expect(await service.resolveBrowserUrl(original), original);
@@ -218,7 +214,6 @@ void main() {
       logger: logger,
       tuning: () => const DiscoveryTuning(checkInterval: Duration.zero),
     );
-    addTearDown(service.close);
     final apiOrigin = Uri.https(apiHost);
     // The API failing over is the evidence that makes the browser path engage.
     await service.candidatesAfterFailure(apiOrigin);
@@ -248,7 +243,6 @@ void main() {
           : jsonResponse('{"status":"OK"}');
     });
     final service = testDiscovery(adapter);
-    addTearDown(service.close);
 
     await service.warmBrowserHosts();
 
@@ -265,7 +259,6 @@ void main() {
           : jsonResponse('{"status":"OK"}'),
     );
     final service = testDiscovery(adapter);
-    addTearDown(service.close);
     final original = Uri.https(appHost);
     await service.candidatesAfterFailure(original);
     await service.record(original, original.replace(host: alternativeAppHost), success: true);
@@ -280,7 +273,6 @@ void main() {
   test('an offline warm-up records nothing and does not probe', () async {
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, online: () async => false);
-    addTearDown(service.close);
 
     await service.warmBrowserHosts();
 
@@ -292,7 +284,6 @@ void main() {
     var now = DateTime.utc(2026, 11, 16);
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse('{}', 503));
     final service = testDiscovery(adapter, now: () => now);
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
 
     await service.candidatesAfterFailure(original);
@@ -309,7 +300,6 @@ void main() {
   test('the kill switch stops every entry point, not just requests', () async {
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, tuning: () => const DiscoveryTuning(enabled: false));
-    addTearDown(service.close);
     final original = Uri.https(appHost, '/login');
 
     expect(await service.cachedCandidates(original), [original]);
@@ -331,7 +321,6 @@ void main() {
       now: () => now,
       tuning: () => const DiscoveryTuning(cooldown: Duration(minutes: 5)),
     );
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     await service.candidatesAfterFailure(original);
     await service.record(original, original, success: false);
@@ -352,7 +341,6 @@ void main() {
         events.add((event, parameters));
       },
     );
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     await service.candidatesAfterFailure(original);
 
@@ -368,7 +356,6 @@ void main() {
     final events = <AnalyticsEvent>[];
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, now: () => now, report: (event, _) => events.add(event));
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     final fallback = original.replace(host: alternativeApiHost);
     await service.candidatesAfterFailure(original);
@@ -390,7 +377,6 @@ void main() {
     final events = <AnalyticsEvent>[];
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, now: () => now, report: (event, _) => events.add(event));
-    addTearDown(service.close);
     final original = Uri.https(appHost);
     await service.candidatesAfterFailure(original);
     await service.record(original, original, success: false, reason: 'http_403');
@@ -408,7 +394,6 @@ void main() {
     final events = <AnalyticsEvent>[];
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse('{}', 503));
     final service = testDiscovery(adapter, report: (event, _) => events.add(event));
-    addTearDown(service.close);
 
     await service.candidatesAfterFailure(Uri.https(apiHost));
 
@@ -426,7 +411,6 @@ void main() {
       );
     });
     final service = testDiscovery(adapter);
-    addTearDown(service.close);
 
     await service.warmBrowserHosts();
 
@@ -445,14 +429,12 @@ void main() {
           : jsonResponse('{"status":"OK"}'),
     );
     final first = testDiscovery(adapter, storage: storage, now: () => now);
-    addTearDown(first.close);
     await first.warmBrowserHosts();
     final probes = adapter.calls.length;
     expect(probes, 1);
 
     now = now.add(const Duration(minutes: 5));
     final restarted = testDiscovery(adapter, storage: storage, now: () => now);
-    addTearDown(restarted.close);
     await restarted.warmBrowserHosts();
 
     // Ten launches in half an hour must cost one check, not ten.
@@ -460,7 +442,6 @@ void main() {
 
     now = now.add(const Duration(minutes: 31));
     final later = testDiscovery(adapter, storage: storage, now: () => now);
-    addTearDown(later.close);
     await later.warmBrowserHosts();
 
     expect(adapter.calls.length, probes + 1);
@@ -470,7 +451,6 @@ void main() {
     var enabled = true;
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, tuning: () => DiscoveryTuning(enabled: enabled));
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     expect((await service.candidatesAfterFailure(original)).length, 2);
 
@@ -486,7 +466,6 @@ void main() {
           : htmlResponse('<html>down</html>', 503),
     );
     final service = testDiscovery(adapter);
-    addTearDown(service.close);
     final original = Uri.https(appHost, '/account', {'access_token': 'secret'});
     await service.candidatesAfterFailure(original);
     await service.record(original, original.replace(host: 'dropped.example'), success: true);
@@ -501,7 +480,6 @@ void main() {
     var served = await discoveryJson(version: 2);
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(served));
     final service = testDiscovery(adapter, now: () => now);
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     await service.candidatesAfterFailure(original);
 
@@ -529,7 +507,6 @@ void main() {
       return jsonResponse('{"status":"OK"}');
     });
     final service = testDiscovery(adapter);
-    addTearDown(service.close);
 
     await service.warmBrowserHosts();
 
@@ -549,7 +526,6 @@ void main() {
           : jsonResponse('{"status":"OK"}');
     });
     final service = testDiscovery(adapter, now: () => now);
-    addTearDown(service.close);
     final original = Uri.https(appHost);
     await service.warmBrowserHosts();
     expect((await service.resolveBrowserUrl(original)).host, alternativeAppHost);
@@ -572,7 +548,6 @@ void main() {
       return htmlResponse('<html>blocked</html>');
     });
     final service = testDiscovery(adapter, resolveTimeout: const Duration(milliseconds: 100));
-    addTearDown(service.close);
     final apiOrigin = Uri.https(apiHost);
     await service.candidatesAfterFailure(apiOrigin);
     await service.record(apiOrigin, apiOrigin.replace(host: alternativeApiHost), success: true);
@@ -589,7 +564,6 @@ void main() {
     final storage = <String, String>{};
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, storage: storage, now: () => DateTime(2026, 11, 16, 12));
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
     await service.candidatesAfterFailure(original);
     await service.record(original, original, success: false);
@@ -613,7 +587,6 @@ void main() {
           : jsonResponse('{"status":"OK"}');
     });
     final service = testDiscovery(adapter, report: (event, _) => events.add(event));
-    addTearDown(service.close);
 
     await service.warmBrowserHosts();
 
@@ -638,7 +611,6 @@ void main() {
       now: () => now,
       tuning: () => const DiscoveryTuning(cooldown: Duration(minutes: 60)),
     );
-    addTearDown(service.close);
     final original = Uri.https(appHost);
     await service.warmBrowserHosts();
 
@@ -675,7 +647,6 @@ void main() {
       now: () => now,
       tuning: () => const DiscoveryTuning(checkInterval: Duration.zero),
     );
-    addTearDown(service.close);
     final apiOrigin = Uri.https(apiHost);
     await service.candidatesAfterFailure(apiOrigin);
     await service.record(apiOrigin, apiOrigin.replace(host: alternativeApiHost), success: true);
@@ -689,11 +660,165 @@ void main() {
     final events = <AnalyticsEvent>[];
     final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final service = testDiscovery(adapter, report: (event, _) => events.add(event));
-    addTearDown(service.close);
     final original = Uri.https(apiHost);
 
     await Future.wait([service.reportExhausted(original, 2), service.reportExhausted(original, 2)]);
 
     expect(events, [AnalyticsEvent.domainFailoverExhausted]);
+  });
+
+  test('the primary answering again ends the episode and leaves nothing behind', () async {
+    final storage = <String, String>{};
+    final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
+    final service = testDiscovery(adapter, storage: storage);
+    final original = Uri.https(apiHost);
+    await service.candidatesAfterFailure(original);
+    // A dead link: every domain fails, then the network comes back.
+    await service.record(original, original, success: false);
+    await service.record(original, original.replace(host: alternativeApiHost), success: false);
+    expect(service.degraded, isTrue);
+
+    await service.record(original, original, success: true);
+
+    // A fallback still cooling down must not keep link taps on the probe path.
+    expect(service.degraded, isFalse);
+    final state = jsonDecode(storage[DomainDiscovery.cacheKey]!) as Map<String, dynamic>;
+    expect(state['records'], isEmpty);
+  });
+
+  test('a failed refresh is not persisted as a fetch', () async {
+    final storage = <String, String>{};
+    var now = DateTime.utc(2026, 11, 16);
+    var down = false;
+    final adapter = DiscoveryTestAdapter(
+      (_, _) async => down ? jsonResponse('{}', 503) : jsonResponse(await discoveryJson()),
+    );
+    final service = testDiscovery(adapter, storage: storage, now: () => now);
+    final original = Uri.https(apiHost);
+    await service.candidatesAfterFailure(original);
+    down = true;
+    now = now.add(const Duration(hours: 2));
+    await service.candidatesAfterFailure(original);
+    // Any later save writes the whole state out again.
+    await service.record(original, original, success: false);
+    final calls = adapter.calls.length;
+
+    now = now.add(const Duration(minutes: 1));
+    final restarted = testDiscovery(adapter, storage: storage, now: () => now);
+    await restarted.candidatesAfterFailure(original);
+
+    // The last real fetch is two hours old, so a restart must try again.
+    expect(adapter.calls.length, greaterThan(calls));
+  });
+
+  test('recovering through the primary re-arms the exhaustion report', () async {
+    final events = <AnalyticsEvent>[];
+    final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
+    final service = testDiscovery(adapter, report: (event, _) => events.add(event));
+    final original = Uri.https(apiHost);
+    await service.reportExhausted(original, 2);
+
+    // No record exists, so this takes the path that remembers nothing.
+    await service.record(original, original, success: true);
+    await service.reportExhausted(original, 2);
+
+    expect(events.length, 2);
+  });
+
+  test('a cached config is not verified until something fails', () async {
+    final storage = <String, String>{};
+    final adapter = DiscoveryTestAdapter(
+      (options, _) async => options.uri.path.endsWith('config.json')
+          ? jsonResponse(await discoveryJson())
+          : jsonResponse('{"status":"OK"}'),
+    );
+    final original = Uri.https(apiHost);
+    await testDiscovery(adapter, storage: storage).candidatesAfterFailure(original);
+    final logger = Talker(settings: TalkerSettings(useConsoleLogs: false));
+    final restarted = testDiscovery(adapter, storage: storage, logger: logger);
+    String logs() => logger.history.map((it) => it.message).join('\n');
+
+    // Everything an unblocked launch does.
+    await restarted.cachedCandidates(original);
+    await restarted.record(original, original, success: true);
+    await restarted.resolveBrowserUrl(Uri.https(appHost));
+    await restarted.warmBrowserHosts();
+
+    expect(logs(), isNot(contains('Loaded verified configuration from cache')));
+
+    await restarted.candidatesAfterFailure(original);
+
+    expect(logs(), contains('Loaded verified configuration from cache'));
+  });
+
+  test('a host that is not ours is never recorded, even before a config is known', () async {
+    final events = <AnalyticsEvent>[];
+    final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
+    final service = testDiscovery(adapter, report: (event, _) => events.add(event));
+    final other = Uri.https('ipinfo.io', '/json');
+
+    await service.record(other, other, success: false, reason: 'connection_error');
+
+    expect(await service.candidatesAfterFailure(other), [other]);
+    expect(service.degraded, isFalse);
+    expect(events, isEmpty);
+    expect(adapter.calls, isEmpty);
+  });
+
+  test('a fallback failing opens no episode by itself', () async {
+    final events = <AnalyticsEvent>[];
+    final service = testDiscovery(discoverySource(), report: (event, _) => events.add(event));
+    final original = Uri.https(apiHost);
+    await service.candidatesAfterFailure(original);
+
+    await service.record(original, original.replace(host: alternativeApiHost), success: false);
+
+    expect(service.degraded, isFalse);
+    expect(events, isEmpty);
+  });
+
+  test('a failed page load only counts once the host fails a health check too', () async {
+    final down = <String>{};
+    final service = testDiscovery(discoverySource(down: down));
+    final original = Uri.https(appHost, '/account');
+
+    await service.recordBrowserFailure(original, original);
+    expect(service.degraded, isFalse);
+
+    down.add(appHost);
+    await service.recordBrowserFailure(original, original);
+
+    expect(service.degraded, isTrue);
+    expect((await service.resolveBrowserUrl(original)).host, alternativeAppHost);
+  });
+
+  test('a lapsed cooldown re-tests the primary with a health check, not a request', () async {
+    var now = DateTime.utc(2026, 11, 16);
+    final down = {apiHost};
+    final source = discoverySource(down: down);
+    final service = testDiscovery(source, now: () => now);
+    final original = Uri.https(apiHost, '/api/v1/test');
+    final fallback = original.replace(host: alternativeApiHost);
+    int checks() => source.calls.where((it) => it.uri.path == '/api/v1/healthcheck').length;
+    await service.candidatesAfterFailure(original);
+    await service.record(original, original, success: false);
+    await service.record(original, fallback, success: true);
+
+    now = now.add(const Duration(minutes: 31));
+    // Still blocked: the fallback keeps serving, and one check covers the whole cooldown.
+    expect((await service.cachedCandidates(original)).first, fallback);
+    expect((await service.cachedCandidates(original)).first, fallback);
+    await pumpEventQueue();
+    expect(checks(), 1);
+    expect(service.degraded, isTrue);
+
+    down.clear();
+    now = now.add(const Duration(minutes: 31));
+    expect((await service.cachedCandidates(original)).first, fallback);
+    await pumpEventQueue();
+
+    // The check passed, so the episode ends without a request having been risked on it.
+    expect(await service.cachedCandidates(original), [original]);
+    expect(service.degraded, isFalse);
   });
 }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:json_canonicalizer/json_canonicalizer.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/services/discovery/discovery_config.dart';
@@ -52,7 +53,6 @@ class DiscoveryTestAdapter implements HttpClientAdapter {
   DiscoveryTestAdapter(this.handler);
   final Future<ResponseBody> Function(RequestOptions, Stream<Uint8List>?) handler;
   final calls = <RequestOptions>[];
-  bool closed = false;
 
   @override
   Future<ResponseBody> fetch(
@@ -65,10 +65,20 @@ class DiscoveryTestAdapter implements HttpClientAdapter {
   }
 
   @override
-  void close({bool force = false}) {
-    closed = true;
-  }
+  void close({bool force = false}) {}
 }
+
+/// Discovery's own transport: serves the signed config; health checks fail for [down].
+DiscoveryTestAdapter discoverySource({Set<String> down = const {}}) =>
+    DiscoveryTestAdapter((request, _) async {
+      if (request.uri.path.endsWith('config.json')) {
+        return jsonResponse(await discoveryJson());
+      }
+      if (down.contains(request.uri.host)) {
+        throw DioException.connectionError(requestOptions: request, reason: 'refused');
+      }
+      return jsonResponse('{"status":"OK"}');
+    });
 
 DomainDiscovery testDiscovery(
   DiscoveryTestAdapter adapter, {
@@ -81,23 +91,25 @@ DomainDiscovery testDiscovery(
   Duration? resolveTimeout,
 }) {
   final values = storage ?? <String, String>{};
-  final dio = Dio()..httpClientAdapter = adapter;
-  return DomainDiscovery(
+  final discovery = DomainDiscovery(
     read: (key) => values[key],
     write: (key, value) async {
       values[key] = value;
       return true;
     },
-    client: dio,
+    client: adapterClient(adapter),
     logger: logger,
     online: online,
     tuning: tuning,
     report: report,
-    resolveTimeout: resolveTimeout ?? DomainDiscovery.defaultResolveTimeout,
+    resolveTimeout: resolveTimeout,
     verifier: testVerifier,
     now: now,
+    apiHosts: {apiHost},
     browserHosts: {appHost},
   );
+  addTearDown(discovery.close);
+  return discovery;
 }
 
 Dio adapterClient(DiscoveryTestAdapter adapter) => Dio()..httpClientAdapter = adapter;

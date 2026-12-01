@@ -58,6 +58,8 @@ final _appStartupPOD = FutureProvider<void>((ref) async {
   // connecting must not gate app startup. The store then follows the app
   // lifecycle, so a backgrounded app isn't left auto-reconnecting.
   unawaited(ref.read(mqttConnectionStorePOD).init());
+  // After remote config too, so its kill switch and interval apply. Never awaited.
+  unawaited(ref.read(domainDiscoveryPOD).warmBrowserHosts());
 
   ref.read(loggerPOD).log('App fully initialized — ${Env.flavor.name} / ${Env.baseUrl}');
 });

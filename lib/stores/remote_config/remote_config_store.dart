@@ -369,24 +369,26 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   Object? _discoveryRaw;
   DiscoveryTuning _discoveryTuning = const DiscoveryTuning();
 
-  /// Tunables for signed domain discovery, as one JSON value. Undecodable
-  /// payloads log and yield the defaults.
+  /// Domain discovery tunables as one JSON value; defaults when undecodable.
   // Not @computed: read on every request, so the decode is memoised by hand.
   DiscoveryTuning get domainDiscoveryConfig {
     final raw = config[_FeatureToggleKey.domainDiscoveryConfig.name];
-    if (raw == _discoveryRaw) {
-      return _discoveryTuning;
+    if (raw != _discoveryRaw) {
+      _discoveryRaw = raw;
+      _discoveryTuning = _decodeDiscoveryTuning(raw);
     }
-    _discoveryRaw = raw;
+    return _discoveryTuning;
+  }
+
+  DiscoveryTuning _decodeDiscoveryTuning(Object? raw) {
     if (raw == null) {
-      return _discoveryTuning = const DiscoveryTuning();
+      return const DiscoveryTuning();
     }
     try {
-      final decoded = jsonDecode(raw.toString()) as Map<String, dynamic>;
-      return _discoveryTuning = DiscoveryTuning.fromJson(decoded);
+      return DiscoveryTuning.fromJson(jsonDecode(raw.toString()) as Map<String, dynamic>);
     } catch (e) {
       logger.warning('Could not decode domainDiscoveryConfig: $e');
-      return _discoveryTuning = const DiscoveryTuning();
+      return const DiscoveryTuning();
     }
   }
 

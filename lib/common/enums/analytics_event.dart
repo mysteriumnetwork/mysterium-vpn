@@ -220,9 +220,7 @@ enum AnalyticsEvent {
   termsAcceptanceClicked,
   termsAcceptanceSuccess,
   termsAcceptanceError,
-  // Signed domain discovery. Reported on state transitions, never per request:
-  // a block opens an episode, a recovery closes it. Parameters carry hosts
-  // only — never a path, query or token.
+  // Domain discovery: one event per state change, carrying hosts only.
   domainBlockDetected,
   domainFailoverSucceeded,
   domainFailoverExhausted,
