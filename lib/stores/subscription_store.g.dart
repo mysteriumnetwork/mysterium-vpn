@@ -30,6 +30,13 @@ mixin _$SubscriptionStore on _SubscriptionStore, Store {
     () => super.isSubscriptionLoading,
     name: '_SubscriptionStore.isSubscriptionLoading',
   )).value;
+  Computed<FutureStatus>? _$loadStatusComputed;
+
+  @override
+  FutureStatus get loadStatus => (_$loadStatusComputed ??= Computed<FutureStatus>(
+    () => super.loadStatus,
+    name: '_SubscriptionStore.loadStatus',
+  )).value;
   Computed<StoreState>? _$storeStateComputed;
 
   @override
@@ -213,14 +220,16 @@ mixin _$SubscriptionStore on _SubscriptionStore, Store {
     return _$refreshSubscriptionAsyncAction.run(() => super.refreshSubscription(force: force));
   }
 
-  late final _$refreshSubscriptionConfigAsyncAction = AsyncAction(
-    '_SubscriptionStore.refreshSubscriptionConfig',
+  late final _$ensureSubscriptionConfigLoadedAsyncAction = AsyncAction(
+    '_SubscriptionStore.ensureSubscriptionConfigLoaded',
     context: context,
   );
 
   @override
-  Future<api.SubscriptionConfigResponse?> refreshSubscriptionConfig() {
-    return _$refreshSubscriptionConfigAsyncAction.run(() => super.refreshSubscriptionConfig());
+  Future<api.SubscriptionConfigResponse?> ensureSubscriptionConfigLoaded() {
+    return _$ensureSubscriptionConfigLoadedAsyncAction.run(
+      () => super.ensureSubscriptionConfigLoaded(),
+    );
   }
 
   late final _$refreshOtherSubscriberAsyncAction = AsyncAction(
@@ -286,6 +295,7 @@ mixin _$SubscriptionStore on _SubscriptionStore, Store {
 isSubscribed: ${isSubscribed},
 isPaused: ${isPaused},
 isSubscriptionLoading: ${isSubscriptionLoading},
+loadStatus: ${loadStatus},
 storeState: ${storeState},
 currentPlan: ${currentPlan},
 planMetadata: ${planMetadata},

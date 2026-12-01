@@ -29,14 +29,33 @@ mixin _$SubscriptionConfigStore on _SubscriptionConfigStore, Store {
     });
   }
 
-  late final _$refreshConfigAsyncAction = AsyncAction(
-    '_SubscriptionConfigStore.refreshConfig',
+  late final _$_SubscriptionConfigStoreActionController = ActionController(
+    name: '_SubscriptionConfigStore',
     context: context,
   );
 
   @override
-  Future<SubscriptionConfigResponse?> refreshConfig() {
-    return _$refreshConfigAsyncAction.run(() => super.refreshConfig());
+  Future<SubscriptionConfigResponse?> ensureLoaded() {
+    final _$actionInfo = _$_SubscriptionConfigStoreActionController.startAction(
+      name: '_SubscriptionConfigStore.ensureLoaded',
+    );
+    try {
+      return super.ensureLoaded();
+    } finally {
+      _$_SubscriptionConfigStoreActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void mockFailureStatus() {
+    final _$actionInfo = _$_SubscriptionConfigStoreActionController.startAction(
+      name: '_SubscriptionConfigStore.mockFailureStatus',
+    );
+    try {
+      return super.mockFailureStatus();
+    } finally {
+      _$_SubscriptionConfigStoreActionController.endAction(_$actionInfo);
+    }
   }
 
   @override

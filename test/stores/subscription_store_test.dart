@@ -1,4 +1,6 @@
 // dart
+import 'dart:async';
+
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
@@ -100,7 +102,7 @@ void main() {
 
     // Stub config store with a fulfilled config by default.
     when(mockConfigStore.future).thenAnswer((_) => ObservableFuture.value(config()));
-    when(mockConfigStore.refreshConfig()).thenAnswer((_) async => config());
+    when(mockConfigStore.ensureLoaded()).thenAnswer((_) async => config());
 
     subscriptionStore = SubscriptionStore(
       api: mockVpnApi,
@@ -350,23 +352,23 @@ void main() {
 
   group('SubscriptionStore', () {
     test('fetches subscription config successfully', () async {
-      when(mockConfigStore.refreshConfig()).thenAnswer((_) async => config());
+      when(mockConfigStore.ensureLoaded()).thenAnswer((_) async => config());
       when(mockConfigStore.future).thenAnswer((_) => ObservableFuture.value(config()));
 
-      await subscriptionStore.refreshSubscriptionConfig();
+      await subscriptionStore.ensureSubscriptionConfigLoaded();
 
       expect(subscriptionStore.storeState, StoreState.available);
-      verify(mockConfigStore.refreshConfig()).called(1);
+      verify(mockConfigStore.ensureLoaded()).called(1);
     });
 
     test('handles subscription config fetch failure (NotAvailableException)', () async {
-      when(mockConfigStore.refreshConfig()).thenAnswer((_) async => null);
+      when(mockConfigStore.ensureLoaded()).thenAnswer((_) async => null);
       when(mockConfigStore.future).thenAnswer((_) => ObservableFuture.value(null));
 
-      await subscriptionStore.refreshSubscriptionConfig();
+      await subscriptionStore.ensureSubscriptionConfigLoaded();
 
       expect(subscriptionStore.storeState, StoreState.notAvailable);
-      verify(mockConfigStore.refreshConfig()).called(1);
+      verify(mockConfigStore.ensureLoaded()).called(1);
     });
 
     test('refreshSubscription triggers fetch when last value is inactive', () async {
@@ -436,6 +438,116 @@ void main() {
 
       expect(subscriptionStore.isSubscribed, true);
       verify(mockSubscriptionService.fetchSubscriptionDetails()).called(1);
+    });
+
+    group('a failed refresh', () {
+      final active = Subscription(
+        active: true,
+        activeUntil: DateTime.now().add(const Duration(days: 30)),
+        expired: false,
+        recurring: true,
+        planId: 'pro',
+      );
+
+      void failFetch() =>
+          when(mockSubscriptionService.fetchSubscriptionDetails())
+              .thenAnswer((_) => Future.error(Exception('offline')));
+
+      setUp(() async {
+        when(mockAuthSessionStore.isAuthenticated).thenReturn(true);
+        when(mockSubscriptionService.fetchSubscriptionDetails()).thenAnswer((_) async => active);
+        await subscriptionStore.refreshSubscription();
+      });
+
+      test('keeps the loaded subscription and still reaches the caller', () async {
+        failFetch();
+
+        await expectLater(subscriptionStore.refreshSubscription(force: true), throwsException);
+
+        expect(subscriptionStore.subscriptionFuture.status, FutureStatus.fulfilled);
+        expect(subscriptionStore.subscriptionFuture.value, active);
+        expect(subscriptionStore.isSubscribed, true);
+      });
+
+      test('is replaced by the next successful refresh', () async {
+        failFetch();
+        await expectLater(subscriptionStore.refreshSubscription(force: true), throwsException);
+
+        final paused = Subscription(active: true, paused: true, planId: 'pro');
+        when(mockSubscriptionService.fetchSubscriptionDetails()).thenAnswer((_) async => paused);
+        await subscriptionStore.refreshSubscription(force: true);
+
+        expect(subscriptionStore.subscriptionFuture.value, paused);
+      });
+
+      test('with nothing loaded leaves the store rejected', () async {
+        subscriptionStore.mockSubscriptionFailureStatus();
+        failFetch();
+
+        await expectLater(subscriptionStore.refreshSubscription(), throwsException);
+
+        expect(subscriptionStore.subscriptionFuture.status, FutureStatus.rejected);
+      });
+
+      test('after a pause does not keep the now outdated subscription', () async {
+        failFetch();
+
+        await expectLater(subscriptionStore.pauseSubscription('3'), throwsException);
+
+        expect(subscriptionStore.subscriptionFuture.status, FutureStatus.rejected);
+      });
+
+      test('after a resume does not keep the now outdated subscription', () async {
+        failFetch();
+
+        await expectLater(subscriptionStore.resumeSubscription(), throwsException);
+
+        expect(subscriptionStore.subscriptionFuture.status, FutureStatus.rejected);
+      });
+
+      test('a failed updateSubscription keeps the loaded subscription', () async {
+        await expectLater(
+          subscriptionStore.updateSubscription(() => Future.error(Exception('not verified'))),
+          throwsException,
+        );
+
+        expect(subscriptionStore.subscriptionFuture.status, FutureStatus.fulfilled);
+        expect(subscriptionStore.subscriptionFuture.value, active);
+      });
+    });
+
+    group('loadStatus', () {
+      void stubConfig(ObservableFuture<vpn_api.SubscriptionConfigResponse?> future) =>
+          when(mockConfigStore.future).thenAnswer((_) => future);
+
+      test('is fulfilled once the subscription and the config have loaded', () {
+        expect(subscriptionStore.loadStatus, FutureStatus.fulfilled);
+      });
+
+      test('is rejected when the config failed', () {
+        stubConfig(ObservableFuture.error(Exception('offline')));
+
+        expect(subscriptionStore.loadStatus, FutureStatus.rejected);
+      });
+
+      test('is pending while the config loads', () {
+        stubConfig(ObservableFuture(Completer<vpn_api.SubscriptionConfigResponse?>().future));
+
+        expect(subscriptionStore.loadStatus, FutureStatus.pending);
+      });
+
+      test('is rejected when the subscription failed', () {
+        subscriptionStore.mockSubscriptionFailureStatus();
+
+        expect(subscriptionStore.loadStatus, FutureStatus.rejected);
+      });
+
+      test('stays pending until both have settled', () {
+        subscriptionStore.mockSubscriptionFailureStatus();
+        stubConfig(ObservableFuture(Completer<vpn_api.SubscriptionConfigResponse?>().future));
+
+        expect(subscriptionStore.loadStatus, FutureStatus.pending);
+      });
     });
 
     test(
@@ -813,7 +925,7 @@ void main() {
         when(mockSubscriptionService.fetchSubscriptionDetails())
             .thenAnswer((_) async => subscription);
         await subscriptionStore.refreshSubscription();
-        await subscriptionStore.refreshSubscriptionConfig();
+        await subscriptionStore.ensureSubscriptionConfigLoaded();
       }
 
       test('returns false when subscription is inactive', () async {
@@ -861,7 +973,7 @@ void main() {
 
       test('returns false when config is missing', () async {
         when(mockConfigStore.future).thenAnswer((_) => ObservableFuture.value(null));
-        when(mockConfigStore.refreshConfig()).thenAnswer((_) async => null);
+        when(mockConfigStore.ensureLoaded()).thenAnswer((_) async => null);
         await primeSubscription(
           Subscription(active: true, gateway: 'google', planId: 'plan_yearly_plus'),
         );

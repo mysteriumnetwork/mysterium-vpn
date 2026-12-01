@@ -38,6 +38,7 @@ void main() {
       when(mockSubscriptionStore.subscriptionFuture)
           .thenAnswer((_) => ObservableFuture.value(Subscription(active: false)));
       when(mockSubscriptionStore.isSubscribed).thenReturn(true);
+      when(mockSubscriptionStore.loadStatus).thenReturn(FutureStatus.fulfilled);
       when(mockAuthSessionStore.status).thenReturn(AuthStatus.unauthenticated);
       bannersStore = BannersStore(
         mockPrompts,
@@ -144,6 +145,30 @@ void main() {
         await bannersStore.shownBanners;
 
         expect(bannersStore.mainBanners, isNot(contains(BannerType.appUpdateAvailable)));
+      });
+    });
+
+    group('subscription banner', () {
+      test('is hidden from a subscriber once the plan has loaded', () {
+        expect(bannersStore.shouldShowSubscriptionBanner, isFalse);
+      });
+
+      test('is shown to a user without a subscription', () {
+        when(mockSubscriptionStore.isSubscribed).thenReturn(false);
+
+        expect(bannersStore.shouldShowSubscriptionBanner, isTrue);
+      });
+
+      test('is shown to a subscriber whose plan failed to load', () {
+        when(mockSubscriptionStore.loadStatus).thenReturn(FutureStatus.rejected);
+
+        expect(bannersStore.shouldShowSubscriptionBanner, isTrue);
+      });
+
+      test('is shown to a subscriber while the plan is loading', () {
+        when(mockSubscriptionStore.loadStatus).thenReturn(FutureStatus.pending);
+
+        expect(bannersStore.shouldShowSubscriptionBanner, isTrue);
       });
     });
   });
