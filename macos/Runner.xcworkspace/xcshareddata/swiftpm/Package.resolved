@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mysteriumnetwork/vless-core",
       "state" : {
-        "revision" : "772db4f0f4b78ff1800a32711b9ed41c1cbacd7b",
-        "version" : "1.4.2"
+        "revision" : "809f51f896783be47ee8c6ce8866ca186e82bac2",
+        "version" : "1.4.3"
       }
     },
     {
