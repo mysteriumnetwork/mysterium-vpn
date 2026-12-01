@@ -231,10 +231,10 @@ class DomainDiscovery {
 
   /// Every candidate was tried and none answered. Reported once per episode.
   Future<void> reportExhausted(Uri original, int candidates) async {
-    if (candidates < 2 || _exhausted.contains(original.origin) || !await _isOnline()) {
+    // add() after the await, so concurrent callers cannot both get through.
+    if (candidates < 2 || !await _isOnline() || !_exhausted.add(original.origin)) {
       return;
     }
-    _exhausted.add(original.origin);
     _report?.call(AnalyticsEvent.domainFailoverExhausted, {
       'kind': browserHosts.contains(original.host) ? 'web' : 'api',
       'host': original.host,
@@ -467,7 +467,11 @@ class DomainDiscovery {
             await record(original, fallback, success: true);
           }
         case _Probe.unhealthy:
-          break;
+          // Our own edge failing: fail over, but record no block.
+          final fallback = await _healthyFallback(original);
+          if (fallback != null) {
+            await record(original, fallback, success: true);
+          }
       }
       if (outcome.kind != _Probe.healthy) {
         _logger?.warning(
@@ -530,7 +534,9 @@ class DomainDiscovery {
       _warmed[original.host] = _now();
       unawaited(_save());
     }
-    var candidates = recheck ? ranked : _fallbacksFirst(ranked, original);
+    var candidates = recheck
+        ? [original, ...ranked.where((uri) => uri.host != original.host)]
+        : _fallbacksFirst(ranked, original);
     final tried = <String>{};
     var refreshed = false;
     while (candidates.isNotEmpty) {
@@ -539,7 +545,8 @@ class DomainDiscovery {
         continue;
       }
       final outcome = await _probe(candidate);
-      if (outcome.kind == _Probe.healthy) {
+      // Re-checked after the await: a refresh may have dropped it meanwhile.
+      if (outcome.kind == _Probe.healthy && _listed(original, candidate.host)) {
         await record(original, candidate, success: true);
         if (candidate.host != original.host) {
           _logger?.info(
@@ -569,9 +576,13 @@ class DomainDiscovery {
   // Never a host the signed config no longer lists: the URL may carry a token.
   Uri _lastResort(Uri original) {
     final preferred = _records[original.origin]?.preferred;
-    final listed = _config?.mappings[original.host]?.contains(preferred) ?? false;
-    return listed ? original.replace(host: preferred) : original;
+    return preferred != null && _listed(original, preferred)
+        ? original.replace(host: preferred)
+        : original;
   }
+
+  bool _listed(Uri original, String host) =>
+      host == original.host || (_config?.mappings[original.host]?.contains(host) ?? false);
 
   List<Uri> _fallbacksFirst(List<Uri> ranked, Uri original) => [
     ...ranked.where((uri) => uri.host != original.host),

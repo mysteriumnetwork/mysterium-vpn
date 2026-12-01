@@ -601,4 +601,99 @@ void main() {
     expect(((failed as Map<String, dynamic>)[apiHost] as String).endsWith('Z'), isTrue);
     expect((state['fetched_at'] as String).endsWith('Z'), isTrue);
   });
+
+  test('a web host failing with its own 5xx still fails over, without a block event', () async {
+    final events = <AnalyticsEvent>[];
+    final adapter = DiscoveryTestAdapter((options, _) async {
+      if (options.uri.path.endsWith('config.json')) {
+        return jsonResponse(await discoveryJson());
+      }
+      return options.uri.host == appHost
+          ? htmlResponse('<html>525 SSL handshake failed</html>', 525)
+          : jsonResponse('{"status":"OK"}');
+    });
+    final service = testDiscovery(adapter, report: (event, _) => events.add(event));
+    addTearDown(service.close);
+
+    await service.warmBrowserHosts();
+
+    expect(service.degraded, isTrue);
+    expect((await service.resolveBrowserUrl(Uri.https(appHost))).host, alternativeAppHost);
+    expect(events, isNot(contains(AnalyticsEvent.domainBlockDetected)));
+  });
+
+  test('a due re-check probes the primary first even while it cools down', () async {
+    var now = DateTime.utc(2026, 11, 16);
+    var primaryUp = false;
+    final adapter = DiscoveryTestAdapter((options, _) async {
+      if (options.uri.path.endsWith('config.json')) {
+        return jsonResponse(await discoveryJson());
+      }
+      return options.uri.host == appHost && !primaryUp
+          ? htmlResponse('<html>blocked</html>')
+          : jsonResponse('{"status":"OK"}');
+    });
+    final service = testDiscovery(
+      adapter,
+      now: () => now,
+      tuning: () => const DiscoveryTuning(cooldown: Duration(minutes: 60)),
+    );
+    addTearDown(service.close);
+    final original = Uri.https(appHost);
+    await service.warmBrowserHosts();
+
+    primaryUp = true;
+    now = now.add(const Duration(minutes: 31));
+
+    expect(await service.resolveBrowserUrl(original), original);
+  });
+
+  test('a probe never returns a host the config dropped while it was in flight', () async {
+    var now = DateTime.utc(2026, 11, 16);
+    var served = await discoveryJson();
+    late DomainDiscovery service;
+    final adapter = DiscoveryTestAdapter((options, _) async {
+      if (options.uri.path.endsWith('config.json')) {
+        return jsonResponse(served);
+      }
+      if (options.uri.host == alternativeAppHost) {
+        served = await discoveryJson(
+          version: 2,
+          mappings: {
+            apiHost: [alternativeApiHost],
+            appHost: ['other-app.example'],
+          },
+        );
+        now = now.add(const Duration(hours: 2));
+        await service.candidatesAfterFailure(Uri.https(appHost));
+        return jsonResponse('{"status":"OK"}');
+      }
+      return htmlResponse('<html>blocked</html>');
+    });
+    service = testDiscovery(
+      adapter,
+      now: () => now,
+      tuning: () => const DiscoveryTuning(checkInterval: Duration.zero),
+    );
+    addTearDown(service.close);
+    final apiOrigin = Uri.https(apiHost);
+    await service.candidatesAfterFailure(apiOrigin);
+    await service.record(apiOrigin, apiOrigin.replace(host: alternativeApiHost), success: true);
+
+    final resolved = await service.resolveBrowserUrl(Uri.https(appHost, '/account'));
+
+    expect(resolved.host, isNot(alternativeAppHost));
+  });
+
+  test('concurrent exhaustion reports collapse to one event', () async {
+    final events = <AnalyticsEvent>[];
+    final adapter = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
+    final service = testDiscovery(adapter, report: (event, _) => events.add(event));
+    addTearDown(service.close);
+    final original = Uri.https(apiHost);
+
+    await Future.wait([service.reportExhausted(original, 2), service.reportExhausted(original, 2)]);
+
+    expect(events, [AnalyticsEvent.domainFailoverExhausted]);
+  });
 }
