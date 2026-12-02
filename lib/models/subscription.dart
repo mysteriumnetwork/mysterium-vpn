@@ -21,6 +21,7 @@ abstract class Subscription with _$Subscription {
     bool? recurring,
     bool? paused,
     bool? pauseAllowed,
+    bool? extensionEligible,
     DateTime? pausedFrom,
     DateTime? pausedUntil,
     String? storePlanId,
@@ -60,6 +61,9 @@ abstract class Subscription with _$Subscription {
 
   /// Server-side pause eligibility — the single source of truth for the pause offer.
   bool get isPauseAllowed => pauseAllowed ?? false;
+
+  /// Server-side eligibility for the one-off paid extension.
+  bool get isExtensionEligible => extensionEligible ?? false;
 
   /// The single rule for whether this subscription entitles the user to a
   /// tunnel. Read by `VpnGuard` before connecting, and by the reaction that

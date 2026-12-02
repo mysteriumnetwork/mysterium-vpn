@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Kamu bisa keluar dan coba dengan emailmu atau abaikan peringatan ini",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Perpanjang paketmu {count} hari seharga {price}} other{Perpanjang paketmu {count} hari seharga {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Gagal terhubung. Coba lagi [error: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Gagal mengirim masukan. Coba lagi.",

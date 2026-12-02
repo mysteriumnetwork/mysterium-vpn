@@ -12,6 +12,7 @@ import 'package:mysterium_vpn/common/ui/keys.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/components/components.dart';
+import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/l10n/tr_bridge.dart';
 import 'package:mysterium_vpn/models/models.dart';
@@ -134,6 +135,7 @@ class _Authenticated extends HookConsumerWidget {
 
     final handleSubscribe = useHandleSubscribe();
     final (notifier, subscribeStatus) = useFutureStatus();
+    final isOpeningExtension = useRef(false);
 
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
     final theme = Theme.of(context);
@@ -185,6 +187,36 @@ class _Authenticated extends HookConsumerWidget {
       await showResumeSubscriptionPrompt(context);
     }
 
+    Future<void> onExtendPress() async {
+      if (isOpeningExtension.value) {
+        return;
+      }
+      isOpeningExtension.value = true;
+      analyticsStore.logEvent(AnalyticsEvent.cseOfferClicked);
+      try {
+        final extensionId = await subscriptionStore.createExtension();
+        final opened = await openUrlLink(
+          Env.webAppUri.replace(
+            path: '/checkout/payment-extension',
+            queryParameters: {
+              'extension': extensionId,
+              // The web checkout has no app entry point; the dashboard one is the same offer.
+              'source': 'dashboard',
+              'access_token': authSessionStore.accessToken ?? '',
+            },
+          ),
+          source: RedirectSource.subscriptionExtension,
+        );
+        if (opened) {
+          analyticsStore.logEvent(AnalyticsEvent.cseCheckoutHandoff);
+        }
+      } catch (_) {
+        showSnackbar(S.current.somethingWentWrong);
+      } finally {
+        isOpeningExtension.value = false;
+      }
+    }
+
     // `user` is populated asynchronously by fetchAuthUser after login, so read
     // it reactively — otherwise the email stays blank until the widget is
     // rebuilt for another reason (e.g. switching settings tabs).
@@ -212,6 +244,7 @@ class _Authenticated extends HookConsumerWidget {
           isDesktop: isDesktop,
           onSubscribePress: onSubscribePress,
           onResumePress: onResumePress,
+          onExtendPress: onExtendPress,
         ),
         if (showDeleteAccount)
           SettingsCard(
@@ -276,6 +309,7 @@ class _SubscriptionCard extends StatelessWidget {
     required this.isDesktop,
     required this.onSubscribePress,
     required this.onResumePress,
+    required this.onExtendPress,
   });
 
   final SubscriptionStore subscriptionStore;
@@ -285,6 +319,7 @@ class _SubscriptionCard extends StatelessWidget {
   final bool isDesktop;
   final Future<void> Function({required bool manageSubscription}) onSubscribePress;
   final Future<void> Function() onResumePress;
+  final Future<void> Function() onExtendPress;
 
   @override
   Widget build(BuildContext context) => Observer(
@@ -416,6 +451,7 @@ class _SubscriptionCard extends StatelessWidget {
       );
 
       final showSubtitleInFooter = !isDesktop && (subscription?.orderSummary?.hasDiscount ?? false);
+      final extensionOffer = subscriptionStore.extensionOffer;
 
       return SettingsCard(
         title: planTitle,
@@ -429,6 +465,14 @@ class _SubscriptionCard extends StatelessWidget {
                 child: Align(alignment: Alignment.centerRight, child: subtitle),
               )
             : null,
+        banner: extensionOffer == null
+            ? null
+            : PromoBar(
+                variant: PromoBarVariant.inline,
+                icon: const Icon(UntitledUI.calendar_plus_02),
+                text: S.current.extendPlanOffer(extensionOffer.days, extensionOffer.formattedPrice),
+                onTap: onExtendPress,
+              ),
         position: position,
         trailing: trailing,
       );

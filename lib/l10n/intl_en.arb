@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "You can logout and try with your email or ignore this warning",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Extend your plan by {count} days for {price}} one{Extend your plan by {count} day for {price}} other{Extend your plan by {count} days for {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Failed to connect. Please try again [error: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Failed to submit feedback. Please try again.",

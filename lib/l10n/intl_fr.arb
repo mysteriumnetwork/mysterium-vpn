@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Tu peux te déconnecter et essayer avec ton e-mail, ou ignorer cet avertissement",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Prolonge ton offre de {count} jours pour {price}} one{Prolonge ton offre de {count} jour pour {price}} other{Prolonge ton offre de {count} jours pour {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Échec de la connexion. Réessaie [erreur : {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Échec de l'envoi de l'avis. Réessaie.",

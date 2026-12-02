@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Subscription {
 
- bool get active; String? get id; String? get planId; String? get gateway; DateTime? get activeUntil; bool? get expired; bool? get recurring; bool? get paused; bool? get pauseAllowed; DateTime? get pausedFrom; DateTime? get pausedUntil; String? get storePlanId; DateTime? get periodStart; ExtraDuration? get extraDuration; OrderSummary? get orderSummary;
+ bool get active; String? get id; String? get planId; String? get gateway; DateTime? get activeUntil; bool? get expired; bool? get recurring; bool? get paused; bool? get pauseAllowed; bool? get extensionEligible; DateTime? get pausedFrom; DateTime? get pausedUntil; String? get storePlanId; DateTime? get periodStart; ExtraDuration? get extraDuration; OrderSummary? get orderSummary;
 /// Create a copy of Subscription
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $SubscriptionCopyWith<Subscription> get copyWith => _$SubscriptionCopyWithImpl<S
 @override
 bool operator ==(Object other) {
   final _this = this as Subscription;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Subscription&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.planId, _this.planId) || other.planId == _this.planId)&&(identical(other.gateway, _this.gateway) || other.gateway == _this.gateway)&&(identical(other.activeUntil, _this.activeUntil) || other.activeUntil == _this.activeUntil)&&(identical(other.expired, _this.expired) || other.expired == _this.expired)&&(identical(other.recurring, _this.recurring) || other.recurring == _this.recurring)&&(identical(other.paused, _this.paused) || other.paused == _this.paused)&&(identical(other.pauseAllowed, _this.pauseAllowed) || other.pauseAllowed == _this.pauseAllowed)&&(identical(other.pausedFrom, _this.pausedFrom) || other.pausedFrom == _this.pausedFrom)&&(identical(other.pausedUntil, _this.pausedUntil) || other.pausedUntil == _this.pausedUntil)&&(identical(other.storePlanId, _this.storePlanId) || other.storePlanId == _this.storePlanId)&&(identical(other.periodStart, _this.periodStart) || other.periodStart == _this.periodStart)&&(identical(other.extraDuration, _this.extraDuration) || other.extraDuration == _this.extraDuration)&&(identical(other.orderSummary, _this.orderSummary) || other.orderSummary == _this.orderSummary));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Subscription&&(identical(other.active, _this.active) || other.active == _this.active)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.planId, _this.planId) || other.planId == _this.planId)&&(identical(other.gateway, _this.gateway) || other.gateway == _this.gateway)&&(identical(other.activeUntil, _this.activeUntil) || other.activeUntil == _this.activeUntil)&&(identical(other.expired, _this.expired) || other.expired == _this.expired)&&(identical(other.recurring, _this.recurring) || other.recurring == _this.recurring)&&(identical(other.paused, _this.paused) || other.paused == _this.paused)&&(identical(other.pauseAllowed, _this.pauseAllowed) || other.pauseAllowed == _this.pauseAllowed)&&(identical(other.extensionEligible, _this.extensionEligible) || other.extensionEligible == _this.extensionEligible)&&(identical(other.pausedFrom, _this.pausedFrom) || other.pausedFrom == _this.pausedFrom)&&(identical(other.pausedUntil, _this.pausedUntil) || other.pausedUntil == _this.pausedUntil)&&(identical(other.storePlanId, _this.storePlanId) || other.storePlanId == _this.storePlanId)&&(identical(other.periodStart, _this.periodStart) || other.periodStart == _this.periodStart)&&(identical(other.extraDuration, _this.extraDuration) || other.extraDuration == _this.extraDuration)&&(identical(other.orderSummary, _this.orderSummary) || other.orderSummary == _this.orderSummary));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Subscription;
-  return Object.hash(runtimeType,_this.active,_this.id,_this.planId,_this.gateway,_this.activeUntil,_this.expired,_this.recurring,_this.paused,_this.pauseAllowed,_this.pausedFrom,_this.pausedUntil,_this.storePlanId,_this.periodStart,_this.extraDuration,_this.orderSummary);
+  return Object.hash(runtimeType,_this.active,_this.id,_this.planId,_this.gateway,_this.activeUntil,_this.expired,_this.recurring,_this.paused,_this.pauseAllowed,_this.extensionEligible,_this.pausedFrom,_this.pausedUntil,_this.storePlanId,_this.periodStart,_this.extraDuration,_this.orderSummary);
 }
 
 @override
 String toString() {
   final _this = this as Subscription;
-  return 'Subscription(active: ${_this.active}, id: ${_this.id}, planId: ${_this.planId}, gateway: ${_this.gateway}, activeUntil: ${_this.activeUntil}, expired: ${_this.expired}, recurring: ${_this.recurring}, paused: ${_this.paused}, pauseAllowed: ${_this.pauseAllowed}, pausedFrom: ${_this.pausedFrom}, pausedUntil: ${_this.pausedUntil}, storePlanId: ${_this.storePlanId}, periodStart: ${_this.periodStart}, extraDuration: ${_this.extraDuration}, orderSummary: ${_this.orderSummary})';
+  return 'Subscription(active: ${_this.active}, id: ${_this.id}, planId: ${_this.planId}, gateway: ${_this.gateway}, activeUntil: ${_this.activeUntil}, expired: ${_this.expired}, recurring: ${_this.recurring}, paused: ${_this.paused}, pauseAllowed: ${_this.pauseAllowed}, extensionEligible: ${_this.extensionEligible}, pausedFrom: ${_this.pausedFrom}, pausedUntil: ${_this.pausedUntil}, storePlanId: ${_this.storePlanId}, periodStart: ${_this.periodStart}, extraDuration: ${_this.extraDuration}, orderSummary: ${_this.orderSummary})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $SubscriptionCopyWith<$Res>  {
   factory $SubscriptionCopyWith(Subscription value, $Res Function(Subscription) _then) = _$SubscriptionCopyWithImpl;
 @useResult
 $Res call({
- bool active, String? id, String? planId, String? gateway, DateTime? activeUntil, bool? expired, bool? recurring, bool? paused, bool? pauseAllowed, DateTime? pausedFrom, DateTime? pausedUntil, String? storePlanId, DateTime? periodStart, ExtraDuration? extraDuration, OrderSummary? orderSummary
+ bool active, String? id, String? planId, String? gateway, DateTime? activeUntil, bool? expired, bool? recurring, bool? paused, bool? pauseAllowed, bool? extensionEligible, DateTime? pausedFrom, DateTime? pausedUntil, String? storePlanId, DateTime? periodStart, ExtraDuration? extraDuration, OrderSummary? orderSummary
 });
 
 
@@ -68,7 +68,7 @@ class _$SubscriptionCopyWithImpl<$Res>
 
 /// Create a copy of Subscription
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? active = null,Object? id = freezed,Object? planId = freezed,Object? gateway = freezed,Object? activeUntil = freezed,Object? expired = freezed,Object? recurring = freezed,Object? paused = freezed,Object? pauseAllowed = freezed,Object? pausedFrom = freezed,Object? pausedUntil = freezed,Object? storePlanId = freezed,Object? periodStart = freezed,Object? extraDuration = freezed,Object? orderSummary = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? active = null,Object? id = freezed,Object? planId = freezed,Object? gateway = freezed,Object? activeUntil = freezed,Object? expired = freezed,Object? recurring = freezed,Object? paused = freezed,Object? pauseAllowed = freezed,Object? extensionEligible = freezed,Object? pausedFrom = freezed,Object? pausedUntil = freezed,Object? storePlanId = freezed,Object? periodStart = freezed,Object? extraDuration = freezed,Object? orderSummary = freezed,}) {
   return _then(Subscription(
 active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
@@ -79,6 +79,7 @@ as DateTime?,expired: freezed == expired ? _self.expired : expired // ignore: ca
 as bool?,recurring: freezed == recurring ? _self.recurring : recurring // ignore: cast_nullable_to_non_nullable
 as bool?,paused: freezed == paused ? _self.paused : paused // ignore: cast_nullable_to_non_nullable
 as bool?,pauseAllowed: freezed == pauseAllowed ? _self.pauseAllowed : pauseAllowed // ignore: cast_nullable_to_non_nullable
+as bool?,extensionEligible: freezed == extensionEligible ? _self.extensionEligible : extensionEligible // ignore: cast_nullable_to_non_nullable
 as bool?,pausedFrom: freezed == pausedFrom ? _self.pausedFrom : pausedFrom // ignore: cast_nullable_to_non_nullable
 as DateTime?,pausedUntil: freezed == pausedUntil ? _self.pausedUntil : pausedUntil // ignore: cast_nullable_to_non_nullable
 as DateTime?,storePlanId: freezed == storePlanId ? _self.storePlanId : storePlanId // ignore: cast_nullable_to_non_nullable
@@ -194,10 +195,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool active,  String? id,  String? planId,  String? gateway,  DateTime? activeUntil,  bool? expired,  bool? recurring,  bool? paused,  bool? pauseAllowed,  DateTime? pausedFrom,  DateTime? pausedUntil,  String? storePlanId,  DateTime? periodStart,  ExtraDuration? extraDuration,  OrderSummary? orderSummary)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool active,  String? id,  String? planId,  String? gateway,  DateTime? activeUntil,  bool? expired,  bool? recurring,  bool? paused,  bool? pauseAllowed,  bool? extensionEligible,  DateTime? pausedFrom,  DateTime? pausedUntil,  String? storePlanId,  DateTime? periodStart,  ExtraDuration? extraDuration,  OrderSummary? orderSummary)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Subscription() when $default != null:
-return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUntil,_that.expired,_that.recurring,_that.paused,_that.pauseAllowed,_that.pausedFrom,_that.pausedUntil,_that.storePlanId,_that.periodStart,_that.extraDuration,_that.orderSummary);case _:
+return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUntil,_that.expired,_that.recurring,_that.paused,_that.pauseAllowed,_that.extensionEligible,_that.pausedFrom,_that.pausedUntil,_that.storePlanId,_that.periodStart,_that.extraDuration,_that.orderSummary);case _:
   return orElse();
 
 }
@@ -215,10 +216,10 @@ return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUnt
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool active,  String? id,  String? planId,  String? gateway,  DateTime? activeUntil,  bool? expired,  bool? recurring,  bool? paused,  bool? pauseAllowed,  DateTime? pausedFrom,  DateTime? pausedUntil,  String? storePlanId,  DateTime? periodStart,  ExtraDuration? extraDuration,  OrderSummary? orderSummary)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool active,  String? id,  String? planId,  String? gateway,  DateTime? activeUntil,  bool? expired,  bool? recurring,  bool? paused,  bool? pauseAllowed,  bool? extensionEligible,  DateTime? pausedFrom,  DateTime? pausedUntil,  String? storePlanId,  DateTime? periodStart,  ExtraDuration? extraDuration,  OrderSummary? orderSummary)  $default,) {final _that = this;
 switch (_that) {
 case _Subscription():
-return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUntil,_that.expired,_that.recurring,_that.paused,_that.pauseAllowed,_that.pausedFrom,_that.pausedUntil,_that.storePlanId,_that.periodStart,_that.extraDuration,_that.orderSummary);case _:
+return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUntil,_that.expired,_that.recurring,_that.paused,_that.pauseAllowed,_that.extensionEligible,_that.pausedFrom,_that.pausedUntil,_that.storePlanId,_that.periodStart,_that.extraDuration,_that.orderSummary);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -235,10 +236,10 @@ return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUnt
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool active,  String? id,  String? planId,  String? gateway,  DateTime? activeUntil,  bool? expired,  bool? recurring,  bool? paused,  bool? pauseAllowed,  DateTime? pausedFrom,  DateTime? pausedUntil,  String? storePlanId,  DateTime? periodStart,  ExtraDuration? extraDuration,  OrderSummary? orderSummary)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool active,  String? id,  String? planId,  String? gateway,  DateTime? activeUntil,  bool? expired,  bool? recurring,  bool? paused,  bool? pauseAllowed,  bool? extensionEligible,  DateTime? pausedFrom,  DateTime? pausedUntil,  String? storePlanId,  DateTime? periodStart,  ExtraDuration? extraDuration,  OrderSummary? orderSummary)?  $default,) {final _that = this;
 switch (_that) {
 case _Subscription() when $default != null:
-return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUntil,_that.expired,_that.recurring,_that.paused,_that.pauseAllowed,_that.pausedFrom,_that.pausedUntil,_that.storePlanId,_that.periodStart,_that.extraDuration,_that.orderSummary);case _:
+return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUntil,_that.expired,_that.recurring,_that.paused,_that.pauseAllowed,_that.extensionEligible,_that.pausedFrom,_that.pausedUntil,_that.storePlanId,_that.periodStart,_that.extraDuration,_that.orderSummary);case _:
   return null;
 
 }
@@ -250,7 +251,7 @@ return $default(_that.active,_that.id,_that.planId,_that.gateway,_that.activeUnt
 
 
 class _Subscription extends Subscription {
-   _Subscription({required this.active, this.id, this.planId, this.gateway, this.activeUntil, this.expired, this.recurring, this.paused, this.pauseAllowed, this.pausedFrom, this.pausedUntil, this.storePlanId, this.periodStart, this.extraDuration, this.orderSummary}): super._();
+   _Subscription({required this.active, this.id, this.planId, this.gateway, this.activeUntil, this.expired, this.recurring, this.paused, this.pauseAllowed, this.extensionEligible, this.pausedFrom, this.pausedUntil, this.storePlanId, this.periodStart, this.extraDuration, this.orderSummary}): super._();
   
 
 @override final  bool active;
@@ -262,6 +263,7 @@ class _Subscription extends Subscription {
 @override final  bool? recurring;
 @override final  bool? paused;
 @override final  bool? pauseAllowed;
+@override final  bool? extensionEligible;
 @override final  DateTime? pausedFrom;
 @override final  DateTime? pausedUntil;
 @override final  String? storePlanId;
@@ -279,18 +281,18 @@ _$SubscriptionCopyWith<_Subscription> get copyWith => __$SubscriptionCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Subscription&&(identical(other.active, active) || other.active == active)&&(identical(other.id, id) || other.id == id)&&(identical(other.planId, planId) || other.planId == planId)&&(identical(other.gateway, gateway) || other.gateway == gateway)&&(identical(other.activeUntil, activeUntil) || other.activeUntil == activeUntil)&&(identical(other.expired, expired) || other.expired == expired)&&(identical(other.recurring, recurring) || other.recurring == recurring)&&(identical(other.paused, paused) || other.paused == paused)&&(identical(other.pauseAllowed, pauseAllowed) || other.pauseAllowed == pauseAllowed)&&(identical(other.pausedFrom, pausedFrom) || other.pausedFrom == pausedFrom)&&(identical(other.pausedUntil, pausedUntil) || other.pausedUntil == pausedUntil)&&(identical(other.storePlanId, storePlanId) || other.storePlanId == storePlanId)&&(identical(other.periodStart, periodStart) || other.periodStart == periodStart)&&(identical(other.extraDuration, extraDuration) || other.extraDuration == extraDuration)&&(identical(other.orderSummary, orderSummary) || other.orderSummary == orderSummary));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Subscription&&(identical(other.active, active) || other.active == active)&&(identical(other.id, id) || other.id == id)&&(identical(other.planId, planId) || other.planId == planId)&&(identical(other.gateway, gateway) || other.gateway == gateway)&&(identical(other.activeUntil, activeUntil) || other.activeUntil == activeUntil)&&(identical(other.expired, expired) || other.expired == expired)&&(identical(other.recurring, recurring) || other.recurring == recurring)&&(identical(other.paused, paused) || other.paused == paused)&&(identical(other.pauseAllowed, pauseAllowed) || other.pauseAllowed == pauseAllowed)&&(identical(other.extensionEligible, extensionEligible) || other.extensionEligible == extensionEligible)&&(identical(other.pausedFrom, pausedFrom) || other.pausedFrom == pausedFrom)&&(identical(other.pausedUntil, pausedUntil) || other.pausedUntil == pausedUntil)&&(identical(other.storePlanId, storePlanId) || other.storePlanId == storePlanId)&&(identical(other.periodStart, periodStart) || other.periodStart == periodStart)&&(identical(other.extraDuration, extraDuration) || other.extraDuration == extraDuration)&&(identical(other.orderSummary, orderSummary) || other.orderSummary == orderSummary));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,active,id,planId,gateway,activeUntil,expired,recurring,paused,pauseAllowed,pausedFrom,pausedUntil,storePlanId,periodStart,extraDuration,orderSummary);
+    return Object.hash(runtimeType,active,id,planId,gateway,activeUntil,expired,recurring,paused,pauseAllowed,extensionEligible,pausedFrom,pausedUntil,storePlanId,periodStart,extraDuration,orderSummary);
 }
 
 @override
 String toString() {
-    return 'Subscription(active: $active, id: $id, planId: $planId, gateway: $gateway, activeUntil: $activeUntil, expired: $expired, recurring: $recurring, paused: $paused, pauseAllowed: $pauseAllowed, pausedFrom: $pausedFrom, pausedUntil: $pausedUntil, storePlanId: $storePlanId, periodStart: $periodStart, extraDuration: $extraDuration, orderSummary: $orderSummary)';
+    return 'Subscription(active: $active, id: $id, planId: $planId, gateway: $gateway, activeUntil: $activeUntil, expired: $expired, recurring: $recurring, paused: $paused, pauseAllowed: $pauseAllowed, extensionEligible: $extensionEligible, pausedFrom: $pausedFrom, pausedUntil: $pausedUntil, storePlanId: $storePlanId, periodStart: $periodStart, extraDuration: $extraDuration, orderSummary: $orderSummary)';
 }
 
 
@@ -301,7 +303,7 @@ abstract mixin class _$SubscriptionCopyWith<$Res> implements $SubscriptionCopyWi
   factory _$SubscriptionCopyWith(_Subscription value, $Res Function(_Subscription) _then) = __$SubscriptionCopyWithImpl;
 @override @useResult
 $Res call({
- bool active, String? id, String? planId, String? gateway, DateTime? activeUntil, bool? expired, bool? recurring, bool? paused, bool? pauseAllowed, DateTime? pausedFrom, DateTime? pausedUntil, String? storePlanId, DateTime? periodStart, ExtraDuration? extraDuration, OrderSummary? orderSummary
+ bool active, String? id, String? planId, String? gateway, DateTime? activeUntil, bool? expired, bool? recurring, bool? paused, bool? pauseAllowed, bool? extensionEligible, DateTime? pausedFrom, DateTime? pausedUntil, String? storePlanId, DateTime? periodStart, ExtraDuration? extraDuration, OrderSummary? orderSummary
 });
 
 
@@ -318,7 +320,7 @@ class __$SubscriptionCopyWithImpl<$Res>
 
 /// Create a copy of Subscription
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? active = null,Object? id = freezed,Object? planId = freezed,Object? gateway = freezed,Object? activeUntil = freezed,Object? expired = freezed,Object? recurring = freezed,Object? paused = freezed,Object? pauseAllowed = freezed,Object? pausedFrom = freezed,Object? pausedUntil = freezed,Object? storePlanId = freezed,Object? periodStart = freezed,Object? extraDuration = freezed,Object? orderSummary = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? active = null,Object? id = freezed,Object? planId = freezed,Object? gateway = freezed,Object? activeUntil = freezed,Object? expired = freezed,Object? recurring = freezed,Object? paused = freezed,Object? pauseAllowed = freezed,Object? extensionEligible = freezed,Object? pausedFrom = freezed,Object? pausedUntil = freezed,Object? storePlanId = freezed,Object? periodStart = freezed,Object? extraDuration = freezed,Object? orderSummary = freezed,}) {
   return _then(_Subscription(
 active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
@@ -329,6 +331,7 @@ as DateTime?,expired: freezed == expired ? _self.expired : expired // ignore: ca
 as bool?,recurring: freezed == recurring ? _self.recurring : recurring // ignore: cast_nullable_to_non_nullable
 as bool?,paused: freezed == paused ? _self.paused : paused // ignore: cast_nullable_to_non_nullable
 as bool?,pauseAllowed: freezed == pauseAllowed ? _self.pauseAllowed : pauseAllowed // ignore: cast_nullable_to_non_nullable
+as bool?,extensionEligible: freezed == extensionEligible ? _self.extensionEligible : extensionEligible // ignore: cast_nullable_to_non_nullable
 as bool?,pausedFrom: freezed == pausedFrom ? _self.pausedFrom : pausedFrom // ignore: cast_nullable_to_non_nullable
 as DateTime?,pausedUntil: freezed == pausedUntil ? _self.pausedUntil : pausedUntil // ignore: cast_nullable_to_non_nullable
 as DateTime?,storePlanId: freezed == storePlanId ? _self.storePlanId : storePlanId // ignore: cast_nullable_to_non_nullable

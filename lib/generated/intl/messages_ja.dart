@@ -58,56 +58,59 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(email) => "「${email}」で有料サブスクリプションをすでにお持ちの可能性があります";
 
-  static String m17(errorCode) => "接続に失敗しました。もう一度お試しください [エラー: ${errorCode}]";
+  static String m17(count, price) =>
+      "${Intl.plural(count, zero: '${price}でプランを${count}日間延長', other: '${price}でプランを${count}日間延長')}";
 
-  static String m18(plan) => "${plan} を入手";
+  static String m18(errorCode) => "接続に失敗しました。もう一度お試しください [エラー: ${errorCode}]";
 
-  static String m19(plan) => "${plan} プランを入手";
+  static String m19(plan) => "${plan} を入手";
 
-  static String m20(count) => "IP プール: ${count}";
+  static String m20(plan) => "${plan} プランを入手";
 
-  static String m21(location) => "${location} では代替の IP がありません。次回別の IP を取得するには、別の国または都市を選んでください。";
+  static String m21(count) => "IP プール: ${count}";
 
-  static String m22(location) => "${location} では代替の IP がありません。次回別の IP を取得するには、別の国を選んでください。";
+  static String m22(location) => "${location} では代替の IP がありません。次回別の IP を取得するには、別の国または都市を選んでください。";
 
-  static String m23(count) => "${Intl.plural(count, zero: '${count} 都市', other: '${count} 都市')}";
+  static String m23(location) => "${location} では代替の IP がありません。次回別の IP を取得するには、別の国を選んでください。";
 
-  static String m24(count) => "${Intl.plural(count, zero: '${count} IP', other: '${count} IP')}";
+  static String m24(count) => "${Intl.plural(count, zero: '${count} 都市', other: '${count} 都市')}";
 
-  static String m25(count) => "${Intl.plural(count, zero: '${count} 州', other: '${count} 州')}";
+  static String m25(count) => "${Intl.plural(count, zero: '${count} IP', other: '${count} IP')}";
 
-  static String m26(location) => "${location} は利用できません";
+  static String m26(count) => "${Intl.plural(count, zero: '${count} 州', other: '${count} 州')}";
 
-  static String m27(location) => "${location} を更新できませんでした";
+  static String m27(location) => "${location} は利用できません";
 
-  static String m28(location) => "${location} を更新しました";
+  static String m28(location) => "${location} を更新できませんでした";
 
-  static String m29(date) => "次回の請求: ${date}";
+  static String m29(location) => "${location} を更新しました";
 
-  static String m30(count) =>
+  static String m30(date) => "次回の請求: ${date}";
+
+  static String m31(count) =>
       "${Intl.plural(count, zero: '${count}か月一時停止', other: '${count}か月一時停止')}";
 
-  static String m31(date) => "${date} まで一時停止中";
+  static String m32(date) => "${date} まで一時停止中";
 
-  static String m32(location) => "${location} を更新";
+  static String m33(location) => "${location} を更新";
 
-  static String m33(date) => "${date} に更新";
+  static String m34(date) => "${date} に更新";
 
-  static String m34(date) => "${date} に再開";
+  static String m35(date) => "${date} に再開";
 
-  static String m35(count) => "${Intl.plural(count, zero: '再送信', other: '再送信 (${count})')}";
+  static String m36(count) => "${Intl.plural(count, zero: '再送信', other: '再送信 (${count})')}";
 
-  static String m36(percent) => "${percent}% お得";
+  static String m37(percent) => "${percent}% お得";
 
-  static String m37(percent, planId) => "${planId} プランで ${percent}% お得";
+  static String m38(percent, planId) => "${planId} プランで ${percent}% お得";
 
-  static String m38(plan) => "${plan} にアップグレード";
+  static String m39(plan) => "${plan} にアップグレード";
 
-  static String m39(plan) => "${plan} プランにアップグレード";
+  static String m40(plan) => "${plan} プランにアップグレード";
 
-  static String m40(location) => "${location} に切り替える";
+  static String m41(location) => "${location} に切り替える";
 
-  static String m41(word) => "${word} を入力";
+  static String m42(word) => "${word} を入力";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -250,7 +253,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "es": MessageLookupByLibrary.simpleMessage("スペイン語"),
     "existingSubscriptionDesc": m16,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage("ログアウトしてメールで試すか、この警告を無視できます"),
-    "failedToConnectError": m17,
+    "extendPlanOffer": m17,
+    "failedToConnectError": m18,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage(
       "フィードバックの送信に失敗しました。もう一度お試しください。",
     ),
@@ -299,8 +303,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage(
       "接続を保護し、すぐにプライベートな閲覧をお楽しみください",
     ),
-    "getSubscriptionModalTitle": m18,
-    "getSubscriptionPlanBtn": m19,
+    "getSubscriptionModalTitle": m19,
+    "getSubscriptionPlanBtn": m20,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("IP アドレスを取得中…"),
     "goBackButton": MessageLookupByLibrary.simpleMessage("戻る"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("ログインへ"),
@@ -318,9 +322,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("IP アドレス"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("IP の詳細"),
     "ipPool": MessageLookupByLibrary.simpleMessage("IP プール"),
-    "ipPoolLabel": m20,
-    "ipRefreshExhaustedCity": m21,
-    "ipRefreshExhaustedCountry": m22,
+    "ipPoolLabel": m21,
+    "ipRefreshExhaustedCity": m22,
+    "ipRefreshExhaustedCountry": m23,
     "ipType": MessageLookupByLibrary.simpleMessage("IP タイプ"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("データセンター IP"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -347,17 +351,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "linkCopied": MessageLookupByLibrary.simpleMessage("リンクをクリップボードにコピーしました"),
     "linkExpires": MessageLookupByLibrary.simpleMessage("このリンクは 30 分で期限切れになり、1 回だけ使用できます。"),
     "location": MessageLookupByLibrary.simpleMessage("ロケーション"),
-    "locationItemCityCount": m23,
-    "locationItemNodeCount": m24,
-    "locationItemStatesCount": m25,
+    "locationItemCityCount": m24,
+    "locationItemNodeCount": m25,
+    "locationItemStatesCount": m26,
     "locationLbl": MessageLookupByLibrary.simpleMessage("ロケーション"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("最寄りの IP に接続"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "最寄りの IP に接続するか、手動で選択してください",
     ),
-    "locationUnavailableTitle": m26,
-    "locationsUpdateFailed": m27,
-    "locationsUpdated": m28,
+    "locationUnavailableTitle": m27,
+    "locationsUpdateFailed": m28,
+    "locationsUpdated": m29,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage("セッションの有効期限が切れました。もう一度ログインしてください。"),
     "loginSignupLabel": MessageLookupByLibrary.simpleMessage("ログインまたは新規登録"),
     "logout": MessageLookupByLibrary.simpleMessage("ログアウト"),
@@ -381,7 +385,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("ロケーション"),
     "navMap": MessageLookupByLibrary.simpleMessage("地図"),
     "navProducts": MessageLookupByLibrary.simpleMessage("製品"),
-    "nextBilling": m29,
+    "nextBilling": m30,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("次回請求日:"),
     "no": MessageLookupByLibrary.simpleMessage("いいえ"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("有効なサブスクリプションがありません"),
@@ -419,14 +423,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "otherReason": MessageLookupByLibrary.simpleMessage("その他…"),
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage("一時停止の期間を選択"),
-    "pauseForMonths": m30,
+    "pauseForMonths": m31,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("一時停止する"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "サブスクリプションを一時停止できませんでした。もう一度お試しください。",
     ),
     "pauseSubscriptionInfoDesc": MessageLookupByLibrary.simpleMessage("プランは請求サイクルごとに1回まで一時停止できます。"),
     "paused": MessageLookupByLibrary.simpleMessage("一時停止中"),
-    "pausedUntil": m31,
+    "pausedUntil": m32,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "進行中の決済がすでにあります。新しい決済を開始する前に完了してください。",
     ),
@@ -503,8 +507,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("更新"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("IP を更新"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("IP アドレスを更新"),
-    "refreshLocationsTooltip": m32,
-    "renewsOn": m33,
+    "refreshLocationsTooltip": m33,
+    "renewsOn": m34,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("うまく動作しないときにリセット"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "アプリのリセットを続行すると、Mysterium VPN から切断されます。",
@@ -546,7 +550,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resumeSubscriptionPromptDesc": MessageLookupByLibrary.simpleMessage("サブスクリプションはすぐに再開されます。"),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("サブスクリプションを再開しますか？"),
-    "resumesOn": m34,
+    "resumesOn": m35,
     "retryBtn": MessageLookupByLibrary.simpleMessage("再試行"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("レビューを書く"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage("素晴らしいですね。よろしければレビューを書いていただけますか？"),
@@ -555,7 +559,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seePlansBtn": MessageLookupByLibrary.simpleMessage("プランを見る"),
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("続行するにはメールアプリを選択"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("半年ごと"),
-    "sendAgain": m35,
+    "sendAgain": m36,
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
       "一時的なネットワークの問題が発生しています。後でもう一度お試しください。",
     ),
@@ -669,8 +673,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "通常の家庭ユーザーのように見せることで、ストリーミングサービスにアクセスでき、VPN の検出を回避できます。",
     ),
-    "subscriptionPlanSavePercent": m36,
-    "subscriptionPlanSaveWith": m37,
+    "subscriptionPlanSavePercent": m37,
+    "subscriptionPlanSaveWith": m38,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("サーバー"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("対応国"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN プロトコル"),
@@ -680,15 +684,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionProcessCanceled": MessageLookupByLibrary.simpleMessage("サブスクリプションの変更が完了していません。"),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("サブスクリプションが再び有効になりました。"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("アップグレード"),
-    "subscriptionUpgradeCTA": m38,
+    "subscriptionUpgradeCTA": m39,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7,500 以上の レジデンシャル IP にアクセス",
     ),
-    "subscriptionUpgradeModalTitle": m39,
+    "subscriptionUpgradeModalTitle": m40,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("すべてのプランを見る"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("確認を再試行"),
     "subscripton": MessageLookupByLibrary.simpleMessage("サブスクリプション"),
-    "switchToLocationBtn": m40,
+    "switchToLocationBtn": m41,
     "system": MessageLookupByLibrary.simpleMessage("システム"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("インターネットを取り戻そう。"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("利用規約"),
@@ -736,7 +740,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("インターネット接続が検出されません。"),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("VPNトンネルを開始するには許可が必要です。"),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("トンネルの設定中にエラーが発生しました"),
-    "typeDelete": m41,
+    "typeDelete": m42,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("ここにフィードバックを入力…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN に切り替える"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

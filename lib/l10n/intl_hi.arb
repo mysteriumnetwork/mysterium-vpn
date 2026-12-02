@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "आप लॉगआउट करके अपने ईमेल से प्रयास कर सकते हैं या इस चेतावनी को अनदेखा कर सकते हैं",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{{price} में अपना प्लान {count} दिन बढ़ाएँ} one{{price} में अपना प्लान {count} दिन बढ़ाएँ} other{{price} में अपना प्लान {count} दिन बढ़ाएँ}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "कनेक्ट नहीं हो सका। कृपया फिर से प्रयास करें [error: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "फ़ीडबैक सबमिट नहीं हो सका। कृपया फिर से प्रयास करें।",

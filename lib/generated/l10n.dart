@@ -182,6 +182,7 @@ class S {
     'es': [],
     'existingSubscriptionDesc': ['email'],
     'existingSubscriptionTitle': [],
+    'extendPlanOffer': ['count', 'price'],
     'failedToConnectError': ['errorCode'],
     'failedToSubmitFeedback': [],
     'failedToSubscribe': [],
@@ -1453,6 +1454,19 @@ class S {
       name: 'existingSubscriptionTitle',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `{count, plural, zero{Extend your plan by {count} days for {price}} one{Extend your plan by {count} day for {price}} other{Extend your plan by {count} days for {price}}}`
+  String extendPlanOffer(num count, String price) {
+    return Intl.plural(
+      count,
+      zero: 'Extend your plan by $count days for $price',
+      one: 'Extend your plan by $count day for $price',
+      other: 'Extend your plan by $count days for $price',
+      name: 'extendPlanOffer',
+      desc: '',
+      args: [count, price],
     );
   }
 

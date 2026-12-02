@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "你可以登出并改用你的电子邮件，或忽略此警告",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{支付 {price}，将套餐延长 {count} 天} other{支付 {price}，将套餐延长 {count} 天}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "连接失败。请重试 [错误：{errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "反馈提交失败。请重试。",

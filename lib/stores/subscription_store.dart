@@ -169,6 +169,28 @@ abstract class _SubscriptionStore with Store {
         : amount;
   }
 
+  /// Null unless the backend marks the subscriber eligible and the plan carries an extension.
+  @computed
+  SubscriptionExtensionOffer? get extensionOffer {
+    final extension = planMetadata?.extension_;
+    if (extension == null || !(_subscriptionFuture.value?.isExtensionEligible ?? false)) {
+      return null;
+    }
+    // Exhaustive on purpose: a new wire unit must break the build, not the copy.
+    final days = switch (extension.duration.unit) {
+      api.SubscriptionConfigResponsePlansInnerMetadataExtensionDurationUnitEnum.day =>
+        extension.duration.amount,
+    };
+    if (days <= 0 || extension.price.isEmpty) {
+      return null;
+    }
+    return SubscriptionExtensionOffer(
+      days: days,
+      price: extension.price,
+      currency: currentPlan?.prices.firstOrNull?.currency ?? 'USD',
+    );
+  }
+
   @computed
   bool get residentialIPsAllowed => planMetadata?.residentialIpsAllowed ?? false;
 
@@ -414,6 +436,9 @@ abstract class _SubscriptionStore with Store {
     await _subscriptionService.resumeSubscription();
     await _reloadAfterChange();
   }
+
+  /// Id of the unpaid extension to hand to the web checkout.
+  Future<String> createExtension() => _subscriptionService.createExtension();
 
   /// The loaded subscription predates the change, so a failure must not keep it.
   Future<void> _reloadAfterChange() async {
