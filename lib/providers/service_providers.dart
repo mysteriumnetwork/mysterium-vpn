@@ -22,6 +22,8 @@ import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
+import 'package:mysterium_vpn/services/discovery/discovery_adapter.dart';
+import 'package:mysterium_vpn/services/discovery/domain_discovery.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:openvpn_dart/openvpn_dart.dart';
 import 'package:talker/talker.dart';
@@ -36,6 +38,24 @@ import 'package:wireguard_dart/wireguard_dart.dart';
 final sharedPreferenceServicePOD = Provider<SharedPreferenceService>(
   (ref) => SharedPreferenceService(),
 );
+
+final domainDiscoveryPOD = Provider<DomainDiscovery>((ref) {
+  final prefs = ref.watch(sharedPreferenceServicePOD);
+  final discovery = DomainDiscovery(
+    logger: ref.watch(loggerPOD),
+    read: prefs.getString,
+    write: prefs.setString,
+    // read, not watch: an invalidated store must not tear down the API client.
+    tuning: () => ref.read(remoteConfigStorePOD).domainDiscoveryConfig,
+    online: () async => (await Connectivity().checkConnectivity()).hasConnectivity,
+    report: (event, parameters) =>
+        ref.read(analyticsStorePOD).logEvent(event, parameters: parameters).ignore(),
+    apiHosts: {Uri.parse(Env.baseUrl).host},
+    browserHosts: {Env.webAppUri.host},
+  );
+  ref.onDispose(discovery.close);
+  return discovery;
+});
 
 final secureStorageServicePOD = Provider<SecureStorageService>((ref) => SecureStorageService());
 
@@ -60,6 +80,11 @@ final vpnApiDioPOD = Provider<Dio>((ref) {
   final logger = ref.watch(loggerPOD);
   final sessionStore = ref.watch(authSessionStorePOD);
   final dio = Dio(options);
+  dio.httpClientAdapter = DiscoveryAdapter(
+    dio.httpClientAdapter,
+    ref.watch(domainDiscoveryPOD),
+    logger: logger,
+  );
 
   dio.interceptors.addAll([
     InterceptorsWrapper(
@@ -264,6 +289,7 @@ final authServicePOD = Provider<AuthRepository>((ref) {
     networkService: networkService,
     authSession: authSessionStore,
     logger: logger,
+    resolveWebUrl: ref.watch(domainDiscoveryPOD).resolveBrowserUrl,
   );
 });
 

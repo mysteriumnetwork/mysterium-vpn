@@ -219,7 +219,13 @@ enum AnalyticsEvent {
   termsAcceptanceTermsOpened,
   termsAcceptanceClicked,
   termsAcceptanceSuccess,
-  termsAcceptanceError;
+  termsAcceptanceError,
+  // Domain discovery: one event per state change, carrying hosts only.
+  domainBlockDetected,
+  domainFailoverSucceeded,
+  domainFailoverExhausted,
+  domainDiscoveryRecovered,
+  domainDiscoveryUnavailable;
 
   String get formattedName => name.toSnakeCase;
 }

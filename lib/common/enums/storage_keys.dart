@@ -36,4 +36,5 @@ enum StorageKeys {
   newsCenterReadIds,
   connectedAt,
   notifierRegistration,
+  domainDiscovery,
 }

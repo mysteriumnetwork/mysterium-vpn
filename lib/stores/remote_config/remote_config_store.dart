@@ -70,6 +70,7 @@ enum _FeatureToggleKey {
   favoriteLocationsEnabled,
   tunnelHealthConfig,
   pushNotificationsEnabled,
+  domainDiscoveryConfig,
 }
 
 class RemoteConfigStore = RemoteConfigStoreBase with _$RemoteConfigStore;
@@ -363,6 +364,32 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
       }
     }
     return const TunnelHealthConfig();
+  }
+
+  Object? _discoveryRaw;
+  DiscoveryTuning _discoveryTuning = const DiscoveryTuning();
+
+  /// Domain discovery tunables as one JSON value; defaults when undecodable.
+  // Not @computed: read on every request, so the decode is memoised by hand.
+  DiscoveryTuning get domainDiscoveryConfig {
+    final raw = config[_FeatureToggleKey.domainDiscoveryConfig.name];
+    if (raw != _discoveryRaw) {
+      _discoveryRaw = raw;
+      _discoveryTuning = _decodeDiscoveryTuning(raw);
+    }
+    return _discoveryTuning;
+  }
+
+  DiscoveryTuning _decodeDiscoveryTuning(Object? raw) {
+    if (raw == null) {
+      return const DiscoveryTuning();
+    }
+    try {
+      return DiscoveryTuning.fromJson(jsonDecode(raw.toString()) as Map<String, dynamic>);
+    } catch (e) {
+      logger.warning('Could not decode domainDiscoveryConfig: $e');
+      return const DiscoveryTuning();
+    }
   }
 
   /// Whether the per-tab refresh icon button on the locations list is enabled.
