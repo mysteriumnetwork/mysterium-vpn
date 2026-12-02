@@ -135,7 +135,7 @@ class _Authenticated extends HookConsumerWidget {
 
     final handleSubscribe = useHandleSubscribe();
     final (notifier, subscribeStatus) = useFutureStatus();
-    final isOpeningExtension = useRef(false);
+    final isOpeningExtension = useState(false);
 
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
     final theme = Theme.of(context);
@@ -213,7 +213,9 @@ class _Authenticated extends HookConsumerWidget {
       } catch (_) {
         showSnackbar(S.current.somethingWentWrong);
       } finally {
-        isOpeningExtension.value = false;
+        if (context.mounted) {
+          isOpeningExtension.value = false;
+        }
       }
     }
 
@@ -244,6 +246,7 @@ class _Authenticated extends HookConsumerWidget {
           isDesktop: isDesktop,
           onSubscribePress: onSubscribePress,
           onResumePress: onResumePress,
+          isExtending: isOpeningExtension.value,
           onExtendPress: onExtendPress,
         ),
         if (showDeleteAccount)
@@ -309,6 +312,7 @@ class _SubscriptionCard extends StatelessWidget {
     required this.isDesktop,
     required this.onSubscribePress,
     required this.onResumePress,
+    required this.isExtending,
     required this.onExtendPress,
   });
 
@@ -319,6 +323,8 @@ class _SubscriptionCard extends StatelessWidget {
   final bool isDesktop;
   final Future<void> Function({required bool manageSubscription}) onSubscribePress;
   final Future<void> Function() onResumePress;
+
+  final bool isExtending;
   final Future<void> Function() onExtendPress;
 
   @override
@@ -471,6 +477,7 @@ class _SubscriptionCard extends StatelessWidget {
                 variant: PromoBarVariant.inline,
                 icon: const Icon(UntitledUI.calendar_plus_02),
                 text: S.current.extendPlanOffer(extensionOffer.days, extensionOffer.formattedPrice),
+                loading: isExtending,
                 onTap: onExtendPress,
               ),
         position: position,

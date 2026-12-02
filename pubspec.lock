@@ -1375,8 +1375,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.0.44"
-      resolved-ref: "2883c68cb1d92fac13dc1954c63da22994132830"
+      ref: "0.0.45"
+      resolved-ref: b02445ab5a34a4f0b3721efb9c64e085a3f92fd0
       url: "https://github.com/mysteriumnetwork/mysterium-vpn-design.git"
     source: git
     version: "0.0.4"

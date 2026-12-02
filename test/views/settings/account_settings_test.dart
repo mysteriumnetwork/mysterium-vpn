@@ -626,9 +626,18 @@ void main() {
       verify(analyticsStore.logEvent(AnalyticsEvent.cseOfferClicked)).called(1);
       verify(subscriptionStore.createExtension()).called(1);
       expect(launcher.launchedUrl, isNull);
+      // Meanwhile a spinner stands in for the chevron and the bar takes no taps.
+      expect(tester.widget<PromoBar>(bar).loading, isTrue);
+      expect(find.descendant(of: bar, matching: find.byType(LoadingIndicator)), findsOneWidget);
+      expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
+      await tester.tap(find.text(offerCopy), warnIfMissed: false);
+      await tester.pump();
+      verifyNever(subscriptionStore.createExtension());
 
       creating.complete('ext-1');
       await tester.pumpAndSettle();
+      expect(tester.widget<PromoBar>(bar).loading, isFalse);
+      expect(find.byIcon(UntitledUI.chevron_right), findsOneWidget);
 
       expect(launcher.launchedUrl, isNotNull);
       verify(analyticsStore.logEvent(AnalyticsEvent.cseCheckoutHandoff)).called(1);
