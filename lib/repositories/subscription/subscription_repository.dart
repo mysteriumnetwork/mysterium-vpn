@@ -32,6 +32,9 @@ abstract class SubscriptionRepository {
 
   Future<void> resumeSubscription();
 
+  /// Id of the unpaid extension to check out; the backend reuses an open one.
+  Future<String> createExtension();
+
   Future<void> clearPendingTransactions();
 
   Future<bool> isEligibleForIntroOffer(String productId);

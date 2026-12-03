@@ -33,6 +33,8 @@ enum AnalyticsEvent {
   redeemOpen,
   subscriptionNew,
   manageSubscription,
+  cseOfferClicked,
+  cseCheckoutHandoff,
   subscriptionCancel,
   subscriptionError,
   subscriptionVerifyAttempt,

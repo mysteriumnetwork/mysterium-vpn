@@ -277,6 +277,7 @@ class RestSubscriptionRepository extends SubscriptionRepository {
       periodStart: data.periodStart,
       paused: data.paused,
       pauseAllowed: data.pauseAllowed,
+      extensionEligible: data.extensionEligible,
       pausedFrom: data.pausedFrom,
       pausedUntil: data.pausedUntil,
       extraDuration: extra == null
@@ -350,6 +351,15 @@ class RestSubscriptionRepository extends SubscriptionRepository {
   @override
   Future<void> resumeSubscription() async {
     await _apiSubscription.resume();
+  }
+
+  @override
+  Future<String> createExtension() async {
+    final id = (await _apiSubscription.createExtension()).data?.id;
+    if (id == null || id.isEmpty) {
+      throw Exception('No extension id found');
+    }
+    return id;
   }
 }
 

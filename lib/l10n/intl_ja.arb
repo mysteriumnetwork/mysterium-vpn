@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "ログアウトしてメールで試すか、この警告を無視できます",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{{price}でプランを{count}日間延長} other{{price}でプランを{count}日間延長}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "接続に失敗しました。もう一度お試しください [エラー: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "フィードバックの送信に失敗しました。もう一度お試しください。",

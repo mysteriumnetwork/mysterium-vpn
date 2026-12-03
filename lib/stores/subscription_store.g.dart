@@ -67,6 +67,14 @@ mixin _$SubscriptionStore on _SubscriptionStore, Store {
     () => super.billingPeriodMonths,
     name: '_SubscriptionStore.billingPeriodMonths',
   )).value;
+  Computed<SubscriptionExtensionOffer?>? _$extensionOfferComputed;
+
+  @override
+  SubscriptionExtensionOffer? get extensionOffer =>
+      (_$extensionOfferComputed ??= Computed<SubscriptionExtensionOffer?>(
+        () => super.extensionOffer,
+        name: '_SubscriptionStore.extensionOffer',
+      )).value;
   Computed<bool>? _$residentialIPsAllowedComputed;
 
   @override
@@ -300,6 +308,7 @@ storeState: ${storeState},
 currentPlan: ${currentPlan},
 planMetadata: ${planMetadata},
 billingPeriodMonths: ${billingPeriodMonths},
+extensionOffer: ${extensionOffer},
 residentialIPsAllowed: ${residentialIPsAllowed},
 cityLevelAllowed: ${cityLevelAllowed},
 hasResolvedPlan: ${hasResolvedPlan},

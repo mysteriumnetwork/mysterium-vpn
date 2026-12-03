@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Puedes cerrar sesión e intentarlo con tu correo o ignorar este aviso",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Extiende tu plan {count} días por {price}} one{Extiende tu plan {count} día por {price}} other{Extiende tu plan {count} días por {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "No se pudo conectar. Inténtalo de nuevo [error: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "No se pudieron enviar los comentarios. Inténtalo de nuevo.",

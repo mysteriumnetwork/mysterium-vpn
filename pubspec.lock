@@ -1375,8 +1375,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.0.43"
-      resolved-ref: dd7a92deb340f6628b682bacd3ef11d16aaf45cb
+      ref: "0.0.45"
+      resolved-ref: b02445ab5a34a4f0b3721efb9c64e085a3f92fd0
       url: "https://github.com/mysteriumnetwork/mysterium-vpn-design.git"
     source: git
     version: "0.0.4"
@@ -2144,11 +2144,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "1.0.115"
-      resolved-ref: "8cd50c682cd494a2445e6da457427f013d94938b"
+      ref: "1.0.120"
+      resolved-ref: "21a7cd0b314a28372ff316c2e40d8235117eb4f5"
       url: "https://github.com/mysteriumnetwork/mysterium-vpn-api-client-dart.git"
     source: git
-    version: "1.0.115+95"
+    version: "1.0.120+100"
   watcher:
     dependency: transitive
     description:

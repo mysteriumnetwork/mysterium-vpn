@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Du kannst dich abmelden und es mit deiner E-Mail versuchen oder diese Warnung ignorieren",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Verlängere deinen Plan um {count} Tage für {price}} one{Verlängere deinen Plan um {count} Tag für {price}} other{Verlängere deinen Plan um {count} Tage für {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Verbindung fehlgeschlagen. Bitte versuche es erneut [Fehler: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Feedback konnte nicht gesendet werden. Bitte versuche es erneut.",

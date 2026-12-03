@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "يمكنك تسجيل الخروج والمحاولة ببريدك الإلكتروني أو تجاهل هذا التحذير",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{مدّد خطتك {count} يوم مقابل {price}} one{مدّد خطتك يومًا واحدًا مقابل {price}} two{مدّد خطتك يومين مقابل {price}} few{مدّد خطتك {count} أيام مقابل {price}} many{مدّد خطتك {count} يومًا مقابل {price}} other{مدّد خطتك {count} يوم مقابل {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "فشل الاتصال. يُرجى المحاولة مرة أخرى [الخطأ: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "فشل إرسال الملاحظات. يُرجى المحاولة مرة أخرى.",

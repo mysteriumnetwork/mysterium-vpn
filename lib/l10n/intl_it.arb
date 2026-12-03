@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Puoi disconnetterti e provare con la tua email o ignorare questo avviso",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Estendi il tuo piano di {count} giorni per {price}} one{Estendi il tuo piano di {count} giorno per {price}} other{Estendi il tuo piano di {count} giorni per {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Connessione non riuscita. Riprova [errore: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Invio del feedback non riuscito. Riprova.",

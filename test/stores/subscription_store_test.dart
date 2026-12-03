@@ -350,6 +350,192 @@ void main() {
     });
   });
 
+  group('extensionOffer', () {
+    vpn_api.SubscriptionConfigResponsePlansInnerMetadataExtension extension({
+      int days = 7,
+      String price = '4.62',
+    }) => vpn_api.SubscriptionConfigResponsePlansInnerMetadataExtension(
+      duration: vpn_api.SubscriptionConfigResponsePlansInnerMetadataExtensionDuration(
+        unit: vpn_api.SubscriptionConfigResponsePlansInnerMetadataExtensionDurationUnitEnum.day,
+        amount: days,
+      ),
+      price: price,
+    );
+
+    vpn_api.SubscriptionConfigResponsePlansInnerPricesInner price(String currency) =>
+        vpn_api.SubscriptionConfigResponsePlansInnerPricesInner(
+          currency: currency,
+          discountAmount: '',
+          discountUnits: '',
+          discountedFullPrice: '18.49',
+          discountedMonthlyPrice: '18.49',
+          fullPrice: '18.49',
+          monthlyPrice: '18.49',
+        );
+
+    final monthly = Subscription(
+      active: true,
+      recurring: true,
+      gateway: 'primer',
+      planId: 'plan_monthly_pro',
+      extensionEligible: true,
+    );
+
+    Future<void> prime({
+      required Subscription subscription,
+      vpn_api.SubscriptionConfigResponsePlansInnerMetadataExtension? planExtension,
+      List<String> currencies = const ['USD'],
+    }) async {
+      final configWithPlan = vpn_api.SubscriptionConfigResponse(
+        gateways: const [],
+        plans: [
+          vpn_api.SubscriptionConfigResponsePlansInner(
+            id: 'plan_monthly_pro',
+            interval: vpn_api.SubscriptionConfigResponsePlansInnerInterval(
+              unit: vpn_api.SubscriptionConfigResponsePlansInnerIntervalUnitEnum.month,
+              amount: 1,
+            ),
+            price: vpn_api.SubscriptionConfigResponsePlansInnerPrice(USD: 18.49),
+            prices: currencies.map(price).toList(),
+            supportedGateways: const ['primer'],
+            metadata: vpn_api.SubscriptionConfigResponsePlansInnerMetadata(
+              extension_: planExtension,
+            ),
+          ),
+        ],
+        countries: const [],
+        stripePublishableKey: '',
+        stripeReturnUrl: '',
+      );
+      when(mockConfigStore.future).thenAnswer((_) => ObservableFuture.value(configWithPlan));
+      when(mockAuthSessionStore.isAuthenticated).thenReturn(true);
+      when(mockSubscriptionService.fetchSubscriptionDetails())
+          .thenAnswer((_) async => subscription);
+      await subscriptionStore.refreshSubscription();
+    }
+
+    test('offers what the plan states to an eligible subscriber', () async {
+      await prime(subscription: monthly, planExtension: extension());
+
+      expect(
+        subscriptionStore.extensionOffer,
+        SubscriptionExtensionOffer(days: 7, price: '4.62', currency: 'USD'),
+      );
+    });
+
+    test('is null when the backend says the subscriber is not eligible', () async {
+      await prime(
+        subscription: monthly.copyWith(extensionEligible: false),
+        planExtension: extension(),
+      );
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    test('is null when the subscription carries no eligibility', () async {
+      await prime(
+        subscription: monthly.copyWith(extensionEligible: null),
+        planExtension: extension(),
+      );
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    // The flag alone decides: no renewal, pause or gateway rule of the app's own.
+    for (final (name, subscription) in [
+      ('auto-renewal off', monthly.copyWith(recurring: false)),
+      ('paused', monthly.copyWith(paused: true)),
+      ('billed by apple', monthly.copyWith(gateway: 'apple')),
+      ('no gateway', monthly.copyWith(gateway: null)),
+    ]) {
+      test('offers it to an eligible subscriber with $name', () async {
+        await prime(subscription: subscription, planExtension: extension());
+
+        expect(subscriptionStore.extensionOffer, isNotNull);
+      });
+    }
+
+    test('reads the currency from the plan', () async {
+      await prime(subscription: monthly, planExtension: extension(), currencies: ['EUR']);
+
+      expect(subscriptionStore.extensionOffer?.currency, 'EUR');
+    });
+
+    test('assumes dollars when the plan lists no price', () async {
+      await prime(subscription: monthly, planExtension: extension(), currencies: []);
+
+      expect(subscriptionStore.extensionOffer?.currency, 'USD');
+    });
+
+    test('is null when the plan has no extension', () async {
+      await prime(subscription: monthly);
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    test('is null when the subscription is on another plan', () async {
+      await prime(
+        subscription: monthly.copyWith(planId: 'plan_yearly_pro'),
+        planExtension: extension(),
+      );
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    test('is null for an inactive subscription', () async {
+      await prime(subscription: monthly.copyWith(active: false), planExtension: extension());
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    test('is null for an extension that adds no days', () async {
+      await prime(subscription: monthly, planExtension: extension(days: 0));
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    test('is null for an extension without a price', () async {
+      await prime(
+        subscription: monthly,
+        planExtension: extension(price: ''),
+      );
+
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+
+    // What happens on return from checkout: the forced refresh flips the flag.
+    test('withdraws the offer when a refresh reports the subscriber no longer eligible', () async {
+      await prime(subscription: monthly, planExtension: extension());
+      final seen = <SubscriptionExtensionOffer?>[];
+      addTearDown(reaction((_) => subscriptionStore.extensionOffer, seen.add).call);
+
+      when(mockSubscriptionService.fetchSubscriptionDetails())
+          .thenAnswer((_) async => monthly.copyWith(extensionEligible: false));
+      await subscriptionStore.refreshSubscription(force: true);
+      await pumpEventQueue();
+
+      expect(seen, [null]);
+    });
+
+    test('is null for an eligible subscriber while the config is still loading', () async {
+      when(mockConfigStore.future).thenAnswer(
+        (_) => ObservableFuture(Completer<vpn_api.SubscriptionConfigResponse?>().future),
+      );
+      when(mockAuthSessionStore.isAuthenticated).thenReturn(true);
+      when(mockSubscriptionService.fetchSubscriptionDetails()).thenAnswer((_) async => monthly);
+      await subscriptionStore.refreshSubscription();
+
+      expect(subscriptionStore.isSubscribed, isTrue);
+      expect(subscriptionStore.extensionOffer, isNull);
+    });
+  });
+
+  test('createExtension returns the id the service hands back', () async {
+    when(mockSubscriptionService.createExtension()).thenAnswer((_) async => 'ext-1');
+
+    expect(await subscriptionStore.createExtension(), 'ext-1');
+  });
+
   group('SubscriptionStore', () {
     test('fetches subscription config successfully', () async {
       when(mockConfigStore.ensureLoaded()).thenAnswer((_) async => config());

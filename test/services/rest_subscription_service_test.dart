@@ -67,6 +67,26 @@ void main() {
     });
   });
 
+  group('createExtension', () {
+    test('returns the id the backend assigned', () async {
+      when(apiSubscription.createExtension())
+          .thenAnswer((_) async => response(201, api.CreateExtensionResponse(id: 'ext-1')));
+
+      expect(await service.createExtension(), 'ext-1');
+    });
+
+    test('throws when the response carries no id', () async {
+      when(apiSubscription.createExtension()).thenAnswer(
+        (_) async => Response<api.CreateExtensionResponse>(
+          requestOptions: RequestOptions(),
+          statusCode: 201,
+        ),
+      );
+
+      await expectLater(service.createExtension(), throwsException);
+    });
+  });
+
   group('fetchSubscriptionDetails', () {
     test('maps a populated GetSubscriptionResponse into a Subscription', () async {
       final apiResponse = api.GetSubscriptionResponse(
@@ -75,6 +95,7 @@ void main() {
         expired: false,
         recurring: true,
         pauseAllowed: true,
+        extensionEligible: true,
         duration: api.GetSubscriptionResponseDuration(
           amount: 1,
           unit: api.GetSubscriptionResponseDurationUnitEnum.month,
@@ -92,6 +113,7 @@ void main() {
       expect(sub.planId, 'plan_monthly');
       expect(sub.gateway, 'stripe');
       expect(sub.isPauseAllowed, isTrue);
+      expect(sub.isExtensionEligible, isTrue);
       expect(sub.orderSummary, isNull);
     });
 
@@ -102,6 +124,7 @@ void main() {
         expired: false,
         recurring: true,
         pauseAllowed: true,
+        extensionEligible: false,
         duration: api.GetSubscriptionResponseDuration(
           amount: 1,
           unit: api.GetSubscriptionResponseDurationUnitEnum.month,
@@ -148,6 +171,7 @@ void main() {
           expired: false,
           recurring: true,
           pauseAllowed: true,
+          extensionEligible: false,
           duration: api.GetSubscriptionResponseDuration(
             amount: 1,
             unit: api.GetSubscriptionResponseDurationUnitEnum.month,
@@ -177,6 +201,7 @@ void main() {
         expired: false,
         recurring: true,
         pauseAllowed: true,
+        extensionEligible: false,
         duration: api.GetSubscriptionResponseDuration(
           amount: 1,
           unit: api.GetSubscriptionResponseDurationUnitEnum.month,
@@ -190,6 +215,7 @@ void main() {
 
       expect(sub.extraDuration, isNull);
       expect(sub.bonusDuration, isNull);
+      expect(sub.isExtensionEligible, isFalse);
     });
 
     test('rethrows arbitrary errors without reporting them', () async {

@@ -4,6 +4,7 @@ import 'package:mysterium_vpn/common/extensions/extensions.dart';
 /// `source` property of the `web_redirect` analytics event.
 enum RedirectSource {
   manageSubscription,
+  subscriptionExtension,
   upgradeSubscription,
   webCheckout,
   manageDevices,

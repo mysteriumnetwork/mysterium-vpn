@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Çıkış yapıp e-postanla deneyebilir veya bu uyarıyı yoksayabilirsin",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Planını {price} karşılığında {count} gün uzat} one{Planını {price} karşılığında {count} gün uzat} other{Planını {price} karşılığında {count} gün uzat}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Bağlanılamadı. Lütfen tekrar dene [hata: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Geri bildirim gönderilemedi. Lütfen tekrar dene.",

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:beamer/beamer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -7,12 +9,15 @@ import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/common/ui/url_launcher.dart';
+import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/views/settings/account_settings.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../../support/fake_url_launcher.dart';
 import '../../support/test_localizations.dart';
 import 'account_settings_test.mocks.dart';
 
@@ -489,6 +494,191 @@ void main() {
 
       await pumpAt(tester, const Size(320, 900));
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('AccountSettings extension offer', () {
+    const offerCopy = r'Extend your plan by 7 days for $4.62';
+    final bar = find.byType(PromoBar);
+    final offer = SubscriptionExtensionOffer(days: 7, price: '4.62', currency: 'USD');
+
+    setUp(() {
+      when(subscriptionStore.createExtension()).thenAnswer((_) async => 'ext-1');
+      when(authSessionStore.accessToken).thenReturn('token-123');
+    });
+
+    testWidgets('no offer means no bar', (tester) async {
+      await pumpAt(tester, const Size(390, 900));
+
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('an offer shows its length and price under the plan', (tester) async {
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+
+      await pumpAt(tester, const Size(390, 900));
+
+      expect(find.text(offerCopy), findsOneWidget);
+      expect(find.byIcon(UntitledUI.calendar_plus_02), findsOneWidget);
+      expect(tester.widget<PromoBar>(bar).variant, PromoBarVariant.inline);
+      expect(tester.getRect(bar).top, greaterThanOrEqualTo(tester.getRect(renewsOn).bottom));
+    });
+
+    testWidgets('the bar goes away as soon as the offer does', (tester) async {
+      final current = Observable<SubscriptionExtensionOffer?>(offer);
+      when(subscriptionStore.extensionOffer).thenAnswer((_) => current.value);
+
+      await pumpAt(tester, const Size(390, 900));
+      expect(bar, findsOneWidget);
+
+      runInAction(() => current.value = null);
+      await tester.pump();
+
+      expect(bar, findsNothing);
+    });
+
+    testWidgets('a one-day offer uses the singular', (tester) async {
+      when(subscriptionStore.extensionOffer).thenReturn(offer.copyWith(days: 1));
+
+      await pumpAt(tester, const Size(390, 900));
+
+      expect(find.text(r'Extend your plan by 1 day for $4.62'), findsOneWidget);
+    });
+
+    testWidgets('on mobile the bar runs edge to edge between the plan and the next row', (
+      tester,
+    ) async {
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+      when(remoteConfigStore.hideDeleteAccount).thenReturn(false);
+
+      await pumpAt(tester, const Size(390, 900));
+
+      final planCard = tester.getRect(find.ancestor(of: bar, matching: find.byType(SettingsCard)));
+      final barRect = tester.getRect(bar);
+      expect(barRect.left, planCard.left);
+      expect(barRect.right, planCard.right);
+      expect(barRect.bottom, planCard.bottom);
+      expect(tester.getRect(find.text('Delete account')).top, greaterThan(barRect.bottom));
+      expect(tester.getRect(cancelAction).bottom, lessThanOrEqualTo(barRect.top));
+    });
+
+    testWidgets('the bar fits from the narrowest phone up to desktop', (tester) async {
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+
+      for (final width in [320.0, 390.0, 1280.0]) {
+        await pumpAt(tester, Size(width, 900));
+        expect(tester.takeException(), isNull, reason: 'overflow at $width');
+        // The copy wraps; it must never run out of lines and ellipsize.
+        expect(
+          tester.renderObject<RenderParagraph>(find.text(offerCopy)).didExceedMaxLines,
+          isFalse,
+          reason: 'truncated at $width',
+        );
+      }
+    });
+
+    testWidgets('tapping it creates the extension and opens its checkout signed in', (
+      tester,
+    ) async {
+      final launcher = installFakeUrlLauncher();
+      analyticsStoreRef = analyticsStore;
+      addTearDown(() => analyticsStoreRef = null);
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+
+      await pumpAt(tester, const Size(390, 900));
+      await tester.tap(find.text(offerCopy));
+      await tester.pumpAndSettle();
+
+      final redirect =
+          verify(
+                analyticsStore.logEvent(
+                  AnalyticsEvent.webRedirect,
+                  parameters: captureAnyNamed('parameters'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(redirect['source'], 'subscription_extension');
+      final launched = Uri.parse(launcher.launchedUrl!);
+      expect(launched.origin, Env.webAppUri.origin);
+      expect(launched.path, '/checkout/payment-extension');
+      expect(launched.queryParameters, {
+        'extension': 'ext-1',
+        'source': 'dashboard',
+        'access_token': 'token-123',
+      });
+      verifyInOrder([
+        analyticsStore.logEvent(AnalyticsEvent.cseOfferClicked),
+        analyticsStore.logEvent(AnalyticsEvent.cseCheckoutHandoff),
+      ]);
+    });
+
+    testWidgets('a second tap while the extension is being created is ignored', (tester) async {
+      final launcher = installFakeUrlLauncher();
+      final creating = Completer<String>();
+      when(subscriptionStore.createExtension()).thenAnswer((_) => creating.future);
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+
+      await pumpAt(tester, const Size(390, 900));
+      await tester.tap(find.text(offerCopy));
+      await tester.tap(find.text(offerCopy));
+      await tester.pump();
+
+      verify(analyticsStore.logEvent(AnalyticsEvent.cseOfferClicked)).called(1);
+      verify(subscriptionStore.createExtension()).called(1);
+      expect(launcher.launchedUrl, isNull);
+      // Meanwhile a spinner stands in for the chevron and the bar takes no taps.
+      expect(tester.widget<PromoBar>(bar).loading, isTrue);
+      expect(find.descendant(of: bar, matching: find.byType(LoadingIndicator)), findsOneWidget);
+      expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
+      await tester.tap(find.text(offerCopy), warnIfMissed: false);
+      await tester.pump();
+      verifyNever(subscriptionStore.createExtension());
+
+      creating.complete('ext-1');
+      await tester.pumpAndSettle();
+      expect(tester.widget<PromoBar>(bar).loading, isFalse);
+      expect(find.byIcon(UntitledUI.chevron_right), findsOneWidget);
+
+      expect(launcher.launchedUrl, isNotNull);
+      verify(analyticsStore.logEvent(AnalyticsEvent.cseCheckoutHandoff)).called(1);
+
+      // The guard lifts once the first hand-off is done.
+      await tester.tap(find.text(offerCopy));
+      await tester.pumpAndSettle();
+      verify(analyticsStore.logEvent(AnalyticsEvent.cseOfferClicked)).called(1);
+    });
+
+    testWidgets('a refused extension opens nothing, is not thrown, and can be retried', (
+      tester,
+    ) async {
+      final launcher = installFakeUrlLauncher();
+      when(subscriptionStore.createExtension())
+          .thenAnswer((_) async => throw Exception('not allowed'));
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+
+      await pumpAt(tester, const Size(390, 900));
+      await tester.tap(find.text(offerCopy));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(launcher.launchedUrl, isNull);
+      verifyNever(analyticsStore.logEvent(AnalyticsEvent.cseCheckoutHandoff));
+
+      await tester.tap(find.text(offerCopy));
+      await tester.pumpAndSettle();
+      verify(subscriptionStore.createExtension()).called(2);
+    });
+
+    testWidgets('a browser that will not open logs the tap but no hand-off', (tester) async {
+      installFakeUrlLauncher(canLaunchResult: false);
+      when(subscriptionStore.extensionOffer).thenReturn(offer);
+
+      await pumpAt(tester, const Size(390, 900));
+      await tester.tap(find.text(offerCopy));
+      await tester.pumpAndSettle();
+
+      verify(analyticsStore.logEvent(AnalyticsEvent.cseOfferClicked)).called(1);
+      verifyNever(analyticsStore.logEvent(AnalyticsEvent.cseCheckoutHandoff));
     });
   });
 }

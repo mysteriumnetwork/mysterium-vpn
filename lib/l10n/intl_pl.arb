@@ -278,6 +278,17 @@
   "@existingSubscriptionDesc": {},
   "existingSubscriptionTitle": "Możesz się wylogować i spróbować ze swoim e-mailem lub zignorować to ostrzeżenie",
   "@existingSubscriptionTitle": {},
+  "extendPlanOffer": "{count, plural, zero{Przedłuż swój plan o {count} dni za {price}} one{Przedłuż swój plan o {count} dzień za {price}} few{Przedłuż swój plan o {count} dni za {price}} many{Przedłuż swój plan o {count} dni za {price}} other{Przedłuż swój plan o {count} dnia za {price}}}",
+  "@extendPlanOffer": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "failedToConnectError": "Nie udało się połączyć. Spróbuj ponownie [błąd: {errorCode}]",
   "@failedToConnectError": {},
   "failedToSubmitFeedback": "Nie udało się wysłać opinii. Spróbuj ponownie.",
