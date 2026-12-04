@@ -72,6 +72,7 @@ jobs:
       protocol_activation: "mysteriumvpn"
     secrets: inherit
 
+  # Attaches the build to the tag here only. Going public is a manual step: public-release.yml.
   release:
     needs: [ release_windows ]
     name: Publish release
@@ -88,26 +89,6 @@ jobs:
         with:
           tag_name: ${{ github.event.release.tag_name }}
           files: ./release/MysteriumVPN.msix
-
-  release_public:
-    needs: [ release_windows ]
-    name: Publish public release
-    runs-on: ubuntu-latest
-    permissions: write-all
-    steps:
-      - name: Download Windows (Standalone) artifact
-        uses: actions/download-artifact@v6
-        with:
-          name: Windows app (Standalone)
-          path: ./release
-
-      - name: Publish assets to public release
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: mysteriumnetwork/mysterium-vpn-release
-          tag_name: ${{ github.event.release.tag_name }}
-          files: ./release/MysteriumVPN.msix
-          token: ${{ secrets.GH_RELEASE_PAT }}
 
   configure:
     name: Fix release to pass review in app stores
