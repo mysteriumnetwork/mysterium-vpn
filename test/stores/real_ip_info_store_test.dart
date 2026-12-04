@@ -98,7 +98,19 @@ void main() {
     expect(store.info, fetchedInfo);
   });
 
-  test('a protocol whose status never answers does not hold the lookup', () {
+  // Unreadable is not down: a lookup then could describe the exit node, and would be cached.
+  test('a status read that fails means the cached value, not a lookup', () async {
+    when(otherProtocol.currentStatus()).thenThrow(PlatformException(code: 'STATUS_FAILED'));
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, cachedInfo);
+    verifyNever(api.getIPInfo());
+    verifyNever(preferences.setIPInfo(any));
+  });
+
+  test('a status that never answers means the cached value, without holding the result', () {
     fakeAsync((async) {
       when(otherProtocol.currentStatus())
           .thenAnswer((_) => Completer<VpnConnectionStatus>().future);
@@ -106,8 +118,26 @@ void main() {
       final store = newStore();
       async.elapse(const Duration(seconds: 5));
 
-      expect(store.info, fetchedInfo);
+      expect(store.infoFuture.status, FutureStatus.fulfilled);
+      expect(store.info, cachedInfo);
+      verifyNever(api.getIPInfo());
     });
+  });
+
+  test('a status that turns unreadable during the lookup discards it', () async {
+    var statusChecks = 0;
+    when(otherProtocol.currentStatus()).thenAnswer((_) async {
+      if (statusChecks++ > 0) {
+        throw PlatformException(code: 'STATUS_FAILED');
+      }
+      return VpnConnectionStatus.disconnected;
+    });
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, cachedInfo);
+    verifyNever(preferences.setIPInfo(any));
   });
 
   test('reports countryUser as a user property after fetch', () async {

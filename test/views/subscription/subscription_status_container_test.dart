@@ -31,6 +31,9 @@ class _DrivablePurchaseStore extends Fake implements SubscriptionPurchaseStore {
   @override
   SubscriptionStatus? get subscriptionStatus => _status.value;
 
+  @override
+  Object? get subscriptionError => null;
+
   void emit(SubscriptionStatus status) => runInAction(() => _status.value = status);
 
   @override
@@ -263,6 +266,40 @@ void main() {
         ..emit(SubscriptionStatus.verifyingError);
       await tester.pumpAndSettle();
       expect(prompt, findsOneWidget);
+    });
+
+    // The modal page closes itself when a purchase ends; that pop must not take the prompt instead.
+    testWidgets('keeps its prompt when the plans modal is open over the tab', (tester) async {
+      final purchases = _DrivablePurchaseStore();
+      when(subscriptionStore.storeState).thenReturn(StoreState.available);
+      stubProducts(ObservableFuture.value([MockPurchasableProduct()]));
+      when(plansStore.bestValueProducts).thenReturn(const []);
+      await pumpBody(
+        tester,
+        Column(
+          children: [
+            const Expanded(child: SubscriptionStatusContainer(child: Text('tab'))),
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showSubscriptionPlansModalPage(context),
+                child: const Text('open'),
+              ),
+            ),
+          ],
+        ),
+        purchases: purchases,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final prompt = find.text(S.current.subscriptionVerificationFailed);
+
+      purchases.emit(SubscriptionStatus.verifyingError);
+      await tester.pumpAndSettle();
+
+      expect(prompt, findsOneWidget);
+      await tester.tap(find.text(S.current.retryBtn));
+      await tester.pumpAndSettle();
+      expect(purchases.retries, 1);
     });
   });
 }

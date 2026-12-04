@@ -430,7 +430,9 @@ abstract class _SubscriptionStore with Store {
 
   /// For screens the user opens: a mount under a state-driven host must not call this.
   void retryFailedLoad() {
-    if (loadStatus == FutureStatus.rejected) {
+    // Each by itself: loadStatus reads pending while the other one is still loading.
+    if (_subscriptionFuture.status == FutureStatus.rejected ||
+        subscriptionConfigFuture.status == FutureStatus.rejected) {
       refreshAll().ignore();
     }
   }

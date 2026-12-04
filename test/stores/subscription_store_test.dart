@@ -141,6 +141,52 @@ void main() {
       verify(mockSubscriptionService.fetchSubscriptionDetails()).called(1);
     });
 
+    SubscriptionStore newStore() {
+      final store = SubscriptionStore(
+        api: mockVpnApi,
+        subscriptionService: mockSubscriptionService,
+        authSessionStore: mockAuthSessionStore,
+        analyticsStore: mockAnalyticsStore,
+        remoteConfigStore: mockRemoteConfigStore,
+        configStore: mockConfigStore,
+      );
+      addTearDown(store.dispose);
+      return store;
+    }
+
+    test('retries a failed config while the subscription is still loading', () async {
+      when(mockAuthSessionStore.isAuthenticated).thenReturn(true);
+      when(mockSubscriptionService.fetchSubscriptionDetails())
+          .thenAnswer((_) => Completer<Subscription>().future);
+      when(mockConfigStore.future)
+          .thenAnswer((_) => ObservableFuture.error(Exception('config failed')));
+      final store = newStore();
+      expect(store.loadStatus, FutureStatus.pending);
+
+      store.retryFailedLoad();
+      await pumpEventQueue();
+
+      verify(mockConfigStore.ensureLoaded()).called(1);
+    });
+
+    test('retries a failed subscription while the config is still loading', () async {
+      when(mockAuthSessionStore.isAuthenticated).thenReturn(true);
+      when(mockSubscriptionService.fetchSubscriptionDetails())
+          .thenAnswer((_) => Future.error(Exception('load failed')));
+      when(mockConfigStore.future).thenAnswer(
+        (_) => ObservableFuture(Completer<vpn_api.SubscriptionConfigResponse?>().future),
+      );
+      final store = newStore();
+      await expectLater(store.subscriptionFuture, throwsException);
+      expect(store.loadStatus, FutureStatus.pending);
+      clearInteractions(mockSubscriptionService);
+
+      store.retryFailedLoad();
+      await pumpEventQueue();
+
+      verify(mockSubscriptionService.fetchSubscriptionDetails()).called(1);
+    });
+
     test('leaves a load that succeeded alone', () async {
       subscriptionStore.retryFailedLoad();
       await pumpEventQueue();

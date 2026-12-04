@@ -53,7 +53,10 @@ class _SubscriptionPlansModalPage extends HookConsumerWidget {
       if (status?.isError ?? false) {
         showError(purchaseStore.subscriptionError);
       }
-      if (status == SubscriptionStatus.canceled) {
+      // A failed verification keeps this open: the prompt is the top route, so a pop would take it.
+      if (status == SubscriptionStatus.canceled ||
+          status == SubscriptionStatus.notVerified ||
+          status == SubscriptionStatus.verifyingError) {
         return;
       }
       if (status != null && !status.isLoading) {

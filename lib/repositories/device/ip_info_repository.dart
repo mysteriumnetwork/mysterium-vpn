@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/vpn/vpn_repository.dart';
@@ -36,12 +37,12 @@ class RestIpInfoRepository implements IpInfoRepository {
 
   @override
   Future<IPInfo?> resolve() async {
-    if (await _isConnectedToVPN()) {
+    if (await _mayBeTunnelled()) {
       return _preferences.getIPInfo();
     }
     final info = await _api.getIPInfo();
     // A tunnel that came up meanwhile may have carried the lookup, which then describes the exit.
-    if (await _isConnectedToVPN()) {
+    if (await _mayBeTunnelled()) {
       return _preferences.getIPInfo();
     }
     // A lookup that found nothing keeps the last known value for a launch under a tunnel.
@@ -51,20 +52,22 @@ class RestIpInfoRepository implements IpInfoRepository {
     return info;
   }
 
-  Future<bool> _isConnectedToVPN() async {
-    final statuses = await Future.wait(_tunnels.map(_statusOf));
-    return statuses.any(
-      (status) =>
-          status != VpnConnectionStatus.disconnected && status != VpnConnectionStatus.unknown,
-    );
+  /// True unless every protocol confirms it is down.
+  Future<bool> _mayBeTunnelled() async {
+    final confirmedDown = await Future.wait(_tunnels.map(_isConfirmedDown));
+    return confirmedDown.contains(false);
   }
 
-  /// A protocol that cannot answer (no plugin here, not set up, hung) has no tunnel to report.
-  Future<VpnConnectionStatus> _statusOf(VpnRepository tunnel) async {
+  Future<bool> _isConfirmedDown(VpnRepository tunnel) async {
     try {
-      return await tunnel.currentStatus().timeout(_statusTimeout);
+      final status = await tunnel.currentStatus().timeout(_statusTimeout);
+      return status == VpnConnectionStatus.disconnected || status == VpnConnectionStatus.unknown;
+    } on MissingPluginException {
+      // No plugin for this protocol on this platform, so no tunnel of its kind.
+      return true;
     } catch (_) {
-      return VpnConnectionStatus.unknown;
+      // A status that failed or hung proves nothing: a live tunnel may be behind it.
+      return false;
     }
   }
 }
