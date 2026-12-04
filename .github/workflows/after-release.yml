@@ -7,12 +7,14 @@ jobs:
   release:
     name: Fix release after it has been approved in stores
     runs-on: ubuntu-latest
+    # CLI >= 2.8.0 `setup` needs a keyring, which runners lack; env vars bypass it.
+    env:
+      CONFIGCAT_API_USER: ${{ secrets.CONFIGCAT_API_USER }}
+      CONFIGCAT_API_PASS: ${{ secrets.CONFIGCAT_API_PASS }}
 
     steps:
       - name: Install ConfigCat CLI
-        run: |
-          sudo snap install configcat
-          configcat setup --username ${{ secrets.CONFIGCAT_API_USER }} --password ${{ secrets.CONFIGCAT_API_PASS }}
+        run: sudo snap install configcat
 
       - name: Reset "hideDeleteAccount" to defaults
         run: |

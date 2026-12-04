@@ -112,11 +112,13 @@ jobs:
   configure:
     name: Fix release to pass review in app stores
     runs-on: ubuntu-latest
+    # CLI >= 2.8.0 `setup` needs a keyring, which runners lack; env vars bypass it.
+    env:
+      CONFIGCAT_API_USER: ${{ secrets.CONFIGCAT_API_USER }}
+      CONFIGCAT_API_PASS: ${{ secrets.CONFIGCAT_API_PASS }}
     steps:
       - name: Install ConfigCat CLI
-        run: |
-          sudo snap install configcat
-          configcat setup --username ${{ secrets.CONFIGCAT_API_USER }} --password ${{ secrets.CONFIGCAT_API_PASS }}
+        run: sudo snap install configcat
       - name: Configure "hideDeleteAccount" - show button
         run: |
           configcat flag-v2 targeting rule create user --flag-id 927243 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --attribute version --comparator textEquals --comparison-value "${{ github.event.release.tag_name }}" --served-value false
