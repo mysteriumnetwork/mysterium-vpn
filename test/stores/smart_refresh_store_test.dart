@@ -17,6 +17,7 @@ import 'smart_refresh_store_test.mocks.dart';
   MockSpec<SubscriptionStore>(),
   MockSpec<AuthSessionStore>(),
   MockSpec<TermsConditionsStore>(),
+  MockSpec<RealIPInfoStore>(),
   MockSpec<Talker>(),
 ])
 void main() {
@@ -24,6 +25,7 @@ void main() {
   late MockSubscriptionStore subscriptions;
   late MockAuthSessionStore authSession;
   late MockTermsConditionsStore termsConditions;
+  late MockRealIPInfoStore realIPInfo;
   late MockTalker logger;
 
   /// Indirection so a test can swap the store's future and have the plan
@@ -42,6 +44,7 @@ void main() {
     subscriptions = MockSubscriptionStore();
     authSession = MockAuthSessionStore();
     termsConditions = MockTermsConditionsStore();
+    realIPInfo = MockRealIPInfoStore();
     logger = MockTalker();
 
     subscriptionFuture = Observable(ObservableFuture(Completer<Subscription>().future));
@@ -54,13 +57,27 @@ void main() {
   });
 
   SmartRefreshStore buildStore() {
-    final store = SmartRefreshStore(locations, subscriptions, authSession, termsConditions, logger);
+    final store = SmartRefreshStore(
+      locations,
+      subscriptions,
+      authSession,
+      termsConditions,
+      realIPInfo,
+      logger,
+    );
     addTearDown(store.dispose);
     return store;
   }
 
   test('constructs and disposes cleanly', () async {
-    final store = SmartRefreshStore(locations, subscriptions, authSession, termsConditions, logger);
+    final store = SmartRefreshStore(
+      locations,
+      subscriptions,
+      authSession,
+      termsConditions,
+      realIPInfo,
+      logger,
+    );
     await store.dispose();
   });
 
@@ -190,5 +207,27 @@ void main() {
     // static page, and only the terms call would catch a regression otherwise.
     verify(termsConditions.checkForUpdatedTermsConditions()).called(1);
     verify(subscriptions.refreshSubscription(force: true)).called(1);
+  });
+
+  testWidgets('resume asks again for a real-IP lookup that found nothing', (tester) async {
+    buildStore()
+      ..didChangeAppLifecycleState(AppLifecycleState.paused)
+      ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+    verifyNever(realIPInfo.ensureLoaded());
+
+    await tester.pump(const Duration(milliseconds: 500));
+
+    verify(realIPInfo.ensureLoaded()).called(1);
+  });
+
+  testWidgets('a real-IP lookup that fails again on resume is not thrown', (tester) async {
+    when(realIPInfo.ensureLoaded()).thenAnswer((_) => Future.error(Exception('still offline')));
+    buildStore()
+      ..didChangeAppLifecycleState(AppLifecycleState.paused)
+      ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(tester.takeException(), isNull);
   });
 }

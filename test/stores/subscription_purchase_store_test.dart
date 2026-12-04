@@ -167,6 +167,122 @@ void main() {
 
       verifyNever(subscriptions.updateSubscription(any));
     });
+
+    // A purchase whose first verification failed: the state that offers the retry.
+    Future<SubscriptionPurchaseStore> storeAwaitingRetry() async {
+      final purchases = StreamController<List<PurchaseDetails>>();
+      addTearDown(purchases.close);
+      when(inAppPurchase.purchaseStream).thenAnswer((_) => purchases.stream);
+      final product = MockPurchasableProduct();
+      when(product.id).thenReturn('plan_monthly');
+      when(product.productDetails).thenReturn(productDetails);
+      when(product.duration).thenReturn(1);
+      when(plans.future).thenAnswer((_) => ObservableFuture.value(<PurchasableProduct>[product]));
+      when(session.user).thenReturn(user);
+      when(subscriptions.updateSubscription(any))
+          .thenAnswer((_) => Future.error(Exception('verification down')));
+      final retrying = buildStore();
+      addTearDown(retrying.dispose);
+
+      purchases.add([
+        PurchaseDetails(
+          purchaseID: 'tx-1',
+          productID: 'plan_monthly',
+          verificationData: PurchaseVerificationData(
+            localVerificationData: 'local',
+            serverVerificationData: 'server',
+            source: 'test',
+          ),
+          transactionDate: null,
+          status: PurchaseStatus.purchased,
+        ),
+      ]);
+      await pumpEventQueue();
+      expect(retrying.subscriptionStatus, SubscriptionStatus.verifyingError);
+      clearInteractions(logger);
+      clearInteractions(subscriptions);
+      return retrying;
+    }
+
+    List<SubscriptionStatus?> recordStatuses(SubscriptionPurchaseStore store) {
+      final statuses = <SubscriptionStatus?>[];
+      addTearDown(reaction((_) => store.subscriptionStatus, statuses.add).call);
+      return statuses;
+    }
+
+    test('a retry that fails again passes through verifying, so the failure shows again', () async {
+      final retrying = await storeAwaitingRetry();
+      final statuses = recordStatuses(retrying);
+
+      await retrying.retryVerificationProcess();
+      await pumpEventQueue();
+
+      expect(statuses, [SubscriptionStatus.verifying, SubscriptionStatus.verifyingError]);
+      verify(subscriptions.updateSubscription(any)).called(1);
+      verify(logger.handle(any, any)).called(1);
+    });
+
+    test('a retry that succeeds settles as purchased', () async {
+      final retrying = await storeAwaitingRetry();
+      final statuses = recordStatuses(retrying);
+      when(subscriptions.updateSubscription(any)).thenAnswer((_) async => activeSub);
+
+      await retrying.retryVerificationProcess();
+      await pumpEventQueue();
+
+      expect(statuses, [SubscriptionStatus.verifying, SubscriptionStatus.purchased]);
+      verify(service.savePaymentInfo(email: user.username, activeUntil: anyNamed('activeUntil')))
+          .called(1);
+    });
+
+    test('a retry that verifies but finds no active plan asks again', () async {
+      final retrying = await storeAwaitingRetry();
+      final statuses = recordStatuses(retrying);
+      when(subscriptions.updateSubscription(any)).thenAnswer((_) async => inactiveSub);
+      when(subscriptions.subscriptionFuture).thenAnswer((_) => ObservableFuture.value(inactiveSub));
+
+      await retrying.retryVerificationProcess();
+      await pumpEventQueue();
+
+      expect(statuses, [SubscriptionStatus.verifying, SubscriptionStatus.notVerified]);
+    });
+
+    test('a retry already running is not started a second time', () async {
+      final retrying = await storeAwaitingRetry();
+      final verification = Completer<Subscription>();
+      when(subscriptions.updateSubscription(any)).thenAnswer((_) => verification.future);
+
+      final first = retrying.retryVerificationProcess();
+      await pumpEventQueue();
+      await retrying.retryVerificationProcess();
+      verification.complete(activeSub);
+      await first;
+
+      verify(subscriptions.updateSubscription(any)).called(1);
+    });
+
+    test('a retry with no product to name the plan fails without calling the backend', () async {
+      final retrying = await storeAwaitingRetry();
+      final statuses = recordStatuses(retrying);
+      when(plans.future).thenAnswer((_) => ObservableFuture.value(<PurchasableProduct>[]));
+
+      await retrying.retryVerificationProcess();
+      await pumpEventQueue();
+
+      expect(statuses, [SubscriptionStatus.verifying, SubscriptionStatus.verifyingError]);
+      verifyNever(subscriptions.updateSubscription(any));
+    });
+
+    test('a retry that cannot load the products ends failed, not stuck verifying', () async {
+      final retrying = await storeAwaitingRetry();
+      when(plans.future).thenAnswer((_) => ObservableFuture.error(Exception('products down')));
+
+      await retrying.retryVerificationProcess();
+      await pumpEventQueue();
+
+      expect(retrying.subscriptionStatus, SubscriptionStatus.verifyingError);
+      verifyNever(subscriptions.updateSubscription(any));
+    });
   });
 
   group('manageSubscription', () {

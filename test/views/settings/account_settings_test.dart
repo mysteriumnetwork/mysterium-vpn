@@ -14,6 +14,7 @@ import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
+import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
 import 'package:mysterium_vpn/views/settings/account_settings.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
@@ -32,6 +33,7 @@ Color? statusColour(WidgetTester tester, String text) =>
   MockSpec<AnalyticsStore>(),
   MockSpec<RemoteConfigStore>(),
   MockSpec<VpnStore>(),
+  MockSpec<SubscriptionPurchaseStore>(),
 ])
 void main() {
   late MockSubscriptionStore subscriptionStore;
@@ -94,6 +96,7 @@ void main() {
       analyticsStorePOD.overrideWithValue(analyticsStore),
       remoteConfigStorePOD.overrideWithValue(remoteConfigStore),
       vpnStorePOD.overrideWithValue(vpnStore),
+      subscriptionPurchaseStorePOD.overrideWithValue(MockSubscriptionPurchaseStore()),
     ],
     child: BeamerProvider(
       routerDelegate: BeamerDelegate(
@@ -228,6 +231,33 @@ void main() {
 
       expect(priceIcon, findsNothing);
       expect(vatIcon, findsNothing);
+    });
+
+    testWidgets('a subscribe flow that fails is not thrown', (tester) async {
+      stubSubscription(Subscription.empty());
+      // Read while the billing page is being opened, so this is where the flow fails.
+      when(remoteConfigStore.upgradeSubscriptionPage).thenThrow(Exception('no page'));
+      when(remoteConfigStore.manageSubscriptionPage).thenThrow(Exception('no page'));
+
+      await pumpAt(tester, const Size(390, 900));
+      await tester.tap(find.text('See all plans'));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a retry that fails again is not thrown', (tester) async {
+      when(subscriptionStore.subscriptionFuture)
+          .thenAnswer((_) => ObservableFuture.error(Exception('load failed')));
+      when(subscriptionStore.refreshSubscription(force: anyNamed('force')))
+          .thenAnswer((_) => Future.error(Exception('again')));
+
+      await pumpAt(tester, const Size(390, 900));
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+
+      verify(subscriptionStore.refreshSubscription()).called(1);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('an inactive subscription shows the see-plans action, not renewal copy', (

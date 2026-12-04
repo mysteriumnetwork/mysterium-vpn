@@ -65,6 +65,15 @@ void main() {
 
   final pkce = PkcePair.generate();
 
+  // No Google Sign-In plugin on the test host, so its initialisation always fails here.
+  test('logout completes when Google Sign-In cannot be initialised', () async {
+    await build().logout(invalidateRemotely: false);
+  });
+
+  test('a Google sign-in still fails loudly when it cannot be initialised', () async {
+    await expectLater(build().signInWithGoogle(), throwsA(anything));
+  });
+
   test('sends the resolved origin when discovery moved the web app', () async {
     final fallback = Uri.https('unblocked-app.mysteriumvpn.com');
     when(auth.requestMagicLink(magicLinkRequest: anyNamed('magicLinkRequest')))

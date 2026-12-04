@@ -181,11 +181,16 @@ abstract class _LocationsStore with Store {
         return false;
       }
 
-      await switch (ipType) {
+      final inFlight = switch (ipType) {
         IPType.datacenter => _dcLocationsFuture,
         IPType.residential => _residentialLocationsFuture,
         _ => throw Exception('Invalid IP type for refresh'),
       };
+      try {
+        await inFlight;
+      } catch (_) {
+        // Awaited only to keep fetches apart; a failed load is what this retries.
+      }
 
       final result = await _fetch(ipType);
       switch (ipType) {

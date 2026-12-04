@@ -41,15 +41,27 @@ class RestAuthRepository extends AuthRepository {
   final Future<Uri> Function(Uri)? _resolveWebUrl;
   final Talker _logger;
   final GoogleSignIn googleSignIn = GoogleSignIn.instance;
-  late final Future<void> _ensureInitialized;
+  Future<void>? _initialization;
 
   Future<void> _init() async {
-    _ensureInitialized = Platform.isWindows ? Future.value() : googleSignIn.initialize();
     try {
-      await _ensureInitialized;
+      await _ensureInitialized();
     } catch (e) {
       // Nothing awaits this, so an unhandled rejection would take down the zone.
       _logger.warning('Google Sign-In initialisation failed: $e');
+    }
+  }
+
+  Future<void> _ensureInitialized() =>
+      Platform.isWindows ? Future.value() : _initialization ??= _initializeGoogleSignIn();
+
+  Future<void> _initializeGoogleSignIn() async {
+    try {
+      await googleSignIn.initialize();
+    } catch (_) {
+      // Forgotten rather than cached, so the next sign-in or sign-out tries again.
+      _initialization = null;
+      rethrow;
     }
   }
 
@@ -153,8 +165,13 @@ class RestAuthRepository extends AuthRepository {
     }
     await removeLocalData();
     if (!Platform.isWindows) {
-      await _ensureInitialized;
-      await GoogleSignIn.instance.signOut();
+      try {
+        await _ensureInitialized();
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        // The local session is already gone; an unreachable Google one is not a failed logout.
+        _logger.warning('Google sign-out failed: $e');
+      }
     }
   }
 
@@ -204,6 +221,7 @@ class RestAuthRepository extends AuthRepository {
 
   @override
   Future<String> signInWithGoogle() async {
+    await _ensureInitialized();
     if (!googleSignIn.supportsAuthenticate()) {
       throw NotAvailableException();
     }

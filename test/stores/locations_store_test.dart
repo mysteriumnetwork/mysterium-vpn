@@ -38,6 +38,24 @@ void main() {
   late List<VPNLocation> mockResidential;
   late List<VPNLocation> mockDatacenter;
 
+  void stubFetchSucceeds() {
+    when(mockRepository.fetch(IPType.datacenter))
+        .thenAnswer((_) async => VPNLocations(locations: mockDatacenter));
+    when(mockRepository.fetch(IPType.residential))
+        .thenAnswer((_) async => VPNLocations(locations: mockResidential));
+  }
+
+  LocationsStore newStore() => LocationsStore(
+    mockRepository,
+    mockFilterService,
+    mockLocationsService,
+    mockLogger,
+    mockRemoteConfigStore,
+    mockQuery,
+    mockLocaleStore,
+    mockAuthSessionStore,
+  );
+
   setUp(() async {
     mockRepository = MockLocationsRepository();
     mockFilterService = MockFilterService();
@@ -69,10 +87,7 @@ void main() {
     when(mockQuery.search).thenReturn('');
     when(mockQuery.searchTrimmed).thenReturn('');
     when(mockRemoteConfigStore.locationsRefreshInterval).thenReturn(const Duration(hours: 1));
-    when(mockRepository.fetch(IPType.datacenter))
-        .thenAnswer((_) async => VPNLocations(locations: mockDatacenter));
-    when(mockRepository.fetch(IPType.residential))
-        .thenAnswer((_) async => VPNLocations(locations: mockResidential));
+    stubFetchSucceeds();
     when(mockRepository.watch(any)).thenAnswer((_) => const Stream.empty());
     when(
       mockFilterService.filterLocations(
@@ -83,16 +98,7 @@ void main() {
       ),
     ).thenAnswer((invocation) => invocation.positionalArguments[0] as List<VPNLocation>);
 
-    store = LocationsStore(
-      mockRepository,
-      mockFilterService,
-      mockLocationsService,
-      mockLogger,
-      mockRemoteConfigStore,
-      mockQuery,
-      mockLocaleStore,
-      mockAuthSessionStore,
-    );
+    store = newStore();
   });
 
   group('computed properties', () {
@@ -170,6 +176,49 @@ void main() {
 
       expect(store.residentialLocationsFuture.value!.locations.length, beforeRes + 1);
       expect(store.dcLocationsFuture.value!.locations.length, greaterThanOrEqualTo(beforeDc + 1));
+    });
+  });
+
+  group('refresh after a first load that failed', () {
+    // Nothing cached and both first fetches rejected: the state behind "no servers".
+    Future<LocationsStore> storeWithFailedFirstLoad() async {
+      when(mockRepository.fetch(any)).thenAnswer((_) => Future.error(Exception('offline')));
+      final failed = newStore();
+      addTearDown(failed.dispose);
+      await expectLater(failed.dcLocationsFuture, throwsException);
+      await expectLater(failed.residentialLocationsFuture, throwsException);
+      expect(failed.hasNoServers, isTrue);
+      clearInteractions(mockRepository);
+      return failed;
+    }
+
+    test('refresh fetches again instead of stopping at the rejected list', () async {
+      final failed = await storeWithFailedFirstLoad();
+      stubFetchSucceeds();
+
+      expect(await failed.refresh(IPType.datacenter), isTrue);
+
+      verify(mockRepository.fetch(IPType.datacenter)).called(1);
+      expect(failed.dcLocationsFuture.value, VPNLocations(locations: mockDatacenter));
+    });
+
+    test('refreshAll brings both lists back', () async {
+      final failed = await storeWithFailedFirstLoad();
+      stubFetchSucceeds();
+
+      await failed.refreshAll();
+
+      expect(failed.hasNoServers, isFalse);
+      expect(failed.residentialLocationsFuture.value, VPNLocations(locations: mockResidential));
+    });
+
+    test('a retry that fails too reports it and leaves the list failed', () async {
+      final failed = await storeWithFailedFirstLoad();
+
+      expect(await failed.refresh(IPType.datacenter), isFalse);
+
+      verify(mockRepository.fetch(IPType.datacenter)).called(1);
+      expect(failed.dcLocationsFuture.status, FutureStatus.rejected);
     });
   });
 }

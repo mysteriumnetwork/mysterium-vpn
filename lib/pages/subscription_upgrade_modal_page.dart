@@ -8,10 +8,9 @@ import 'package:mysterium_vpn/views/subscription/subscription_upgrade_view.dart'
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 Future<void> showSubscriptionUpgradeModalPage(BuildContext context) async {
-  ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(analyticsStorePOD).logScreenViewed('subscription_upgrade_modal').ignore();
+  final container = ProviderScope.containerOf(context, listen: false);
+  container.read(analyticsStorePOD).logScreenViewed('subscription_upgrade_modal').ignore();
+  container.read(subscriptionStorePOD).retryFailedLoad();
   await showModal(
     context,
     builder: (context) => const _SubscriptionUpgradeModalPage(key: K.subscriptionPage),

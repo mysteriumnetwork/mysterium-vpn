@@ -20,6 +20,7 @@ abstract class _SmartRefreshStore
     this._subscriptionStore,
     this._authSessionStore,
     this._termsConditionsStore,
+    this._realIPInfoStore,
     this._logger,
   ) {
     _init();
@@ -29,6 +30,7 @@ abstract class _SmartRefreshStore
   final SubscriptionStore _subscriptionStore;
   final AuthSessionStore _authSessionStore;
   final TermsConditionsStore _termsConditionsStore;
+  final RealIPInfoStore _realIPInfoStore;
   final Talker _logger;
   late final List<ReactionDisposer> _disposers;
   late final Debouncer _subscriptionDebouncer;
@@ -87,6 +89,8 @@ abstract class _SmartRefreshStore
       refreshSubscriptionOnResume();
       // Swallows its own failures, so nothing to catch here.
       _termsConditionsStore.checkForUpdatedTermsConditions();
+      // Only looks up when the launch lookup found nothing, e.g. it ran offline.
+      _realIPInfoStore.ensureLoaded().ignore();
     });
   }
 

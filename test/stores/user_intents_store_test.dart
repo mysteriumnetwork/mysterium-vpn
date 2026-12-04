@@ -1,6 +1,7 @@
 // File: test/stores/user_intents_store_test.dart
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/annotations.dart';
@@ -125,6 +126,84 @@ void main() {
       await store.intentsFuture;
 
       expect(store.intentsFuture.status == FutureStatus.pending, isFalse);
+    });
+  });
+
+  group('Polling', () {
+    setUp(() {
+      when(mockRealIPInfo.infoFuture).thenAnswer((_) => ObservableFuture.value(null));
+      when(mockLocationsStore.countryCodes).thenReturn(<String>{});
+    });
+
+    test('a failed first fetch does not stop the polling that recovers it', () {
+      fakeAsync((async) {
+        var calls = 0;
+        when(mockApi.fetchUserIntents()).thenAnswer((_) async {
+          if (calls++ == 0) {
+            throw Exception('offline');
+          }
+          return {UserIntent.p2p};
+        });
+
+        final store = buildStore();
+        expect(store.intentsFuture.status, FutureStatus.pending);
+        async.flushMicrotasks();
+        expect(store.intents, isEmpty);
+
+        async.elapse(const Duration(minutes: 10));
+
+        expect(store.intents, contains(UserIntent.p2p));
+        store.dispose();
+        async.flushMicrotasks();
+      });
+    });
+
+    // Real timers: cancelling a generator mid-await is what this is about, and fake time hides it.
+    test('disposing stops the poll even while its fetches are failing', () async {
+      when(mockRemoteConfigStore.userIntentsRefreshInterval)
+          .thenReturn(const Duration(milliseconds: 20));
+      var calls = 0;
+      when(mockApi.fetchUserIntents()).thenAnswer((_) async {
+        if (calls++ > 0) {
+          throw Exception('offline');
+        }
+        return {UserIntent.p2p};
+      });
+      final store = buildStore();
+      await store.intentsFuture;
+      await Future<void>.delayed(const Duration(milliseconds: 70));
+      expect(calls, greaterThan(1));
+
+      await store.dispose().timeout(const Duration(seconds: 1));
+      final callsAtDispose = calls;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(calls, callsAtDispose);
+    });
+
+    test('a poll that fails keeps the last intents and the next one still runs', () {
+      fakeAsync((async) {
+        var calls = 0;
+        when(mockApi.fetchUserIntents()).thenAnswer((_) async {
+          if (calls++ == 1) {
+            throw Exception('offline');
+          }
+          return {UserIntent.p2p};
+        });
+
+        final store = buildStore();
+        expect(store.intentsFuture.status, FutureStatus.pending);
+        async.flushMicrotasks();
+        expect(store.intents, contains(UserIntent.p2p));
+
+        async.elapse(const Duration(minutes: 10));
+        expect(store.intents, contains(UserIntent.p2p));
+
+        async.elapse(const Duration(minutes: 10));
+        expect(calls, 3);
+        store.dispose();
+        async.flushMicrotasks();
+      });
     });
   });
 }

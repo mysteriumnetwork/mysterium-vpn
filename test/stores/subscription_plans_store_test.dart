@@ -89,6 +89,18 @@ void main() {
     when(mockRemoteConfigStore.plansBestValue).thenReturn(const <String>{});
   });
 
+  SubscriptionPlansStore newStore() {
+    final store = SubscriptionPlansStore(
+      mockService,
+      mockSubscriptionStore,
+      mockRemoteConfigStore,
+      mockInAppPurchase,
+      testPlatformGateway: 'apple',
+    );
+    addTearDown(store.dispose);
+    return store;
+  }
+
   group('fetching', () {
     test('fetches all products successfully', () async {
       final store = SubscriptionPlansStore(
@@ -108,6 +120,24 @@ void main() {
       );
 
       verify(mockService.getProductsDetails(any, any)).called(1);
+    });
+
+    test('a store that was unavailable is asked again on the next load', () async {
+      when(mockInAppPurchase.isAvailable()).thenAnswer((_) async => false);
+      final store = newStore();
+      expect(await store.future, isEmpty);
+
+      when(mockInAppPurchase.isAvailable()).thenAnswer((_) async => true);
+
+      expect(await store.refresh(), isNotEmpty);
+    });
+
+    test('a store that answered yes is not asked again', () async {
+      final store = newStore();
+      await store.future;
+      await store.refresh();
+
+      verify(mockInAppPurchase.isAvailable()).called(1);
     });
 
     test('returns empty list when store is not available', () async {
@@ -307,18 +337,6 @@ void main() {
     /// A mock getter is not observable; these let the store's reactions see a swapped future.
     late Observable<ObservableFuture<SubscriptionConfigResponse?>> configFuture;
     late Observable<ObservableFuture<Subscription>> subscriptionFuture;
-
-    SubscriptionPlansStore newStore() {
-      final store = SubscriptionPlansStore(
-        mockService,
-        mockSubscriptionStore,
-        mockRemoteConfigStore,
-        mockInAppPurchase,
-        testPlatformGateway: 'apple',
-      );
-      addTearDown(store.dispose);
-      return store;
-    }
 
     void loadConfig() =>
         runInAction(() => configFuture.value = ObservableFuture.value(loadedConfig));

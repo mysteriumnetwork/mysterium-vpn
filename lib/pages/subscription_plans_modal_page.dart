@@ -22,10 +22,9 @@ import 'package:mysterium_vpn/views/subscription/widgets/subscription_privacy_an
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 Future<void> showSubscriptionPlansModalPage(BuildContext context) async {
-  ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(analyticsStorePOD).logScreenViewed('subscription_plans_modal').ignore();
+  final container = ProviderScope.containerOf(context, listen: false);
+  container.read(analyticsStorePOD).logScreenViewed('subscription_plans_modal').ignore();
+  container.read(subscriptionStorePOD).retryFailedLoad();
   await showModal(context, builder: (ctx) => const _SubscriptionPlansModalPage());
 }
 
@@ -54,7 +53,10 @@ class _SubscriptionPlansModalPage extends HookConsumerWidget {
       if (status?.isError ?? false) {
         showError(purchaseStore.subscriptionError);
       }
-      if (status == SubscriptionStatus.canceled) {
+      // A failed verification keeps this open: the prompt is the top route, so a pop would take it.
+      if (status == SubscriptionStatus.canceled ||
+          status == SubscriptionStatus.notVerified ||
+          status == SubscriptionStatus.verifyingError) {
         return;
       }
       if (status != null && !status.isLoading) {
@@ -99,7 +101,7 @@ class _SubscriptionPlansModalPage extends HookConsumerWidget {
                     ),
                     SizedBox(height: Theme.of(context).spacing.lg),
                     ButtonPrimary(
-                      onPressed: subscriptionStore.refreshSubscription,
+                      onPressed: () => subscriptionStore.refreshSubscription().ignore(),
                       child: Text(S.current.retryBtn),
                     ),
                   ],

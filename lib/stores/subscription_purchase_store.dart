@@ -52,6 +52,9 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
 
   @readonly
   PurchaseDetails? _lastPurchase;
+
+  /// Set while the verification prompt is up: every mounted container reacts to the same failure.
+  bool verificationPromptOpen = false;
   @readonly
   late ObservableFuture<void> _future = ObservableFuture(_refresh());
   @readonly
@@ -138,25 +141,32 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
   @action
   Future<void> retryVerificationProcess() async {
     final lastPurchase = _lastPurchase;
-    if (lastPurchase == null) {
+    // Nothing to retry, or already running.
+    if (lastPurchase == null || _subscriptionStatus == SubscriptionStatus.verifying) {
       return;
     }
 
-    final products = await _plansStore.future;
-    final product = products.firstWhereOrNull(
-      (it) => it.productDetails.id == lastPurchase.productID,
-    );
-    if (product == null) {
-      return;
+    // Out of the failed state first, so failing again is a change the UI reacts to.
+    _subscriptionStatus = SubscriptionStatus.verifying;
+    try {
+      final products = await _plansStore.future;
+      final product = products.firstWhereOrNull(
+        (it) => it.productDetails.id == lastPurchase.productID,
+      );
+      if (product == null) {
+        // Nothing to name the plan with; fail visibly rather than verify an empty one.
+        _subscriptionStatus = SubscriptionStatus.verifyingError;
+        return;
+      }
+      await _verifyAndSettle(lastPurchase, product, products);
+    } catch (e, stack) {
+      // Reported like the first attempt; the retry button does not await this.
+      _logger.handle(e, stack);
+      if (_subscriptionStatus == SubscriptionStatus.verifying) {
+        _subscriptionStatus = SubscriptionStatus.verifyingError;
+        _subscriptionError = e;
+      }
     }
-
-    _verifyPurchase(
-      productId: product.id,
-      price: product.productDetails.rawPrice.toString(),
-      currency: product.productDetails.currencyCode,
-      duration: product.duration,
-      purchaseDetails: lastPurchase,
-    );
   }
 
   @action
@@ -277,36 +287,45 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
     }
 
     try {
-      await _verifyPurchase(
-        productId: product?.id ?? '',
-        price: product?.productDetails.rawPrice.toString() ?? '',
-        currency: product?.productDetails.currencyCode ?? '',
-        duration: product?.duration ?? 0,
-        purchaseDetails: purchaseDetails,
-      );
-      final subscription = await _subscriptionStore.subscriptionFuture;
-      if (purchaseDetails.status == PurchaseStatus.restored ||
-          purchaseDetails.status == PurchaseStatus.purchased && subscription.active) {
-        if (product != null) {
-          for (final product in products) {
-            product.status = product.id == subscription.planId
-                ? ProductStatus.purchased
-                : ProductStatus.purchasable;
-          }
-        }
-        _subscriptionStatus = SubscriptionStatus.purchased;
-        await _subscriptionService.savePaymentInfo(
-          email: _authSessionStore.user!.username,
-          activeUntil: subscription.activeUntil,
-        );
-      } else {
-        _subscriptionStatus = SubscriptionStatus.notVerified;
-      }
+      await _verifyAndSettle(purchaseDetails, product, products);
     } catch (e, stack) {
       debugPrint('Error handling purchase details');
       _logger.handle(e, stack);
     } finally {
       _lastPurchase = purchaseDetails;
+    }
+  }
+
+  @action
+  Future<void> _verifyAndSettle(
+    PurchaseDetails purchaseDetails,
+    PurchasableProduct? product,
+    List<PurchasableProduct> products,
+  ) async {
+    await _verifyPurchase(
+      productId: product?.id ?? '',
+      price: product?.productDetails.rawPrice.toString() ?? '',
+      currency: product?.productDetails.currencyCode ?? '',
+      duration: product?.duration ?? 0,
+      purchaseDetails: purchaseDetails,
+    );
+    final subscription = await _subscriptionStore.subscriptionFuture;
+    if (purchaseDetails.status == PurchaseStatus.restored ||
+        purchaseDetails.status == PurchaseStatus.purchased && subscription.active) {
+      if (product != null) {
+        for (final product in products) {
+          product.status = product.id == subscription.planId
+              ? ProductStatus.purchased
+              : ProductStatus.purchasable;
+        }
+      }
+      _subscriptionStatus = SubscriptionStatus.purchased;
+      await _subscriptionService.savePaymentInfo(
+        email: _authSessionStore.user!.username,
+        activeUntil: subscription.activeUntil,
+      );
+    } else {
+      _subscriptionStatus = SubscriptionStatus.notVerified;
     }
   }
 

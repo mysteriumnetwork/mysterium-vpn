@@ -42,11 +42,15 @@ class SubscriptionStatusContainer extends HookConsumerWidget {
         try {
           products = await plansStore.future;
         } catch (_) {
-          refreshAll().ignore();
+          // Only the list: refetching what decides whether this is mounted would loop.
+          plansStore.refresh().ignore();
           return;
         }
         if (products.isEmpty) {
-          await subscriptionStore.ensureSubscriptionConfigLoaded();
+          // A config never asked for (a guest's) is still loaded; a failed one is a retry.
+          if (subscriptionStore.subscriptionConfigFuture.status != FutureStatus.rejected) {
+            await subscriptionStore.ensureSubscriptionConfigLoaded();
+          }
           plansStore.refresh().ignore();
         }
       });
@@ -147,7 +151,11 @@ void _subscriptionStatusReaction(
       showSnackbar((store.subscriptionConfigFuture.error as ApiException).message);
     } else if (status == SubscriptionStatus.notVerified ||
         status == SubscriptionStatus.verifyingError) {
-      showDialog(
+      if (purchaseStore.verificationPromptOpen) {
+        return;
+      }
+      purchaseStore.verificationPromptOpen = true;
+      showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (context) => Dialog(
@@ -179,7 +187,7 @@ void _subscriptionStatusReaction(
             ),
           ),
         ),
-      );
+      ).whenComplete(() => purchaseStore.verificationPromptOpen = false);
     }
   }
 
@@ -204,8 +212,15 @@ Future<void> _checkForExistingSubscription(
   if (store.hasShownExistingSubscriptionDialog) {
     return;
   }
-  final email = await store.checkForExistingSubscriber();
-  if (email == null) {
+  final String email;
+  try {
+    final found = await store.checkForExistingSubscriber();
+    if (found == null) {
+      return;
+    }
+    email = found;
+  } catch (_) {
+    // No answer without a loaded subscription; the store asks again next time.
     return;
   }
 

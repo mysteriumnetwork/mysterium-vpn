@@ -6,8 +6,9 @@ import 'package:mysterium_vpn/common/interceptors/refresh_token.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:talker/talker.dart';
 
-/// Answers 401 once, then 200, and keeps what it was asked.
+/// Answers 401 for the first [refusals] requests, then 200, and keeps what it was asked.
 class _ExpiredOnceAdapter implements HttpClientAdapter {
+  int refusals = 1;
   final requests = <RequestOptions>[];
 
   @override
@@ -19,7 +20,7 @@ class _ExpiredOnceAdapter implements HttpClientAdapter {
     requests.add(options);
     return ResponseBody.fromString(
       '{}',
-      requests.length == 1 ? 401 : 200,
+      requests.length <= refusals ? 401 : 200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },
@@ -52,6 +53,21 @@ void main() {
     final response = await dio.get<dynamic>('/subscription');
 
     expect(response.statusCode, 200);
+    expect(adapter.requests, hasLength(2));
+  });
+
+  test('a replay that is refused too is handed back instead of refreshed again', () async {
+    // Finite so a regression fails the count instead of hanging the suite.
+    adapter.refusals = 10;
+    var refreshes = 0;
+    refreshTokenCallback = () async => refreshes++;
+
+    await expectLater(
+      dio.get<dynamic>('/subscription'),
+      throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'status', 401)),
+    );
+
+    expect(refreshes, 1);
     expect(adapter.requests, hasLength(2));
   });
 

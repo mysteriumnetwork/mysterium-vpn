@@ -177,11 +177,8 @@ class _Authenticated extends HookConsumerWidget {
       );
     }
 
-    Future<void> onSubscribePress({required bool manageSubscription}) async {
-      await notifier.runAndAwait(
-        () async => handleSubscribe(manageSubscription: manageSubscription),
-      );
-    }
+    void onSubscribePress({required bool manageSubscription}) =>
+        notifier.run(() async => handleSubscribe(manageSubscription: manageSubscription));
 
     Future<void> onResumePress() async {
       await showResumeSubscriptionPrompt(context);
@@ -321,7 +318,7 @@ class _SubscriptionCard extends StatelessWidget {
   final SettingsCardPosition position;
   final bool isSubscribing;
   final bool isDesktop;
-  final Future<void> Function({required bool manageSubscription}) onSubscribePress;
+  final void Function({required bool manageSubscription}) onSubscribePress;
   final Future<void> Function() onResumePress;
 
   final bool isExtending;
@@ -388,7 +385,7 @@ class _SubscriptionCard extends StatelessWidget {
         trailing = const LoadingIndicator();
       } else if (subscriptionStore.subscriptionFuture.status == FutureStatus.rejected) {
         trailing = SettingsActionButton(
-          onPressed: subscriptionStore.refreshSubscription,
+          onPressed: () => subscriptionStore.refreshSubscription().ignore(),
           child: Text(S.current.retryBtn),
         );
         // Paused Subscription
@@ -419,9 +416,9 @@ class _SubscriptionCard extends StatelessWidget {
         final manageButton = SettingsActionButton(
           onPressed: isSubscribing
               ? null
-              : () async {
+              : () {
                   analyticsStore.logEvent(AnalyticsEvent.manageSubscription);
-                  await onSubscribePress(manageSubscription: true);
+                  onSubscribePress(manageSubscription: true);
                 },
           child: Text(S.current.settingManageBtn),
         );

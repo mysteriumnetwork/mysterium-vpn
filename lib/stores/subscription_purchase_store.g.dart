@@ -149,6 +149,22 @@ mixin _$SubscriptionPurchaseStore on _SubscriptionPurchaseStore, Store {
     return _$_handlePurchaseAsyncAction.run(() => super._handlePurchase(purchaseDetails));
   }
 
+  late final _$_verifyAndSettleAsyncAction = AsyncAction(
+    '_SubscriptionPurchaseStore._verifyAndSettle',
+    context: context,
+  );
+
+  @override
+  Future<void> _verifyAndSettle(
+    PurchaseDetails purchaseDetails,
+    PurchasableProduct? product,
+    List<PurchasableProduct> products,
+  ) {
+    return _$_verifyAndSettleAsyncAction.run(
+      () => super._verifyAndSettle(purchaseDetails, product, products),
+    );
+  }
+
   late final _$_verifyPurchaseAsyncAction = AsyncAction(
     '_SubscriptionPurchaseStore._verifyPurchase',
     context: context,

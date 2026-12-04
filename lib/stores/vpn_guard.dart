@@ -90,7 +90,7 @@ abstract class VpnGuard {
       throw const SubscriptionRequiredException();
     } catch (e) {
       if (e is! SubscriptionRequiredException && e is! SubscriptionPausedException) {
-        _subscription.refreshSubscription();
+        _subscription.refreshSubscription().ignore();
       }
       rethrow;
     }

@@ -89,7 +89,7 @@ class SubscriptionUpgradeView extends HookConsumerWidget {
                 ),
                 SizedBox(height: theme.spacing.lg),
                 ButtonPrimary(
-                  onPressed: subscriptionStore.refreshSubscription,
+                  onPressed: () => subscriptionStore.refreshSubscription().ignore(),
                   decoration: ButtonDecoration(decorationColor: theme.palette.bgBrandPrimary),
                   child: Text(S.current.retryBtn),
                 ),

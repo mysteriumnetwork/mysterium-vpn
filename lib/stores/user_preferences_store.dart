@@ -240,7 +240,13 @@ abstract class _UserPreferencesStore with Store, Disposeable {
   @visibleForTesting
   @action
   Future<bool> shouldShowMarketingConsent() async {
-    final consentValue = await getMarketingConsentFuture;
+    final bool? consentValue;
+    try {
+      consentValue = await getMarketingConsentFuture;
+    } catch (_) {
+      // Unknown consent is no reason to ask, and must not stop the prompts after it.
+      return false;
+    }
     final consentShown = await _prompts.marketingConsentShown();
     final appOpenCount = await _prompts.appOpenCount();
 

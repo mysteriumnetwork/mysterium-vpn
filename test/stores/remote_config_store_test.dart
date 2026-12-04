@@ -657,6 +657,72 @@ void main() {
     });
   });
 
+  group('RemoteConfigStore.locationsRefreshInterval', () {
+    test('returns 10 minutes if key is not present in config (default)', () async {
+      store = createStore();
+      when(client.getAllValues()).thenAnswer((_) async => {});
+      await store.configFuture;
+      expect(store.locationsRefreshInterval, const Duration(minutes: 10));
+    });
+
+    test('interprets the config value as seconds', () async {
+      store = createStore();
+      when(client.getAllValues()).thenAnswer((_) async => {'locationsRefreshInterval': 120});
+      await store.configFuture;
+      expect(store.locationsRefreshInterval, const Duration(minutes: 2));
+    });
+
+    // It feeds a periodic timer: zero would poll without pause.
+    test('falls back to default when value is zero or negative', () async {
+      for (final value in [0, -30]) {
+        store = createStore();
+        when(client.getAllValues()).thenAnswer((_) async => {'locationsRefreshInterval': value});
+        await store.configFuture;
+        expect(store.locationsRefreshInterval, const Duration(minutes: 10), reason: '$value');
+      }
+    });
+
+    test('falls back to default when value is not an int', () async {
+      store = createStore();
+      when(client.getAllValues()).thenAnswer((_) async => {'locationsRefreshInterval': '120'});
+      await store.configFuture;
+      expect(store.locationsRefreshInterval, const Duration(minutes: 10));
+    });
+  });
+
+  group('RemoteConfigStore.userIntentsRefreshInterval', () {
+    test('returns 10 minutes if key is not present in config (default)', () async {
+      store = createStore();
+      when(client.getAllValues()).thenAnswer((_) async => {});
+      await store.configFuture;
+      expect(store.userIntentsRefreshInterval, const Duration(minutes: 10));
+    });
+
+    test('interprets the config value as seconds', () async {
+      store = createStore();
+      when(client.getAllValues()).thenAnswer((_) async => {'userIntentsRefreshInterval': 120});
+      await store.configFuture;
+      expect(store.userIntentsRefreshInterval, const Duration(minutes: 2));
+    });
+
+    // It feeds a periodic timer: zero would poll without pause.
+    test('falls back to default when value is zero or negative', () async {
+      for (final value in [0, -30]) {
+        store = createStore();
+        when(client.getAllValues()).thenAnswer((_) async => {'userIntentsRefreshInterval': value});
+        await store.configFuture;
+        expect(store.userIntentsRefreshInterval, const Duration(minutes: 10), reason: '$value');
+      }
+    });
+
+    test('falls back to default when value is not an int', () async {
+      store = createStore();
+      when(client.getAllValues()).thenAnswer((_) async => {'userIntentsRefreshInterval': '120'});
+      await store.configFuture;
+      expect(store.userIntentsRefreshInterval, const Duration(minutes: 10));
+    });
+  });
+
   group('RemoteConfigStore.canShowNoSubsOnboardingFlow', () {
     test('returns true if key is not present in config (default)', () async {
       store = createStore();
