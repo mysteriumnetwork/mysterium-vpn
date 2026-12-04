@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/repositories/settings/connection_settings_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/vpn_repository.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/services/services.dart';
@@ -21,9 +22,11 @@ class RestIpInfoRepository implements IpInfoRepository {
   RestIpInfoRepository({
     required ExternalApiService api,
     required SharedPreferenceService preferences,
+    required ConnectionSettingsRepository settings,
     required List<VpnRepository> tunnels,
   }) : _api = api,
        _preferences = preferences,
+       _settings = settings,
        _tunnels = tunnels;
 
   /// Generous for a state read; it only exists so a plugin that hangs cannot hold the lookup.
@@ -31,6 +34,7 @@ class RestIpInfoRepository implements IpInfoRepository {
 
   final ExternalApiService _api;
   final SharedPreferenceService _preferences;
+  final ConnectionSettingsRepository _settings;
 
   /// One per protocol: each plugin reports only its own tunnel.
   final List<VpnRepository> _tunnels;
@@ -54,6 +58,10 @@ class RestIpInfoRepository implements IpInfoRepository {
 
   /// True unless every protocol confirms it is down.
   Future<bool> _mayBeTunnelled() async {
+    // At a cold start a plugin reads as down until it has loaded a tunnel the last run left up.
+    if (_settings.connectedAt() != null) {
+      return true;
+    }
     final confirmedDown = await Future.wait(_tunnels.map(_isConfirmedDown));
     return confirmedDown.contains(false);
   }

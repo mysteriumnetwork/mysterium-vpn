@@ -39,6 +39,7 @@ final ipInfoRepositoryPOD = Provider<IpInfoRepository>(
   (ref) => RestIpInfoRepository(
     api: ref.watch(externalApiServicePOD),
     preferences: ref.watch(sharedPreferenceServicePOD),
+    settings: ref.watch(connectionSettingsRepositoryPOD),
     // Exhaustive, so a new protocol cannot be left out of the tunnel check.
     tunnels: [
       for (final protocol in ProtocolType.values)

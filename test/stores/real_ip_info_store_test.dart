@@ -15,6 +15,14 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 import 'real_ip_info_store_test.mocks.dart';
 
+/// Only the stamp the last run leaves behind while a tunnel is up matters here.
+class _Settings extends Fake implements ConnectionSettingsRepository {
+  DateTime? stamp;
+
+  @override
+  DateTime? connectedAt() => stamp;
+}
+
 @GenerateNiceMocks([
   MockSpec<ExternalApiService>(),
   MockSpec<SharedPreferenceService>(),
@@ -28,6 +36,7 @@ void main() {
   late MockVpnRepository wireguard;
   late MockVpnRepository otherProtocol;
   late MockAnalyticsStore analytics;
+  late _Settings settings;
 
   const fetchedInfo = IPInfo(country: 'US', city: 'NY', ip: '1.1.1.1');
   const cachedInfo = IPInfo(country: 'CA', city: 'Toronto', ip: '2.2.2.2');
@@ -38,6 +47,7 @@ void main() {
     wireguard = MockVpnRepository();
     otherProtocol = MockVpnRepository();
     analytics = MockAnalyticsStore();
+    settings = _Settings();
 
     when(api.getIPInfo()).thenAnswer((_) async => fetchedInfo);
     when(preferences.getIPInfo()).thenReturn(cachedInfo);
@@ -47,7 +57,12 @@ void main() {
   });
 
   RealIPInfoStore newStore() => RealIPInfoStore(
-    RestIpInfoRepository(api: api, preferences: preferences, tunnels: [wireguard, otherProtocol]),
+    RestIpInfoRepository(
+      api: api,
+      preferences: preferences,
+      settings: settings,
+      tunnels: [wireguard, otherProtocol],
+    ),
     analytics,
   );
 
@@ -78,6 +93,34 @@ void main() {
 
     expect(store.info, cachedInfo);
     verifyNever(api.getIPInfo());
+  });
+
+  // At a cold start the plugins have not loaded the tunnel yet and read as disconnected.
+  test(
+    'a tunnel the last run left up means the cached value before any plugin knows of it',
+    () async {
+      settings.stamp = DateTime(2026, 12, 4);
+
+      final store = newStore();
+      await store.infoFuture;
+
+      expect(store.info, cachedInfo);
+      verifyNever(api.getIPInfo());
+      verifyNever(preferences.setIPInfo(any));
+    },
+  );
+
+  test('a tunnel that the app saw come up during the lookup discards it', () async {
+    when(api.getIPInfo()).thenAnswer((_) async {
+      settings.stamp = DateTime(2026, 12, 4);
+      return fetchedInfo;
+    });
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, cachedInfo);
+    verifyNever(preferences.setIPInfo(any));
   });
 
   test('treats "unknown" status as disconnected (fetches fresh)', () async {
