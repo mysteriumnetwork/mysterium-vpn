@@ -1,25 +1,32 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobx/mobx.dart' show FutureStatus;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:wireguard_dart/wireguard_dart.dart';
 
 import 'real_ip_info_store_test.mocks.dart';
 
 @GenerateNiceMocks([
   MockSpec<ExternalApiService>(),
   MockSpec<SharedPreferenceService>(),
-  MockSpec<WireguardDart>(),
+  MockSpec<VpnRepository>(),
   MockSpec<AnalyticsStore>(),
 ])
 void main() {
   late MockExternalApiService api;
   late MockSharedPreferenceService preferences;
-  late MockWireguardDart wireguard;
+  // One per protocol: the repository asks each, since a plugin only knows its own tunnel.
+  late MockVpnRepository wireguard;
+  late MockVpnRepository otherProtocol;
   late MockAnalyticsStore analytics;
 
   const fetchedInfo = IPInfo(country: 'US', city: 'NY', ip: '1.1.1.1');
@@ -28,17 +35,19 @@ void main() {
   setUp(() {
     api = MockExternalApiService();
     preferences = MockSharedPreferenceService();
-    wireguard = MockWireguardDart();
+    wireguard = MockVpnRepository();
+    otherProtocol = MockVpnRepository();
     analytics = MockAnalyticsStore();
 
     when(api.getIPInfo()).thenAnswer((_) async => fetchedInfo);
     when(preferences.getIPInfo()).thenReturn(cachedInfo);
     when(preferences.setIPInfo(any)).thenAnswer((_) async {});
-    when(wireguard.status()).thenAnswer((_) async => ConnectionStatus.disconnected);
+    when(wireguard.currentStatus()).thenAnswer((_) async => VpnConnectionStatus.disconnected);
+    when(otherProtocol.currentStatus()).thenAnswer((_) async => VpnConnectionStatus.disconnected);
   });
 
   RealIPInfoStore newStore() => RealIPInfoStore(
-    RestIpInfoRepository(api: api, preferences: preferences, wireguardService: wireguard),
+    RestIpInfoRepository(api: api, preferences: preferences, tunnels: [wireguard, otherProtocol]),
     analytics,
   );
 
@@ -52,7 +61,17 @@ void main() {
   });
 
   test('returns cached IP info when connected to VPN', () async {
-    when(wireguard.status()).thenAnswer((_) async => ConnectionStatus.connected);
+    when(wireguard.currentStatus()).thenAnswer((_) async => VpnConnectionStatus.connected);
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, cachedInfo);
+    verifyNever(api.getIPInfo());
+  });
+
+  test('a tunnel on any protocol means the cached value, not a lookup', () async {
+    when(otherProtocol.currentStatus()).thenAnswer((_) async => VpnConnectionStatus.connected);
 
     final store = newStore();
     await store.infoFuture;
@@ -62,12 +81,33 @@ void main() {
   });
 
   test('treats "unknown" status as disconnected (fetches fresh)', () async {
-    when(wireguard.status()).thenAnswer((_) async => ConnectionStatus.unknown);
+    when(wireguard.currentStatus()).thenAnswer((_) async => VpnConnectionStatus.unknown);
 
     final store = newStore();
     await store.infoFuture;
 
     verify(api.getIPInfo()).called(1);
+  });
+
+  test('a protocol with no plugin on this platform has no tunnel to report', () async {
+    when(otherProtocol.currentStatus()).thenThrow(MissingPluginException());
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, fetchedInfo);
+  });
+
+  test('a protocol whose status never answers does not hold the lookup', () {
+    fakeAsync((async) {
+      when(otherProtocol.currentStatus())
+          .thenAnswer((_) => Completer<VpnConnectionStatus>().future);
+
+      final store = newStore();
+      async.elapse(const Duration(seconds: 5));
+
+      expect(store.info, fetchedInfo);
+    });
   });
 
   test('reports countryUser as a user property after fetch', () async {
@@ -87,5 +127,110 @@ void main() {
     await store.refresh();
 
     verify(api.getIPInfo()).called(1);
+  });
+
+  test('a lookup that found nothing keeps the last known value', () async {
+    // That value is what a later launch under a tunnel has to go on.
+    when(api.getIPInfo()).thenAnswer((_) async => null);
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, isNull);
+    verifyNever(preferences.setIPInfo(any));
+  });
+
+  test('a lookup that a tunnel overtook is discarded for the last known value', () async {
+    // Down when the lookup starts, up by the time it answers: the answer may describe the exit.
+    var statusChecks = 0;
+    when(wireguard.currentStatus()).thenAnswer(
+      (_) async =>
+          statusChecks++ == 0 ? VpnConnectionStatus.disconnected : VpnConnectionStatus.connected,
+    );
+
+    final store = newStore();
+    await store.infoFuture;
+
+    expect(store.info, cachedInfo);
+    verifyNever(preferences.setIPInfo(any));
+  });
+
+  group('ensureLoaded', () {
+    Future<RealIPInfoStore> storeAfterEmptyLookup() async {
+      when(api.getIPInfo()).thenAnswer((_) async => null);
+      final store = newStore();
+      await store.infoFuture;
+      clearInteractions(api);
+      return store;
+    }
+
+    test('looks up again after a lookup that found nothing', () async {
+      final store = await storeAfterEmptyLookup();
+      expect(store.info, isNull);
+
+      when(api.getIPInfo()).thenAnswer((_) async => fetchedInfo);
+      expect(await store.ensureLoaded(), fetchedInfo);
+
+      expect(store.info, fetchedInfo);
+      verify(api.getIPInfo()).called(1);
+    });
+
+    test('looks up again after a lookup that threw', () async {
+      when(preferences.setIPInfo(any)).thenAnswer((_) => Future.error(Exception('disk full')));
+      final store = newStore();
+      await expectLater(store.infoFuture, throwsException);
+
+      when(preferences.setIPInfo(any)).thenAnswer((_) async {});
+      expect(await store.ensureLoaded(), fetchedInfo);
+      expect(store.info, fetchedInfo);
+    });
+
+    // Connect awaits infoFuture, so a slow retry must not turn it back into a pending one.
+    test('leaves the settled lookup settled while it retries', () async {
+      final store = await storeAfterEmptyLookup();
+      final retry = Completer<IPInfo?>();
+      when(api.getIPInfo()).thenAnswer((_) => retry.future);
+
+      final retrying = store.ensureLoaded();
+      await pumpEventQueue();
+      expect(store.infoFuture.status, FutureStatus.fulfilled);
+      expect(await store.infoFuture, isNull);
+
+      retry.complete(fetchedInfo);
+      expect(await retrying, fetchedInfo);
+      expect(store.info, fetchedInfo);
+    });
+
+    test('a second call while a retry runs shares its lookup', () async {
+      final store = await storeAfterEmptyLookup();
+      final retry = Completer<IPInfo?>();
+      when(api.getIPInfo()).thenAnswer((_) => retry.future);
+
+      final first = store.ensureLoaded();
+      final second = store.ensureLoaded();
+      await pumpEventQueue();
+      retry.complete(fetchedInfo);
+
+      expect(await first, fetchedInfo);
+      expect(await second, fetchedInfo);
+      verify(api.getIPInfo()).called(1);
+    });
+
+    test('leaves a lookup that answered alone', () async {
+      final store = newStore();
+      await store.infoFuture;
+
+      expect(await store.ensureLoaded(), fetchedInfo);
+
+      verify(api.getIPInfo()).called(1);
+    });
+
+    test('joins a lookup that is still running', () async {
+      final store = newStore();
+
+      expect(await store.ensureLoaded(), fetchedInfo);
+
+      verify(api.getIPInfo()).called(1);
+    });
   });
 }

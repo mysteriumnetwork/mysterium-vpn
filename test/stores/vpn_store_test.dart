@@ -494,6 +494,40 @@ void main() {
       );
       const intent = UserIntent.bestSpeed;
 
+      test('a real-IP lookup that threw is treated like one that found nothing', () async {
+        when(mockRealIPInfo.infoFuture)
+            .thenAnswer((_) => ObservableFuture.error(Exception('lookup failed')));
+        when(mockLocationsService.closestRegion(any)).thenAnswer((_) async => null);
+        const vpnConfig = VpnConfig(id: 'config1', config: 'cfg', exitIp: '2.2.2.2', hash: 'hash');
+        when(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: anyNamed('countryOriginate'),
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).thenAnswer((_) async => vpnConfig);
+
+        await vpnStore.fetchVpnConfiguration(location: location, intent: null, refreshIP: false);
+
+        verify(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: null,
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).called(1);
+      });
+
       test('returns VpnConfig successfully with WireGuard', () async {
         when(mockRealIPInfo.infoFuture).thenAnswer(
           (_) => ObservableFuture.value(const IPInfo(country: 'US', city: 'NY', ip: '1.1.1.1')),

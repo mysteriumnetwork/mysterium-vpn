@@ -33,6 +33,16 @@ mixin _$RealIPInfoStore on _RealIPInfoStore, Store {
     });
   }
 
+  late final _$ensureLoadedAsyncAction = AsyncAction(
+    '_RealIPInfoStore.ensureLoaded',
+    context: context,
+  );
+
+  @override
+  Future<IPInfo?> ensureLoaded() {
+    return _$ensureLoadedAsyncAction.run(() => super.ensureLoaded());
+  }
+
   late final _$refreshAsyncAction = AsyncAction('_RealIPInfoStore.refresh', context: context);
 
   @override

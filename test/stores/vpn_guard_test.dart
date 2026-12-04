@@ -155,6 +155,17 @@ void main() {
     verify(subscription.refreshSubscription()).called(1);
   });
 
+  test('a refresh that fails again is not left unhandled', () async {
+    when(subscription.subscriptionFuture)
+        .thenAnswer((_) => ObservableFuture.error(Exception('network')));
+    when(subscription.refreshSubscription()).thenAnswer((_) => Future.error(Exception('again')));
+
+    await expectLater(newGuard().checkVpnGuards(), throwsA(isA<Exception>()));
+    await pumpEventQueue();
+
+    verify(subscription.refreshSubscription()).called(1);
+  });
+
   test('does not refresh on SubscriptionRequiredException', () async {
     when(subscription.subscriptionFuture)
         .thenAnswer((_) => ObservableFuture.value(Subscription.empty()));

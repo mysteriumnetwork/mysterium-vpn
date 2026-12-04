@@ -39,6 +39,21 @@ abstract class _RealIPInfoStore with Store {
     return info;
   }
 
+  Future<IPInfo?>? _retry;
+
+  /// Retries a lookup that found nothing. [infoFuture] stays settled meanwhile: connect awaits it.
+  @action
+  Future<IPInfo?> ensureLoaded() async {
+    if (infoFuture.status == FutureStatus.pending || info != null) {
+      return infoFuture;
+    }
+    final found = await (_retry ??= _fetch().whenComplete(() => _retry = null));
+    if (found != null) {
+      infoFuture = ObservableFuture.value(found);
+    }
+    return found;
+  }
+
   @action
   Future<void> refresh() async {
     infoFuture = ObservableFuture(_fetch());

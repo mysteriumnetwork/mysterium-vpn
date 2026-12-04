@@ -921,7 +921,12 @@ abstract class _VpnStore extends VpnGuard with Store {
         ? await _locationsService.closestRegion(location?.ipType ?? IPType.datacenter)
         : null;
 
-    final realIpInfo = await _realIPInfo.infoFuture;
+    IPInfo? realIpInfo;
+    try {
+      realIpInfo = await _realIPInfo.infoFuture;
+    } catch (_) {
+      // The origin country is a hint; connect without it like a lookup that found nothing.
+    }
     final ipType = request.ipType(_locationsQueryStore.ipType);
 
     // Reset error tracking when fetching new config

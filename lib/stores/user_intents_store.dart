@@ -105,9 +105,15 @@ abstract class _UserIntentsStore with Store {
   }
 
   Stream<Set<UserIntent>> _watchAPIIntents() async* {
-    await _apiIntentsFuture;
-    yield* Stream.periodic(_remoteConfigStore.userIntentsRefreshInterval)
-        .asyncMap((_) => _apiService.fetchUserIntents());
+    try {
+      await _apiIntentsFuture;
+    } catch (_) {
+      // The polling below is what recovers a failed first fetch.
+    }
+    yield* Stream<void>.periodic(_remoteConfigStore.userIntentsRefreshInterval)
+        .asyncMap((_) => _apiService.fetchUserIntents())
+        // Keep the last intents; the next tick tries again.
+        .handleError((Object _) {});
   }
 
   Future<void> dispose() async {

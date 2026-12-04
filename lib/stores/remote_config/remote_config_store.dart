@@ -181,7 +181,8 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   Duration get locationsRefreshInterval {
     if (config.containsKey(_FeatureToggleKey.locationsRefreshInterval.name)) {
       final raw = config[_FeatureToggleKey.locationsRefreshInterval.name];
-      if (raw is int) {
+      // Feeds a periodic timer, so zero would poll without pause.
+      if (raw is int && raw > 0) {
         return Duration(seconds: raw);
       }
     }
@@ -449,7 +450,8 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   Duration get userIntentsRefreshInterval {
     if (config.containsKey(_FeatureToggleKey.userIntentsRefreshInterval.name)) {
       final raw = config[_FeatureToggleKey.userIntentsRefreshInterval.name];
-      if (raw is int) {
+      // Feeds a periodic timer, so zero would poll without pause.
+      if (raw is int && raw > 0) {
         return Duration(seconds: raw);
       }
     }

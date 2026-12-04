@@ -6,6 +6,8 @@ import 'package:talker/talker.dart';
 
 Future<void> Function()? refreshTokenCallback;
 
+const _kReplayedKey = 'auth_replayed';
+
 class RefreshTokenInterceptor extends Interceptor {
   RefreshTokenInterceptor({required this.dio, required this.logger});
 
@@ -17,6 +19,10 @@ class RefreshTokenInterceptor extends Interceptor {
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     if (!_isUnauthorizedError(err)) {
+      return handler.next(err);
+    }
+    // A fresh token was refused too; refreshing again would loop.
+    if (err.requestOptions.extra[_kReplayedKey] == true) {
       return handler.next(err);
     }
     final requestData = err.requestOptions.data;
@@ -58,7 +64,7 @@ class RefreshTokenInterceptor extends Interceptor {
       method: requestOptions.method,
       headers: {'Retry': 'Yes'},
       // Still the caller's request: its opt-out of retries applies to the replay.
-      extra: requestOptions.disableRetry ? kNoRetryExtra : null,
+      extra: {if (requestOptions.disableRetry) ...kNoRetryExtra, _kReplayedKey: true},
     );
 
     // Retry the request with the new `RequestOptions` object.

@@ -61,11 +61,20 @@ abstract class _SubscriptionStore with Store {
     _hasShownExistingSubscriptionDialog = true;
   }
 
-  // Single-flight; reset on auth flip below.
+  // Single-flight; reset on auth flip below, and by a failed check.
   Future<String?>? _existingSubscriptionCheck;
 
   Future<String?> checkForExistingSubscriber() =>
-      _existingSubscriptionCheck ??= refreshOtherSubscriber();
+      _existingSubscriptionCheck ??= _checkForExistingSubscriber();
+
+  Future<String?> _checkForExistingSubscriber() async {
+    try {
+      return await refreshOtherSubscriber();
+    } catch (_) {
+      _existingSubscriptionCheck = null;
+      rethrow;
+    }
+  }
 
   @visibleForTesting
   bool testIsIOS = false;
@@ -417,6 +426,13 @@ abstract class _SubscriptionStore with Store {
       _fetchOtherSubscriber(),
     );
     return await _otherSubscriberEmailFuture;
+  }
+
+  /// For screens the user opens: a mount under a state-driven host must not call this.
+  void retryFailedLoad() {
+    if (loadStatus == FutureStatus.rejected) {
+      refreshAll().ignore();
+    }
   }
 
   @action

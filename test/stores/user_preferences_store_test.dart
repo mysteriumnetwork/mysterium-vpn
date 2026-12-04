@@ -705,6 +705,18 @@ void main() {
       expect(store.nextPromptToShow, UserPromptType.pushNotifications);
     });
 
+    test('a consent lookup that failed asks nothing and still reaches the push prompt', () async {
+      store.getMarketingConsentFuture = ObservableFuture.error(Exception('offline'));
+      when(mockPrompts.marketingConsentShown()).thenAnswer((_) async => false);
+      when(mockPrompts.appOpenCount()).thenAnswer((_) async => 3);
+      when(mockPushNotificationsStore.shouldShowPushNotificationsPermissionPrompt())
+          .thenAnswer((_) async => true);
+
+      await store.evaluatePromptToShow();
+
+      expect(store.nextPromptToShow, UserPromptType.pushNotifications);
+    });
+
     test('evaluatePromptToShow shows none when marketing consent already shown', () async {
       store.getMarketingConsentFuture = ObservableFuture.value(false);
       when(mockPrompts.marketingConsentShown()).thenAnswer((_) async => true);

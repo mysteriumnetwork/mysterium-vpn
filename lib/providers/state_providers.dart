@@ -561,6 +561,7 @@ final smartRefreshStorePOD = Provider<SmartRefreshStore>((ref) {
   final subscriptionStore = ref.watch(subscriptionStorePOD);
   final authSessionStore = ref.watch(authSessionStorePOD);
   final termsConditionsStore = ref.watch(termsConditionsStorePOD);
+  final realIPInfoStore = ref.watch(realIPInfoStorePOD);
   final logger = ref.watch(loggerPOD);
 
   final store = SmartRefreshStore(
@@ -568,6 +569,7 @@ final smartRefreshStorePOD = Provider<SmartRefreshStore>((ref) {
     subscriptionStore,
     authSessionStore,
     termsConditionsStore,
+    realIPInfoStore,
     logger,
   );
 

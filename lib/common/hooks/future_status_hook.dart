@@ -12,14 +12,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 
 extension ValueNotifierFutureExtension<T> on ValueNotifier<Future<T>?> {
   void run(Future<T> Function() futureBuilder) {
-    final future = futureBuilder();
-    value = future;
-  }
-
-  Future<void> runAndAwait(Future<T> Function() futureBuilder) async {
-    final future = futureBuilder();
-    value = future;
-    await future;
+    // useFuture only listens from the next build, which a failure or an unmount can beat.
+    value = futureBuilder()..ignore();
   }
 }
 

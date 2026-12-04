@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
@@ -38,7 +39,15 @@ final ipInfoRepositoryPOD = Provider<IpInfoRepository>(
   (ref) => RestIpInfoRepository(
     api: ref.watch(externalApiServicePOD),
     preferences: ref.watch(sharedPreferenceServicePOD),
-    wireguardService: ref.watch(wireguardServicePOD),
+    // Exhaustive, so a new protocol cannot be left out of the tunnel check.
+    tunnels: [
+      for (final protocol in ProtocolType.values)
+        switch (protocol) {
+          ProtocolType.wireguard => ref.watch(wireguardRepositoryPOD),
+          ProtocolType.openvpn => ref.watch(openVpnRepositoryPOD),
+          ProtocolType.vless => ref.watch(vlessRepositoryPOD),
+        },
+    ],
   ),
 );
 

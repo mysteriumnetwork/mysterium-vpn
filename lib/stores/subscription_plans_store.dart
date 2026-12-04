@@ -50,7 +50,7 @@ abstract class _SubscriptionPlansStore with Store, Disposeable {
   final SubscriptionStore _subscriptionStore;
   final RemoteConfigStore _remoteConfigStore;
   final InAppPurchase _inAppPurchase;
-  bool? _storeAvailable;
+  bool _storeAvailable = false;
 
   /// The last load failed on the subscription or the config, not on the store.
   @observable
@@ -72,8 +72,11 @@ abstract class _SubscriptionPlansStore with Store, Disposeable {
     if (platformGateway.isEmpty) {
       return const [];
     }
-    final storeAvailable = _storeAvailable ??= await _inAppPurchase.isAvailable();
-    if (!storeAvailable) {
+    // Only a yes is remembered: a store that was briefly unreachable is asked again.
+    if (!_storeAvailable) {
+      _storeAvailable = await _inAppPurchase.isAvailable();
+    }
+    if (!_storeAvailable) {
       return const [];
     }
 
