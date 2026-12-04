@@ -74,13 +74,15 @@ Link: [Google Play Console – Production](https://play.google.com/console/devel
 
 ### Windows 📦
 
-Windows ships from GitHub only — there is no manual step. The CD workflow signs the standalone
-`MysteriumVPN.msix` and attaches it to both the tag in this repo and the public
+CD signs the standalone `MysteriumVPN.msix` and attaches it to the tag in this repo. It does not
+ship it to users: that is a separate, manual step, because the public
 [mysterium-vpn-release](https://github.com/mysteriumnetwork/mysterium-vpn-release/releases/latest)
-repo, which is where the in-app update button downloads from.
+repo is where the in-app update button downloads from.
 
-1. Visit the [CD GitHub Action](https://github.com/mysteriumnetwork/mysterium-vpn/actions/workflows/cd.yml) and confirm the workflow for the latest version tag succeeded.
-2. Check the `.msix` is attached to the [latest public release](https://github.com/mysteriumnetwork/mysterium-vpn-release/releases/latest).
+1. Visit the [CD GitHub Action](https://github.com/mysteriumnetwork/mysterium-vpn/actions/workflows/cd.yml) and confirm the workflow for the version tag succeeded.
+2. Test the `.msix` attached to the tag in this repo.
+3. Run the [CD (public release)](https://github.com/mysteriumnetwork/mysterium-vpn/actions/workflows/public-release.yml) workflow with that tag. The tag becomes the latest public release.
+4. Check the `.msix` is attached to the [latest public release](https://github.com/mysteriumnetwork/mysterium-vpn-release/releases/latest).
 
 Updates are no longer distributed through the Microsoft Store.
 
