@@ -76,6 +76,31 @@ jobs:
       - name: Build Windows app
         run: fvm flutter build windows --no-pub --release --dart-define-from-file="${{ inputs.env_file }}"
 
+      # Scanners unpack the MSIX and judge each file alone, so the package signature is not enough.
+      - name: Sign bundled binaries
+        shell: pwsh
+        run: |
+          $release = "build/windows/x64/runner/Release"
+          $unsigned = @(Get-ChildItem -Path $release -Recurse -File -Include '*.exe', '*.dll' |
+            Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' })
+          if ($unsigned.Count -eq 0) { throw "No unsigned binaries found in $release" }
+          Write-Host "Signing $($unsigned.Count) files: $($unsigned.Name -join ', ')"
+
+          AzureSignTool sign `
+            -kvu ${{ vars.MICROSOFT_AZURE_KEYVAULT_URL }} `
+            -kvt ${{ vars.MICROSOFT_AZURE_SIGNING_TENANT_ID }} `
+            -kvi ${{ vars.MICROSOFT_AZURE_SIGNING_CLIENT_ID }} `
+            -kvs ${{ secrets.MICROSOFT_AZURE_SIGNING_CLIENT_SECRET }} `
+            -kvc ${{ inputs.standalone_keyvault_certificate }} `
+            -tr http://timestamp.globalsign.com/tsa/advanced `
+            -td sha256 `
+            -fd sha256 `
+            $unsigned.FullName
+          if ($LASTEXITCODE -ne 0) { throw "AzureSignTool exited with $LASTEXITCODE" }
+
+          $missed = @($unsigned | Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' })
+          if ($missed.Count -gt 0) { throw "Still unsigned: $($missed.Name -join ', ')" }
+
       - name: Build Windows installer
         shell: pwsh
         run: |
