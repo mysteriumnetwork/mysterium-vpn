@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobx/mobx.dart';
@@ -181,6 +182,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// Target IP of the current favorite-IP connection, kept so a protocol
   /// switch can reconnect to the same exit. In-memory only.
   String? _requestedTargetIp;
+
+  /// The tunnel brought up here and not torn down since; null for one found at launch.
+  ({String? type, String config, String dnsAddress})? _tunnel;
 
   @readonly
   ObservableFuture<void>? _resolveConnectionLocationFuture;
@@ -652,7 +656,6 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
 
     try {
-      await _ensureDisconnected();
       await _executeConnection(refreshIP, targetIp: targetIp);
       _logConnectionSuccess(refreshIP);
     } on TimeoutException catch (e, stackTrace) {
@@ -888,17 +891,25 @@ abstract class _VpnStore extends VpnGuard with Store {
     String? targetIp,
   }) async {
     try {
-      _vpnConfig = await fetchVpnConfiguration(
-        location: location,
-        intent: intent,
-        refreshIP: refreshIP,
-        targetIp: targetIp,
+      final keepTunnel = await _fetchNextConfig(
+        () => fetchVpnConfiguration(
+          location: location,
+          intent: intent,
+          refreshIP: refreshIP,
+          targetIp: targetIp,
+        ),
       );
       await _recentLocationsStore.future;
 
       final connectedLocation = await _resolveConnectedLocation(location);
-      await _connectToTunnel();
+      if (!keepTunnel) {
+        await _connectToTunnel();
+      }
       await _finalizeConnection(connectedLocation, requestedLocation: location);
+      if (keepTunnel) {
+        // No status transition fires the usual success haptic.
+        HapticLevel.success.fire();
+      }
 
       unawaited(_subscribeConnectionChanges(_vpnConfig!.id));
       unawaited(_udpBlockedCheck());
@@ -906,6 +917,40 @@ abstract class _VpnStore extends VpnGuard with Store {
       _logger.handle(e);
       rethrow;
     }
+  }
+
+  /// Fetches through a live tunnel before any teardown; true when that tunnel can stay.
+  Future<bool> _fetchNextConfig(Future<VpnConfig> Function() fetch) async {
+    if (await checkTunnelStatus() != VpnConnectionStatus.connected) {
+      _vpnConfig = await fetch();
+      return false;
+    }
+
+    try {
+      _vpnConfig = await fetch();
+    } on DioException catch (e) {
+      // No answer may be the tunnel's fault; a refusal or no network keeps it up.
+      if (e.response != null || (e is ApiException && e.code == 0)) {
+        rethrow;
+      }
+      _logger.warning('Config fetch through the tunnel failed, retrying without it: $e');
+      await _ensureDisconnected();
+      _vpnConfig = await fetch();
+      return false;
+    }
+
+    // Same config: the gateway already moved the exit under the live tunnel.
+    final tunnel = _tunnel;
+    final next = _vpnConfig!;
+    if (tunnel != null &&
+        tunnel.type == next.type &&
+        tunnel.config == next.config &&
+        // A VLESS URI carries no resolver.
+        tunnel.dnsAddress == _dnsStore.dnsAddress) {
+      return true;
+    }
+    await _ensureDisconnected();
+    return false;
   }
 
   @visibleForTesting
@@ -999,12 +1044,15 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> _connectToTunnel() async {
-    await _connectTunnel(vpnConfig: _vpnConfig!.config);
+    final config = _vpnConfig!;
+    final dnsAddress = _dnsStore.dnsAddress;
+    await _connectTunnel(vpnConfig: config.config, dnsAddress: dnsAddress);
+    _tunnel = (type: config.type, config: config.config, dnsAddress: dnsAddress);
   }
 
   @action
-  Future<void> _connectTunnel({required String vpnConfig}) async {
-    await _vpnRepository.connect(config: vpnConfig, dnsAddress: _dnsStore.dnsAddress);
+  Future<void> _connectTunnel({required String vpnConfig, required String dnsAddress}) async {
+    await _vpnRepository.connect(config: vpnConfig, dnsAddress: dnsAddress);
   }
 
   Future<void> _finalizeConnection(
@@ -1082,6 +1130,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   @action
   Future<void> disconnectTunnel({required VpnDisconnectReason reason}) async {
     _disconnectReason = reason;
+    _tunnel = null;
     final teardown = Stopwatch()..start();
     // The last unbounded await on this path: a platform channel that never
     // answers used to hold _inFlightAction, which drops every later tap.

@@ -10,7 +10,7 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
-import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/services/services.dart';
@@ -78,6 +78,9 @@ void main() {
   late MockVpnProtocolStore mockVpnProtocolStore;
   late UdpBlockedSuggestionStore udpBlockedSuggestionStore;
 
+  /// The tunnel config [stubConnectFlow]'s fetch returns; a new value is another gateway.
+  late String fetchedConfig;
+
   VpnStore buildStore() => VpnStore(
     settings: LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
     externalApiService: mockExternalApi,
@@ -107,6 +110,7 @@ void main() {
 
   setUp(() async {
     prefsService = await initTestPrefs();
+    fetchedConfig = 'cfg';
     mockWireguardRepo = MockWireguardRepository();
     mockOpenVpnRepo = MockOpenVpnRepository();
     mockVlessRepo = MockVlessRepository();
@@ -209,7 +213,7 @@ void main() {
       final ipType = invocation.namedArguments[#ipType] as String?;
       return VpnConfig(
         id: 'config1',
-        config: 'cfg',
+        config: fetchedConfig,
         exitIp: '2.2.2.2',
         hash: 'hash',
         sessionId: 'sess-initial',
@@ -1373,12 +1377,13 @@ void main() {
 
       test('disconnectReason is reconnect for a refresh teardown', () async {
         await connect(country);
-        // Report a live tunnel once so the reconnect path tears it down, then
-        // disconnected so _waitForDisconnection settles.
+        // Another gateway's config, or the live tunnel would be kept.
+        fetchedConfig = 'cfg-another-gateway';
+        // Live for the switch's two checks, then down so _waitForDisconnection settles.
         var statusCalls = 0;
         when(mockWireguardRepo.currentStatus()).thenAnswer((_) async {
           statusCalls++;
-          return statusCalls == 1
+          return statusCalls <= 2
               ? VpnConnectionStatus.connected
               : VpnConnectionStatus.disconnected;
         });
@@ -2637,6 +2642,156 @@ void main() {
         verify(
           mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
         ).called(1);
+      });
+    });
+
+    group('switching while connected', () {
+      const france = VPNLocation(
+        id: 'fr',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'fr',
+      );
+      const germany = VPNLocation(
+        id: 'de',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'de',
+      );
+
+      ApiException noAnswer(int code) => ApiException(
+        RequestOptions(path: '/connect'),
+        'no answer',
+        code: code,
+        identifier: 'no answer',
+        endpoint: '/connect',
+        severity: ExceptionSeverity.low,
+      );
+
+      final refusal = ApiException(
+        RequestOptions(path: '/connect'),
+        'refused',
+        code: 500,
+        identifier: 'refused',
+        endpoint: '/connect',
+        severity: ExceptionSeverity.high,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/connect'),
+          statusCode: 500,
+        ),
+      );
+
+      /// What reached the API and the platform, in order.
+      late List<String> calls;
+
+      /// Thrown by the next fetches, in turn, before they return [fetchedConfig] again.
+      late List<Exception> failures;
+
+      setUp(() async {
+        stubConnectFlow();
+        calls = [];
+        failures = [];
+        var up = false;
+        when(mockWireguardRepo.currentStatus()).thenAnswer(
+          (_) async => up ? VpnConnectionStatus.connected : VpnConnectionStatus.disconnected,
+        );
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenAnswer((invocation) async {
+          calls.add('connect ${invocation.namedArguments[#config]}');
+          up = true;
+        });
+        when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+          calls.add('disconnect');
+          up = false;
+          return true;
+        });
+        when(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: anyNamed('countryOriginate'),
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).thenAnswer((invocation) async {
+          calls.add('fetch');
+          if (failures.isNotEmpty) {
+            throw failures.removeAt(0);
+          }
+          return VpnConfig(
+            id: 'config1',
+            config: fetchedConfig,
+            exitIp: '2.2.2.2',
+            hash: 'hash',
+            sessionId: 'sess',
+            country: invocation.namedArguments[#country] as String?,
+            ipType: IPType.datacenter.key,
+          );
+        });
+
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+        await vpnStore.manageConnection(location: france);
+        expect(calls, ['fetch', 'connect cfg']);
+        calls.clear();
+        when(anyToggleAction()).thenReturn(ConnectionAction.reconnect);
+      });
+
+      test('fetches through the live tunnel and tears it down only then', () async {
+        fetchedConfig = 'cfg-another-gateway';
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'connect cfg-another-gateway']);
+      });
+
+      test('keeps the tunnel when the gateway hands back the running config', () async {
+        final fired = recordHaptics();
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch']);
+        expect(vpnStore.location?.countryCode, 'de');
+        expect(fired, ['HapticFeedbackType.successNotification']);
+      });
+
+      test('keeps the tunnel through an IP refresh on the same gateway', () async {
+        when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
+        await vpnStore.manageConnection(refreshIP: true);
+        expect(calls, ['fetch']);
+      });
+
+      test('reconnects when the resolver changed since the tunnel came up', () async {
+        when(mockDns.dnsAddress).thenReturn('9.9.9.9');
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'connect cfg']);
+        verify(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '9.9.9.9')).called(1);
+      });
+
+      test('retries without the tunnel when the fetch through it gets no answer', () async {
+        failures = [noAnswer(1)];
+        fetchedConfig = 'cfg-another-gateway';
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'fetch', 'connect cfg-another-gateway']);
+      });
+
+      test('stays connected when the backend refuses the switch', () async {
+        failures = [refusal];
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch']);
+        expect(vpnStore.connectionError, isNotNull);
+      });
+
+      test('stays connected when there is no network to try', () async {
+        failures = [noAnswer(0)];
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch']);
+      });
+
+      test('reconnects a tunnel it did not bring up, whose config it never saw', () async {
+        final store = buildStore();
+        addTearDown(store.disposeStore);
+        await store.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'connect cfg']);
       });
     });
 

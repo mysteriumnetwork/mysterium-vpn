@@ -531,8 +531,10 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _connectTunnel({required String vpnConfig}) {
-    return _$_connectTunnelAsyncAction.run(() => super._connectTunnel(vpnConfig: vpnConfig));
+  Future<void> _connectTunnel({required String vpnConfig, required String dnsAddress}) {
+    return _$_connectTunnelAsyncAction.run(
+      () => super._connectTunnel(vpnConfig: vpnConfig, dnsAddress: dnsAddress),
+    );
   }
 
   late final _$disconnectTunnelAsyncAction = AsyncAction(
