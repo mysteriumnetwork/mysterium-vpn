@@ -145,7 +145,10 @@ void main() {
     );
 
     // Frozen clock: the remaining time equals the TTL the backend sent.
-    cooldownStore = IpRefreshCooldownStore(now: () => DateTime(2026, 12, 9, 12));
+    cooldownStore = IpRefreshCooldownStore(
+      now: () => DateTime(2026, 12, 9, 12),
+      uptime: () => Duration.zero,
+    );
     exhaustionStore = IpRefreshExhaustionStore(mockAnalytics);
 
     vpnStore = buildStore();

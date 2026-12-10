@@ -44,6 +44,7 @@ void main() {
   late IpRefreshCooldownStore cooldownStore;
   // The cooldown reads this clock; [elapse] moves it together with the timers.
   late DateTime now;
+  late Duration uptime;
 
   setUp(() {
     vpnStore = MockVpnStore();
@@ -54,7 +55,8 @@ void main() {
     ipRefreshExhaustionStore = MockIpRefreshExhaustionStore();
     statisticsStore = MockNetworkStatisticsStore();
     now = DateTime(2026, 12, 9, 12);
-    cooldownStore = IpRefreshCooldownStore(now: () => now);
+    uptime = Duration.zero;
+    cooldownStore = IpRefreshCooldownStore(now: () => now, uptime: () => uptime);
 
     when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.connected);
     when(vpnStore.isConnected).thenReturn(true);
@@ -275,6 +277,7 @@ void main() {
 
     Future<void> elapse(WidgetTester tester, Duration duration) async {
       now = now.add(duration);
+      uptime += duration;
       await tester.pump(duration);
     }
 

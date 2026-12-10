@@ -5,10 +5,14 @@ import 'package:mysterium_vpn/stores/ip_refresh_cooldown_store.dart';
 
 void main() {
   late DateTime now;
+  late Duration uptime;
 
-  setUp(() => now = DateTime(2026, 12, 10, 12));
+  setUp(() {
+    now = DateTime(2026, 12, 10, 12);
+    uptime = Duration.zero;
+  });
 
-  IpRefreshCooldownStore newStore() => IpRefreshCooldownStore(now: () => now);
+  IpRefreshCooldownStore newStore() => IpRefreshCooldownStore(now: () => now, uptime: () => uptime);
 
   void startCooldown(IpRefreshCooldownStore store, int seconds) =>
       store.onConnectResponse(seconds, askedForNewIp: true, isRefresh: false);
@@ -25,6 +29,7 @@ void main() {
 
   Future<void> elapse(WidgetTester tester, Duration duration) async {
     now = now.add(duration);
+    uptime += duration;
     await tester.pump(duration);
   }
 
@@ -57,6 +62,22 @@ void main() {
 
     await elapse(tester, const Duration(seconds: 2));
 
+    expect(find.text('0s left'), findsOneWidget);
+    expect(store.cooldownUntil, isNull);
+  });
+
+  testWidgets('keeps counting down after the clock is set back', (tester) async {
+    final store = newStore();
+    startCooldown(store, 3);
+    await pumpBuilder(tester, store);
+    await elapse(tester, const Duration(seconds: 1));
+    expect(find.text('2s left'), findsOneWidget);
+
+    now = now.subtract(const Duration(hours: 2));
+    await elapse(tester, const Duration(seconds: 1));
+    expect(find.text('1s left'), findsOneWidget);
+
+    await elapse(tester, const Duration(seconds: 1));
     expect(find.text('0s left'), findsOneWidget);
     expect(store.cooldownUntil, isNull);
   });

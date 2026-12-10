@@ -3,12 +3,20 @@ import 'package:mysterium_vpn/stores/ip_refresh_cooldown_store.dart';
 
 void main() {
   late DateTime now;
+  late Duration uptime;
   late IpRefreshCooldownStore store;
 
   setUp(() {
     now = DateTime(2026, 12, 9, 12);
-    store = IpRefreshCooldownStore(now: () => now);
+    uptime = const Duration(minutes: 7);
+    store = IpRefreshCooldownStore(now: () => now, uptime: () => uptime);
   });
+
+  // Awake, both clocks move together.
+  void pass(Duration time) {
+    now = now.add(time);
+    uptime += time;
+  }
 
   void hitLimit() => store.onConnectResponse(137, askedForNewIp: true, isRefresh: true);
 
@@ -28,7 +36,7 @@ void main() {
   test('remaining follows the clock instead of counting ticks', () {
     hitLimit();
 
-    // As after a background/resume: no tick ran, the clock simply moved on.
+    // As after a background/resume: the device slept, only the wall clock moved on.
     now = now.add(const Duration(seconds: 100));
 
     expect(store.remaining, const Duration(seconds: 37));
@@ -48,9 +56,20 @@ void main() {
     expect(store.remaining, const Duration(seconds: 137));
   });
 
+  test('a clock set back does not extend the cooldown', () {
+    hitLimit();
+    now = now.subtract(const Duration(hours: 2));
+
+    pass(const Duration(seconds: 100));
+    expect(store.remaining, const Duration(seconds: 37));
+
+    pass(const Duration(seconds: 37));
+    expect(store.remaining, Duration.zero);
+  });
+
   test('a later TTL replaces the running cooldown', () {
     hitLimit();
-    now = now.add(const Duration(seconds: 30));
+    pass(const Duration(seconds: 30));
 
     store.onConnectResponse(600, askedForNewIp: false, isRefresh: false);
 
