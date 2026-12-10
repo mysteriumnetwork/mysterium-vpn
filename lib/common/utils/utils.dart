@@ -8,6 +8,7 @@ export 'logger_settings.dart';
 export 'main_window.dart';
 export 'mocks.dart';
 export 'payment_gateway.dart';
+export 'placeholder_span.dart';
 export 'platform.dart';
 export 'replay_stream_controller.dart';
 export 'resolve_error_msg.dart';

@@ -19,6 +19,7 @@ SubscriptionConfigResponsePlansInner _plan({
   price: SubscriptionConfigResponsePlansInnerPrice(USD: 0),
   prices: const [],
   supportedGateways: supportedGateways,
+  gatewayInfo: const [],
   metadata: SubscriptionConfigResponsePlansInnerMetadata(),
 );
 

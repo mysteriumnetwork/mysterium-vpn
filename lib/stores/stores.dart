@@ -12,6 +12,7 @@ export 'dns_store.dart';
 export 'favorite_ips_store.dart';
 export 'haptics_store.dart';
 export 'home_tabs_store.dart';
+export 'ip_refresh_cooldown_store.dart';
 export 'ip_refresh_exhaustion_store.dart';
 export 'latlng_store.dart';
 export 'locale_store.dart';

@@ -10,10 +10,13 @@ import 'package:mysterium_vpn/common/extensions/vpn_location.dart';
 import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
+import 'package:mysterium_vpn/components/ip_refresh_cooldown_builder.dart';
+import 'package:mysterium_vpn/components/ip_refresh_limit_snackbar.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
+import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 const _contentMaxWidth = 457.0;
@@ -35,6 +38,7 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
     final analyticsStore = ref.watch(analyticsStorePOD);
     final selectedLocationStore = ref.watch(selectedLocationStorePOD);
     final ipRefreshExhaustionStore = ref.watch(ipRefreshExhaustionStorePOD);
+    final ipRefreshCooldownStore = ref.watch(ipRefreshCooldownStorePOD);
 
     final vpnStatus = useComputedValue(() => vpnStore.vpnStatus);
     final isFetchingConfig = useComputedValue(() => vpnStore.isFetchingConfig);
@@ -97,6 +101,11 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
       ipRefreshExhaustionStore.clearNotice();
     });
 
+    useReaction(
+      () => ipRefreshCooldownStore.limitNoticeEpoch,
+      (int _) => showSnackbarContent(IpRefreshLimitSnackbar(store: ipRefreshCooldownStore)),
+    );
+
     final theme = Theme.of(context);
     final palette = theme.palette;
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
@@ -107,9 +116,6 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
     final canRefresh = ipPoolCount > 1 && isConnected && !isRefreshing.value;
     // QA-only counters, test builds only.
     final showTunnelStats = Env.flavor.isDev && isConnected;
-    final refreshActive = canRefresh || isRefreshing.value;
-    final refreshTextColor = refreshActive ? palette.textBrandPrimary : palette.textDisabled;
-    final refreshIconColor = refreshActive ? palette.iconBrandPrimary : palette.textDisabled;
 
     final onConnect = useCallback(
       () => handleToggleConnection(
@@ -129,24 +135,6 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
       parent: parentLocation,
     );
     final serviceQuality = (currentLocation?.ipType ?? IPType.datacenter).localizedLabel;
-
-    Widget poolAction({
-      required VoidCallback? onPressed,
-      required Color color,
-      required String label,
-      Widget? leading,
-    }) => ButtonTertiary(
-      onPressed: onPressed,
-      size: ButtonSize.small,
-      haptic: HapticLevel.impact,
-      decoration: ButtonDecoration(
-        foregroundColor: color,
-        minimumSize: Size.zero,
-        padding: EdgeInsets.zero,
-      ),
-      leading: leading,
-      child: Text(label),
-    );
 
     return ModalScaffold(
       showGradient: false,
@@ -211,23 +199,16 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
                           ? SettingsCardPosition.middle
                           : SettingsCardPosition.bottom,
                       trailing: isDisconnected
-                          ? poolAction(
+                          ? _PoolAction(
                               onPressed: onConnect,
                               color: palette.textBrandPrimary,
                               label: S.current.connect,
                             )
-                          : poolAction(
-                              onPressed: canRefresh ? onRefreshIp : null,
-                              color: refreshTextColor,
-                              label: S.current.refresh,
-                              leading: RotationTransition(
-                                turns: spinController,
-                                child: Icon(
-                                  UntitledUI.refresh_cw_02,
-                                  size: 20,
-                                  color: refreshIconColor,
-                                ),
-                              ),
+                          : _RefreshAction(
+                              store: ipRefreshCooldownStore,
+                              onRefresh: canRefresh ? onRefreshIp : null,
+                              isRefreshing: isRefreshing.value,
+                              spin: spinController,
                             ),
                     ),
                     if (showTunnelStats) const _TunnelStatsCards(),
@@ -238,6 +219,82 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PoolAction extends StatelessWidget {
+  const _PoolAction({
+    required this.onPressed,
+    required this.color,
+    required this.label,
+    this.leading,
+  });
+
+  final VoidCallback? onPressed;
+  final Color color;
+  final String label;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) => ButtonTertiary(
+    onPressed: onPressed,
+    size: ButtonSize.small,
+    haptic: HapticLevel.impact,
+    decoration: ButtonDecoration(
+      foregroundColor: color,
+      minimumSize: Size.zero,
+      padding: EdgeInsets.zero,
+    ),
+    leading: leading,
+    // Tabular, so the countdown does not shift the row as its digits change.
+    child: Text(label, style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
+  );
+}
+
+/// Refresh, or a disabled countdown while the unique-IP cooldown runs.
+class _RefreshAction extends StatelessWidget {
+  const _RefreshAction({
+    required this.store,
+    required this.onRefresh,
+    required this.isRefreshing,
+    required this.spin,
+  });
+
+  final IpRefreshCooldownStore store;
+
+  /// Null while a refresh is not possible for a reason other than the cooldown.
+  final VoidCallback? onRefresh;
+  final bool isRefreshing;
+  final Animation<double> spin;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).palette;
+    return IpRefreshCooldownBuilder(
+      store: store,
+      builder: (context, remaining) {
+        // A suppressed refresh is still reconnecting when its cooldown arrives.
+        final isCoolingDown = remaining > Duration.zero && !isRefreshing;
+        final onPressed = isCoolingDown ? null : onRefresh;
+        final active = onPressed != null || isRefreshing;
+
+        return _PoolAction(
+          onPressed: onPressed,
+          color: active ? palette.textBrandPrimary : palette.textDisabled,
+          label: isCoolingDown
+              ? S.current.refreshIn(remaining.toMinutesSeconds())
+              : S.current.refresh,
+          leading: RotationTransition(
+            turns: spin,
+            child: Icon(
+              UntitledUI.refresh_cw_02,
+              size: 20,
+              color: active ? palette.iconBrandPrimary : palette.textDisabled,
+            ),
+          ),
+        );
+      },
     );
   }
 }

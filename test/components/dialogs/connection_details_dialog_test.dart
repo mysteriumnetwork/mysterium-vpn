@@ -41,6 +41,9 @@ void main() {
   late MockSelectedLocationStore selectedLocationStore;
   late MockIpRefreshExhaustionStore ipRefreshExhaustionStore;
   late MockNetworkStatisticsStore statisticsStore;
+  late IpRefreshCooldownStore cooldownStore;
+  // The cooldown reads this clock; [elapse] moves it together with the timers.
+  late DateTime now;
 
   setUp(() {
     vpnStore = MockVpnStore();
@@ -50,6 +53,8 @@ void main() {
     selectedLocationStore = MockSelectedLocationStore();
     ipRefreshExhaustionStore = MockIpRefreshExhaustionStore();
     statisticsStore = MockNetworkStatisticsStore();
+    now = DateTime(2026, 12, 9, 12);
+    cooldownStore = IpRefreshCooldownStore(now: () => now);
 
     when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.connected);
     when(vpnStore.isConnected).thenReturn(true);
@@ -76,6 +81,7 @@ void main() {
           analyticsStorePOD.overrideWithValue(analyticsStore),
           selectedLocationStorePOD.overrideWithValue(selectedLocationStore),
           ipRefreshExhaustionStorePOD.overrideWithValue(ipRefreshExhaustionStore),
+          ipRefreshCooldownStorePOD.overrideWithValue(cooldownStore),
           networkStatisticsStorePOD.overrideWithValue(statisticsStore),
         ],
         child: BeamerProvider(
@@ -262,6 +268,213 @@ void main() {
 
     expect(find.text('42'), findsOneWidget);
     expect(find.text('7'), findsNothing);
+  });
+
+  group('refresh cooldown', () {
+    const limitMessage = 'You’ve reached the IP refresh limit. You can request a new IP again in';
+
+    Future<void> elapse(WidgetTester tester, Duration duration) async {
+      now = now.add(duration);
+      await tester.pump(duration);
+    }
+
+    void startCooldown(int seconds, {bool isRefresh = false}) =>
+        cooldownStore.onConnectResponse(seconds, askedForNewIp: isRefresh, isRefresh: isRefresh);
+
+    // Its 4s on screen, then the exit animation.
+    Future<void> letSnackbarExpire(WidgetTester tester) async {
+      await elapse(tester, const Duration(seconds: 5));
+      await elapse(tester, const Duration(seconds: 1));
+    }
+
+    Future<void> reopenDialog(WidgetTester tester) async {
+      Navigator.of(tester.element(find.byType(ModalAppbar))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // A small phone, a three-digit pool and the longer label: the widest the row gets.
+    testWidgets('the countdown row fits a narrow phone', (tester) async {
+      tester.view.physicalSize = const Size(320, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      when(vpnStore.connectedIpPoolCount).thenReturn(128);
+      startCooldown(3540);
+      await openDialog(tester);
+
+      expect(tester.takeException(), isNull);
+      final label = find.text('Refresh in 59:00');
+      final card = find.ancestor(of: label, matching: find.byType(DetailCard));
+      expect(tester.getRect(label).right, lessThanOrEqualTo(tester.getRect(card).right));
+    });
+
+    testWidgets('shows a disabled countdown in place of Refresh', (tester) async {
+      startCooldown(137);
+      await openDialog(tester);
+
+      expect(find.text('Refresh'), findsNothing);
+      await tester.tap(find.text('Refresh in 02:17'));
+      await tester.pump();
+
+      verifyNever(vpnStore.manageConnection(refreshIP: true));
+    });
+
+    testWidgets('counts down every second', (tester) async {
+      startCooldown(137);
+      await openDialog(tester);
+
+      await elapse(tester, const Duration(seconds: 1));
+      expect(find.text('Refresh in 02:16'), findsOneWidget);
+
+      await elapse(tester, const Duration(seconds: 76));
+      expect(find.text('Refresh in 01:00'), findsOneWidget);
+    });
+
+    testWidgets('restores Refresh at zero without requesting a new IP', (tester) async {
+      startCooldown(3);
+      await openDialog(tester);
+
+      await elapse(tester, const Duration(seconds: 3));
+
+      expect(find.text('Refresh'), findsOneWidget);
+      verifyNever(vpnStore.manageConnection(refreshIP: true));
+
+      await tester.tap(find.text('Refresh'));
+      await tester.pump();
+      verify(vpnStore.manageConnection(refreshIP: true)).called(1);
+    });
+
+    testWidgets('reopening the dialog does not restart the countdown', (tester) async {
+      startCooldown(137);
+      await openDialog(tester);
+      await elapse(tester, const Duration(seconds: 30));
+
+      await reopenDialog(tester);
+
+      expect(find.text('Refresh in 01:47'), findsOneWidget);
+    });
+
+    testWidgets('catches up after time passed without any tick', (tester) async {
+      startCooldown(137);
+      await openDialog(tester);
+
+      // Backgrounded: the timers were frozen while the clock kept running.
+      now = now.add(const Duration(seconds: 100));
+      await elapse(tester, const Duration(seconds: 1));
+
+      expect(find.text('Refresh in 00:36'), findsOneWidget);
+    });
+
+    // A free-running tick would skip one label and repeat another.
+    testWidgets('ticks on whole seconds when opened mid-second', (tester) async {
+      startCooldown(137);
+      now = now.add(const Duration(milliseconds: 36900));
+      await openDialog(tester);
+      expect(find.text('Refresh in 01:41'), findsOneWidget);
+
+      await elapse(tester, const Duration(milliseconds: 200));
+
+      expect(find.text('Refresh in 01:40'), findsOneWidget);
+    });
+
+    testWidgets('a clock set back after the cooldown ended does not bring it back', (tester) async {
+      startCooldown(3);
+      await openDialog(tester);
+      await elapse(tester, const Duration(seconds: 3));
+      await tester.pump();
+      expect(find.text('Refresh'), findsOneWidget);
+
+      now = now.subtract(const Duration(hours: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Refresh'), findsOneWidget);
+      expect(cooldownStore.cooldownUntil, isNull);
+    });
+
+    // The limit is known before the reconnect ends; the row changes once, when it does.
+    testWidgets('a suppressed refresh keeps its in-flight look until the reconnect ends', (
+      tester,
+    ) async {
+      final pending = Completer<void>();
+      when(vpnStore.manageConnection(refreshIP: true)).thenAnswer((_) => pending.future);
+      await openDialog(tester);
+
+      await tester.tap(find.text('Refresh'));
+      await tester.pump();
+      startCooldown(137, isRefresh: true);
+      await tester.pump();
+
+      expect(find.text('Refresh'), findsOneWidget);
+      expect(find.text('Refresh in 02:17'), findsNothing);
+
+      pending.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Refresh in 02:17'), findsOneWidget);
+
+      await letSnackbarExpire(tester);
+    });
+
+    testWidgets('a TTL arriving while open starts the countdown', (tester) async {
+      await openDialog(tester);
+      expect(find.text('Refresh'), findsOneWidget);
+
+      startCooldown(137);
+      await tester.pump();
+
+      expect(find.text('Refresh in 02:17'), findsOneWidget);
+    });
+
+    testWidgets('an updated TTL replaces the running countdown', (tester) async {
+      startCooldown(137);
+      await openDialog(tester);
+      await elapse(tester, const Duration(seconds: 10));
+
+      startCooldown(600);
+      await tester.pump();
+
+      expect(find.text('Refresh in 10:00'), findsOneWidget);
+    });
+
+    testWidgets('a suppressed refresh shows the limit snackbar on the dialog', (tester) async {
+      await openDialog(tester);
+
+      startCooldown(137, isRefresh: true);
+      await tester.pump();
+
+      final messenger = find.byType(ScaffoldMessenger).last;
+      expect(
+        find.descendant(of: messenger, matching: find.text('$limitMessage 02:17.')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: messenger, matching: find.byIcon(UntitledUI.clock_stopwatch)),
+        findsOneWidget,
+      );
+
+      // The time in the snackbar runs with the button's.
+      await elapse(tester, const Duration(seconds: 1));
+      expect(find.text('$limitMessage 02:16.'), findsOneWidget);
+      expect(find.text('Refresh in 02:16'), findsOneWidget);
+
+      // The snackbar goes; the countdown stays.
+      await letSnackbarExpire(tester);
+      expect(find.textContaining(limitMessage), findsNothing);
+      expect(find.text('Refresh in 02:10'), findsOneWidget);
+    });
+
+    testWidgets('a plain connect at the limit shows no snackbar', (tester) async {
+      await openDialog(tester);
+
+      startCooldown(137);
+      await tester.pump();
+
+      expect(find.textContaining(limitMessage), findsNothing);
+    });
   });
 
   group('disconnected', () {
