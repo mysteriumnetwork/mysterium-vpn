@@ -327,6 +327,14 @@ void main() {
       verify(anyReport()).called(1);
     });
 
+    test('a confirmed degraded sample marks the tunnel as one not to fetch through', () async {
+      stubProbe(degraded);
+      final store = build();
+      await resumeAfter(store, const Duration(minutes: 10));
+
+      verify(vpnStore.markTunnelDegraded()).called(1);
+    });
+
     test('a degraded verdict that does not reconfirm stays silent', () async {
       var call = 0;
       when(anyProbe()).thenAnswer((_) async => call++ == 0 ? degraded : healthy);

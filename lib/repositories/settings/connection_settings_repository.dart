@@ -25,10 +25,17 @@ abstract class ConnectionSettingsRepository {
   Future<void> setConnectedAt(DateTime value);
 
   Future<void> clearConnectedAt();
+
+  /// A hash of what the running tunnel was brought up with, kept across restarts.
+  String? tunnelFingerprint();
+
+  Future<void> setTunnelFingerprint(String value);
+
+  Future<void> clearTunnelFingerprint();
 }
 
 /// [ConnectionSettingsRepository] backed by [LocalDBService] (Hive) for the
-/// settings and [SharedPreferenceService] for the connected-at stamp.
+/// settings and [SharedPreferenceService] for what describes the live tunnel.
 class LocalConnectionSettingsRepository implements ConnectionSettingsRepository {
   LocalConnectionSettingsRepository({
     required LocalDBService db,
@@ -78,4 +85,14 @@ class LocalConnectionSettingsRepository implements ConnectionSettingsRepository 
 
   @override
   Future<void> clearConnectedAt() => _prefs.remove(StorageKeys.connectedAt.name);
+
+  @override
+  String? tunnelFingerprint() => _prefs.getString(StorageKeys.tunnelFingerprint.name);
+
+  @override
+  Future<void> setTunnelFingerprint(String value) =>
+      _prefs.setString(StorageKeys.tunnelFingerprint.name, value);
+
+  @override
+  Future<void> clearTunnelFingerprint() => _prefs.remove(StorageKeys.tunnelFingerprint.name);
 }

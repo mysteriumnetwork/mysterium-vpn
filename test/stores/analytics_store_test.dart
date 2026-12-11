@@ -402,6 +402,53 @@ void main() {
     });
   });
 
+  group('tunnel switch analytics', () {
+    test('logTunnelSwitch carries the path, the outcome and the timings', () async {
+      final entry = nextLog();
+      await store.logTunnelSwitch(
+        path: TunnelSwitchPath.reconnected,
+        reason: TunnelSwitchReason.configChanged,
+        success: true,
+        fetchTime: const Duration(milliseconds: 420),
+        exposedTime: const Duration(milliseconds: 950),
+        isRefresh: false,
+        restored: true,
+        protocol: ProtocolType.wireguard,
+      );
+
+      final log = await entry;
+      expect(log.message, AnalyticsEvent.tunnelSwitch.formattedName);
+      expect(log.params, {
+        'path': 'reconnected',
+        'reason': 'config_changed',
+        'success': true,
+        'fetch_ms': 420,
+        'exposed_ms': 950,
+        'refresh_ip': false,
+        'restored': true,
+        'protocol': 'wireguard',
+      });
+    });
+
+    test('logTunnelSwitch leaves the reason out when there is none', () async {
+      final entry = nextLog();
+      await store.logTunnelSwitch(
+        path: TunnelSwitchPath.teardownFirst,
+        reason: null,
+        success: true,
+        fetchTime: Duration.zero,
+        exposedTime: Duration.zero,
+        isRefresh: true,
+        restored: false,
+        protocol: ProtocolType.vless,
+      );
+
+      final log = await entry;
+      expect(log.params?['path'], 'teardown_first');
+      expect(log.params?.containsKey('reason'), isFalse);
+    });
+  });
+
   group('device limit analytics', () {
     test('logDeviceLimitDialogShown emits the shown event', () async {
       final entry = nextLog();

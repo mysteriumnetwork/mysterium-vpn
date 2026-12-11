@@ -359,6 +359,7 @@ abstract class _TunnelHealthStore with Store, WidgetsBindingObserver, Background
 
   @action
   void _onDegraded(_Evaluation evaluation) {
+    _vpnStore.markTunnelDegraded();
     final connection = _vpnStore.vpnConnection;
     final sessionId = connection?.sessionId;
     final gateKey = _gateKey;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/common/utils/resolve_error_msg.dart';
 import 'package:vpn_api/vpn_api.dart';
@@ -79,19 +80,13 @@ class TestTrafficService {
     } on TimeoutException {
       return TestTrafficOutcome.unconfirmed;
     } on DioException catch (e) {
-      if (_ackCouldNotArrive(e)) {
+      // Never sent means no condition was applied, so waiting one out would be for nothing.
+      if (e.gotNoAnswer) {
         return TestTrafficOutcome.unconfirmed;
       }
       rethrow;
     }
   }
-
-  /// Whether the failure means "no answer" rather than "rejected" or "never
-  /// sent". Code 0 is ConnectionErrorsInterceptor rejecting before dispatch,
-  /// so nothing reached the backend and no condition was applied — reporting
-  /// that as unconfirmed would have the tester wait out a change never made.
-  bool _ackCouldNotArrive(DioException e) =>
-      e.response == null && !(e is ApiException && e.code == 0);
 }
 
 /// Turns a failure into something a tester can act on. A 404 and a 502 mean

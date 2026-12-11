@@ -227,7 +227,9 @@ enum AnalyticsEvent {
   domainFailoverSucceeded,
   domainFailoverExhausted,
   domainDiscoveryRecovered,
-  domainDiscoveryUnavailable;
+  domainDiscoveryUnavailable,
+  // One per location switch or IP refresh that began on a live tunnel.
+  tunnelSwitch;
 
   String get formattedName => name.toSnakeCase;
 }
