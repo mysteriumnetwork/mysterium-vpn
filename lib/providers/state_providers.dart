@@ -147,6 +147,7 @@ final vpnStorePOD = Provider<VpnStore>((ref) {
     ipRefreshExhaustionStore: ipRefreshExhaustionStore,
     ipRefreshCooldownStore: ref.watch(ipRefreshCooldownStorePOD),
     udpBlockedSuggestionStore: udpBlockedSuggestionStore,
+    remoteConfigStore: ref.watch(remoteConfigStorePOD),
   );
 
   return vpnStore;

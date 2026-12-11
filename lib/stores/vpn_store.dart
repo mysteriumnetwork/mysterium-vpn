@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
+import 'package:mysterium_vpn/services/discovery/block_signal.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
@@ -29,7 +31,8 @@ const String tunnelSetupTriggerPermissionFlow = 'permission_flow';
 /// How long the store waits on the platform during a teardown, and how often it
 /// polls while waiting. Bounded on purpose: a platform that never answers used
 /// to wedge the toggle for the rest of the process.
-const _teardownPollInterval = Duration(milliseconds: 250);
+// Short: on a switch the user is unprotected for as long as the wait overshoots.
+const _teardownPollInterval = Duration(milliseconds: 50);
 const _teardownDeadline = Duration(seconds: 10);
 
 // ignore: library_private_types_in_public_api
@@ -61,8 +64,10 @@ abstract class _VpnStore extends VpnGuard with Store {
     required IpRefreshExhaustionStore ipRefreshExhaustionStore,
     required IpRefreshCooldownStore ipRefreshCooldownStore,
     required UdpBlockedSuggestionStore udpBlockedSuggestionStore,
+    required RemoteConfigStore remoteConfigStore,
     required ConnectionSettingsRepository settings,
   }) : _settings = settings,
+       _remoteConfigStore = remoteConfigStore,
        _externalApiService = externalApiService,
        _mqtt = mqtt,
        _locationsStore = locationsStore,
@@ -122,6 +127,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   final IpRefreshExhaustionStore _ipRefreshExhaustionStore;
   final IpRefreshCooldownStore _ipRefreshCooldownStore;
   final UdpBlockedSuggestionStore _udpBlockedSuggestionStore;
+  final RemoteConfigStore _remoteConfigStore;
 
   // State
   final Stopwatch _stopwatch = Stopwatch();
@@ -186,8 +192,20 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// switch can reconnect to the same exit. In-memory only.
   String? _requestedTargetIp;
 
-  /// The tunnel brought up here and not torn down since; null for one found at launch.
-  ({String? type, String config, String dnsAddress})? _tunnel;
+  /// Fingerprint of what the running tunnel was brought up with, persisted; null if unknown.
+  String? _tunnel;
+
+  /// Whether [_tunnel] was read back from a previous run.
+  bool _tunnelRestored = false;
+
+  /// The switch in flight, when it began on a live tunnel.
+  _TunnelSwitch? _switch;
+
+  /// The closest region per IP type, as measured with no tunnel up.
+  final Map<IPType, ConnectionRegion> _measuredRegions = {};
+
+  /// Set by the health check: such a tunnel is not trusted to carry the next fetch.
+  bool _tunnelDegraded = false;
 
   @readonly
   ObservableFuture<void>? _resolveConnectionLocationFuture;
@@ -217,6 +235,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   @observable
   ConnectionAction? _inFlightAction;
 
+  /// A switch through the live tunnel in flight; the status never leaves `connected` for it.
+  @observable
+  bool _isSwitching = false;
+
   // Computed Properties
   @computed
   VpnConnectionStatus get vpnStatus => _connectionStatus == VpnConnectionStatus.unknown
@@ -226,7 +248,8 @@ abstract class _VpnStore extends VpnGuard with Store {
   @computed
   bool get isConnected =>
       _connectionStatus == VpnConnectionStatus.connected &&
-      _fetchConfigFuture?.status != FutureStatus.pending;
+      _fetchConfigFuture?.status != FutureStatus.pending &&
+      !_isSwitching;
 
   @computed
   bool get isLoading =>
@@ -251,7 +274,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   bool get isFetchingConfig => _fetchConfigFuture?.status == FutureStatus.pending;
 
   @computed
-  VPNLocation? get location => _vpnConnection?.location ?? _connectingLocation;
+  VPNLocation? get location =>
+      (_isSwitching ? _connectingLocation : null) ??
+      _vpnConnection?.location ??
+      _connectingLocation;
 
   /// IP-pool count to show under the refresh icon while connected: the country
   /// total when connected via a country, the city count when via a city. Falls
@@ -497,6 +523,10 @@ abstract class _VpnStore extends VpnGuard with Store {
     // previous run so a later connect doesn't restore it.
     if (status != VpnConnectionStatus.connected) {
       await _settings.clearConnectedAt();
+      _forgetTunnel();
+    } else if (_tunnel == null) {
+      _tunnel = _settings.tunnelFingerprint();
+      _tunnelRestored = _tunnel != null;
     }
     _connectionStatus = status;
 
@@ -652,15 +682,24 @@ abstract class _VpnStore extends VpnGuard with Store {
       await awaitPlanResolution();
       checkPlanSupportsLocation(location);
     }
+    final previous = (
+      requested: _requestedLocation,
+      targetIp: _requestedTargetIp,
+      connecting: _connectingLocation,
+      intent: _userIntentsStore.userIntent,
+    );
     await _prepareConnection(location, intent, refreshIP, targetIp);
 
     if (_connectingLocation == null && _userIntentsStore.userIntent == null) {
       return;
     }
 
+    _switch = null;
+    var succeeded = false;
     try {
       await _executeConnection(refreshIP, targetIp: targetIp);
       _logConnectionSuccess(refreshIP);
+      succeeded = true;
     } on TimeoutException catch (e, stackTrace) {
       _handleConnectionTimeout(e, stackTrace);
     } on OperationCancelledException {
@@ -669,7 +708,38 @@ abstract class _VpnStore extends VpnGuard with Store {
       _handleConnectionError(e, stackTrace);
     } finally {
       _stopwatch.stop();
+      _isSwitching = false;
     }
+
+    final attempt = _switch;
+    if (attempt == null) {
+      return;
+    }
+    if (!succeeded && attempt.sessionIntact) {
+      // The tunnel still serves the session it had, so the request for another one is void.
+      _requestedLocation = previous.requested;
+      _requestedTargetIp = previous.targetIp;
+      _connectingLocation = previous.connecting;
+      _userIntentsStore.userIntent = previous.intent;
+    } else if (!succeeded) {
+      // That session is gone, so a tunnel still up serves nothing the app can show.
+      await _ensureDisconnected().catchError(
+        (Object e) => _logger.warning('Teardown after a failed switch failed: $e'),
+      );
+    }
+    _switch = null;
+    _analyticsStore
+        .logTunnelSwitch(
+          path: attempt.path,
+          reason: attempt.reason,
+          success: succeeded,
+          fetchTime: attempt.fetch.elapsed,
+          exposedTime: attempt.exposed.elapsed,
+          isRefresh: refreshIP,
+          restored: attempt.restored,
+          protocol: _protocolStore.protocol,
+        )
+        .ignore();
   }
 
   Future<void> _validateConnectionPrerequisites() async {
@@ -731,9 +801,16 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> _ensureDisconnected() async {
-    if (await checkTunnelStatus() == VpnConnectionStatus.connected) {
-      await disconnectTunnel(reason: VpnDisconnectReason.reconnect);
-      await _waitForDisconnection();
+    if (await checkTunnelStatus() != VpnConnectionStatus.connected) {
+      return;
+    }
+    // The connect time never counted the teardown.
+    final timed = _stopwatch.isRunning;
+    _stopwatch.stop();
+    await disconnectTunnel(reason: VpnDisconnectReason.reconnect);
+    await _waitForDisconnection();
+    if (timed) {
+      _stopwatch.start();
     }
   }
 
@@ -897,19 +974,31 @@ abstract class _VpnStore extends VpnGuard with Store {
     String? targetIp,
   }) async {
     try {
-      final keepTunnel = await _fetchNextConfig(
+      final sameTunnel = await _fetchNextConfig(
         () => fetchVpnConfiguration(
           location: location,
           intent: intent,
           refreshIP: refreshIP,
           targetIp: targetIp,
         ),
+        regionUnmeasured: _regionUnmeasured(location, intent),
       );
       await _recentLocationsStore.future;
 
       final connectedLocation = await _resolveConnectedLocation(location);
+      // Checked last: the tunnel can drop while the config is fetched.
+      final keepTunnel = sameTunnel && await checkTunnelStatus() == VpnConnectionStatus.connected;
       if (!keepTunnel) {
+        if (sameTunnel) {
+          _switch
+            ?..path = TunnelSwitchPath.reconnected
+            ..reason = TunnelSwitchReason.tunnelDropped;
+        }
+        // The user is unprotected from here to the connect, so nothing else goes in between.
+        await _ensureDisconnected();
+        _switch?.exposed.start();
         await _connectToTunnel();
+        _switch?.exposed.stop();
       }
       await _finalizeConnection(connectedLocation, requestedLocation: location);
       if (keepTunnel) {
@@ -925,39 +1014,97 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
-  /// Fetches through a live tunnel before any teardown; true when that tunnel can stay.
-  Future<bool> _fetchNextConfig(Future<VpnConfig> Function() fetch) async {
+  /// Fetches through a live tunnel, leaving it up; true when it already runs the config.
+  Future<bool> _fetchNextConfig(
+    Future<VpnConfig> Function() fetch, {
+    required bool regionUnmeasured,
+  }) async {
     if (await checkTunnelStatus() != VpnConnectionStatus.connected) {
       _vpnConfig = await fetch();
       return false;
     }
+    final attempt = _switch = _TunnelSwitch(restored: _tunnelRestored);
 
+    final unfit = regionUnmeasured
+        ? TunnelSwitchReason.regionUnmeasured
+        : (_tunnelDegraded ? TunnelSwitchReason.tunnelDegraded : null);
+    if (unfit != null || !_remoteConfigStore.switchThroughTunnelEnabled) {
+      attempt
+        ..path = TunnelSwitchPath.teardownFirst
+        ..reason = unfit;
+      await _ensureDisconnected();
+      _vpnConfig = await attempt.timeFetch(fetch);
+      return false;
+    }
+
+    _isSwitching = true;
     try {
-      _vpnConfig = await fetch();
+      _vpnConfig = await attempt.timeFetch(fetch);
     } on DioException catch (e) {
-      // No answer may be the tunnel's fault; a refusal or no network keeps it up.
-      if (e.response != null || (e is ApiException && e.code == 0)) {
+      if (!_tunnelSuspect(e)) {
         rethrow;
       }
       _logger.warning('Config fetch through the tunnel failed, retrying without it: $e');
+      attempt.path = TunnelSwitchPath.fallback;
       await _ensureDisconnected();
       _vpnConfig = await fetch();
       return false;
     }
+    // The backend answered with a session, so the one the tunnel had is over.
+    attempt.sessionIntact = false;
 
-    // Same config: the gateway already moved the exit under the live tunnel.
     final tunnel = _tunnel;
-    final next = _vpnConfig!;
-    if (tunnel != null &&
-        tunnel.type == next.type &&
-        tunnel.config == next.config &&
-        // A VLESS URI carries no resolver.
-        tunnel.dnsAddress == _dnsStore.dnsAddress) {
-      return true;
+    if (tunnel != _fingerprint(_vpnConfig!, _dnsStore.dnsAddress)) {
+      attempt
+        ..path = TunnelSwitchPath.reconnected
+        ..reason = tunnel == null
+            ? TunnelSwitchReason.unknownTunnel
+            : TunnelSwitchReason.configChanged;
+      return false;
     }
-    await _ensureDisconnected();
-    return false;
+    // Same config: the gateway already moved the exit under the live tunnel.
+    attempt.path = TunnelSwitchPath.kept;
+    // That connection is over, rating included; the target shows until the next one lands.
+    _clearConnectionData();
+    return true;
   }
+
+  /// No answer, or a censor's in the backend's place, may be the tunnel's fault.
+  bool _tunnelSuspect(DioException e) {
+    final response = e.response;
+    return response == null
+        ? e.gotNoAnswer
+        : blockedByResponse(response.statusCode ?? 0, response.headers);
+  }
+
+  /// A region comes from pings on the user's side, which a live tunnel cannot give.
+  bool _regionUnmeasured(VPNLocation? location, UserIntent? intent) =>
+      ConnectionRequest(location: location, intent: intent).requiresCluster &&
+      !_measuredRegions.containsKey(location?.ipType ?? IPType.datacenter);
+
+  /// The resolver is part of it: a VLESS URI carries none.
+  String _fingerprint(VpnConfig config, String dnsAddress) =>
+      sha256.convert(utf8.encode('${config.type}\n$dnsAddress\n${config.config}')).toString();
+
+  void _rememberTunnel(String fingerprint) {
+    _tunnel = fingerprint;
+    _tunnelRestored = false;
+    _tunnelDegraded = false;
+    _settings.setTunnelFingerprint(fingerprint).ignore();
+  }
+
+  void _forgetTunnel() {
+    _tunnel = null;
+    _tunnelRestored = false;
+    _tunnelDegraded = false;
+    // A switch forgets twice, and the second write would land inside the gap.
+    if (_settings.tunnelFingerprint() != null) {
+      _settings.clearTunnelFingerprint().ignore();
+    }
+  }
+
+  /// Called by the health check, so the next switch does not wait on a tunnel that may be dead.
+  void markTunnelDegraded() => _tunnelDegraded = true;
 
   @visibleForTesting
   Future<VpnConfig> fetchVpnConfiguration({
@@ -969,7 +1116,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     final request = ConnectionRequest(location: location, intent: intent);
 
     final closestRegion = request.requiresCluster
-        ? await _locationsService.closestRegion(location?.ipType ?? IPType.datacenter)
+        ? await _closestRegion(location?.ipType ?? IPType.datacenter)
         : null;
 
     IPInfo? realIpInfo;
@@ -1028,6 +1175,20 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
+  Future<ConnectionRegion?> _closestRegion(IPType ipType) async {
+    final measured = _measuredRegions[ipType];
+    // A switch reuses it: measuring again would be through the tunnel or inside the gap.
+    if (_switch != null && measured != null) {
+      return measured;
+    }
+    final region = await _locationsService.closestRegion(ipType);
+    // Through a tunnel the pings time the exit, so only one taken off it is kept.
+    if (region != null && await checkTunnelStatus() == VpnConnectionStatus.disconnected) {
+      _measuredRegions[ipType] = region;
+    }
+    return region;
+  }
+
   Future<VPNLocation> _resolveConnectedLocation(VPNLocation? requestedLocation) async {
     final resolved = await _catalogLocation(
       city: _vpnConfig?.city,
@@ -1059,13 +1220,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   Future<void> _connectToTunnel() async {
     final config = _vpnConfig!;
     final dnsAddress = _dnsStore.dnsAddress;
-    await _connectTunnel(vpnConfig: config.config, dnsAddress: dnsAddress);
-    _tunnel = (type: config.type, config: config.config, dnsAddress: dnsAddress);
-  }
-
-  @action
-  Future<void> _connectTunnel({required String vpnConfig, required String dnsAddress}) async {
-    await _vpnRepository.connect(config: vpnConfig, dnsAddress: dnsAddress);
+    // A connect can fail after the platform took the config, so the old one no longer holds.
+    _forgetTunnel();
+    await _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
+    _rememberTunnel(_fingerprint(config, dnsAddress));
   }
 
   Future<void> _finalizeConnection(
@@ -1143,7 +1301,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   @action
   Future<void> disconnectTunnel({required VpnDisconnectReason reason}) async {
     _disconnectReason = reason;
-    _tunnel = null;
+    _forgetTunnel();
+    _switch
+      ?..sessionIntact = false
+      ..exposed.start();
     final teardown = Stopwatch()..start();
     // The last unbounded await on this path: a platform channel that never
     // answers used to hold _inFlightAction, which drops every later tap.
@@ -1296,6 +1457,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   void _handleConnectionKilled(String _) {
+    // A switch replaces that connection itself, so its end is no limit reached.
+    if (_isSwitching) {
+      return;
+    }
     _connectionsLimitStore.connectionLimitReached = true;
   }
 
@@ -1347,5 +1512,36 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
 
     connectionRated = mode;
+  }
+}
+
+/// A switch that began on a live tunnel: what it did, and whether the old session survived.
+class _TunnelSwitch {
+  _TunnelSwitch({required this.restored});
+
+  /// Whether the tunnel was one that outlived an app restart.
+  final bool restored;
+
+  /// Stays [TunnelSwitchPath.refused] unless the switch goes on past the fetch.
+  TunnelSwitchPath path = TunnelSwitchPath.refused;
+
+  TunnelSwitchReason? reason;
+
+  /// False once the old session is gone: the backend issued another, or its tunnel went down.
+  bool sessionIntact = true;
+
+  /// The first config fetch.
+  final Stopwatch fetch = Stopwatch();
+
+  /// From the teardown until the next tunnel is up.
+  final Stopwatch exposed = Stopwatch();
+
+  Future<T> timeFetch<T>(Future<T> Function() run) async {
+    fetch.start();
+    try {
+      return await run();
+    } finally {
+      fetch.stop();
+    }
   }
 }
