@@ -252,6 +252,7 @@ void main() {
             price: vpn_api.SubscriptionConfigResponsePlansInnerPrice(USD: 0),
             prices: const [],
             supportedGateways: const ['stripe'],
+            gatewayInfo: const [],
             metadata: metadata,
           ),
         ],
@@ -309,6 +310,7 @@ void main() {
             price: vpn_api.SubscriptionConfigResponsePlansInnerPrice(USD: 0),
             prices: const [],
             supportedGateways: const ['stripe'],
+            gatewayInfo: const [],
             metadata: metadata,
           ),
         ],
@@ -390,6 +392,7 @@ void main() {
             price: vpn_api.SubscriptionConfigResponsePlansInnerPrice(USD: 0),
             prices: const [],
             supportedGateways: const ['stripe'],
+            gatewayInfo: const [],
             metadata: vpn_api.SubscriptionConfigResponsePlansInnerMetadata(),
           ),
         ],
@@ -514,6 +517,7 @@ void main() {
             price: vpn_api.SubscriptionConfigResponsePlansInnerPrice(USD: 18.49),
             prices: currencies.map(price).toList(),
             supportedGateways: const ['primer'],
+            gatewayInfo: const [],
             metadata: vpn_api.SubscriptionConfigResponsePlansInnerMetadata(
               extension_: planExtension,
             ),
@@ -1178,6 +1182,7 @@ void main() {
         price: vpn_api.SubscriptionConfigResponsePlansInnerPrice(USD: 0),
         prices: const [],
         supportedGateways: supportedGateways,
+        gatewayInfo: const [],
         metadata: vpn_api.SubscriptionConfigResponsePlansInnerMetadata(),
       );
 

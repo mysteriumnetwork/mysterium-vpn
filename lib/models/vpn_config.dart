@@ -16,6 +16,7 @@ abstract class VpnConfig with _$VpnConfig {
     String? country,
     String? city,
     String? type, // "wireguard", "openvpn" or "vless"
+    int? uniqueIpsTtl, // seconds until a new unique IP is allowed; above 0 at the limit
   }) = _VpnConfig;
 
   /// Factory to map WireguardConnectResponse to VpnConfig
@@ -30,6 +31,7 @@ abstract class VpnConfig with _$VpnConfig {
     country: wg.country,
     city: wg.city,
     type: 'wireguard',
+    uniqueIpsTtl: wg.uniqueIpsTtl,
   );
 
   /// Factory to map VlessConnectResponse to VpnConfig
@@ -46,6 +48,7 @@ abstract class VpnConfig with _$VpnConfig {
     country: vless.country,
     city: vless.city,
     type: 'vless',
+    uniqueIpsTtl: vless.uniqueIpsTtl,
   );
 
   /// Factory to map OpenVpnConnectResponse to VpnConfig
@@ -60,5 +63,6 @@ abstract class VpnConfig with _$VpnConfig {
     country: ovpn.country,
     city: ovpn.city,
     type: 'openvpn',
+    uniqueIpsTtl: ovpn.uniqueIpsTtl,
   );
 }

@@ -77,6 +77,8 @@ void main() {
   late MockSubscriptionStore mockSubscriptionStore;
   late MockVpnProtocolStore mockVpnProtocolStore;
   late UdpBlockedSuggestionStore udpBlockedSuggestionStore;
+  late IpRefreshCooldownStore cooldownStore;
+  late IpRefreshExhaustionStore exhaustionStore;
 
   VpnStore buildStore() => VpnStore(
     settings: LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
@@ -101,7 +103,8 @@ void main() {
     vlessRepository: mockVlessRepo,
     connectionDecisionStore: mockConnectionDecision,
     protocolStore: mockVpnProtocolStore,
-    ipRefreshExhaustionStore: IpRefreshExhaustionStore(mockAnalytics),
+    ipRefreshExhaustionStore: exhaustionStore,
+    ipRefreshCooldownStore: cooldownStore,
     udpBlockedSuggestionStore: udpBlockedSuggestionStore,
   );
 
@@ -140,6 +143,13 @@ void main() {
       mockAuthSession,
       mockAnalytics,
     );
+
+    // Frozen clock: the remaining time equals the TTL the backend sent.
+    cooldownStore = IpRefreshCooldownStore(
+      now: () => DateTime(2026, 12, 9, 12),
+      uptime: () => Duration.zero,
+    );
+    exhaustionStore = IpRefreshExhaustionStore(mockAnalytics);
 
     vpnStore = buildStore();
   });
@@ -1052,6 +1062,137 @@ void main() {
       });
     });
 
+    group('IP refresh cooldown', () {
+      const country = VPNLocation(
+        id: 'fr',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'fr',
+      );
+
+      setUp(stubConnectFlow);
+
+      // What the backend answers with: a usable config, plus the cooldown.
+      void stubConfig({required int? ttl}) {
+        when(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: anyNamed('countryOriginate'),
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).thenAnswer(
+          (_) async => VpnConfig(
+            id: 'config1',
+            config: 'cfg',
+            exitIp: '2.2.2.2',
+            hash: 'hash',
+            country: 'fr',
+            ipType: IPType.datacenter.key,
+            uniqueIpsTtl: ttl,
+          ),
+        );
+      }
+
+      Future<void> connect({required int? ttl, VPNLocation location = country}) async {
+        stubConfig(ttl: ttl);
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+        await vpnStore.manageConnection(location: location);
+      }
+
+      Future<void> refresh({required int? ttl}) async {
+        stubConfig(ttl: ttl);
+        when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
+        await vpnStore.manageConnection(refreshIP: true);
+      }
+
+      test('a refresh the backend suppressed starts the cooldown and raises the notice', () async {
+        await connect(ttl: 0);
+
+        await refresh(ttl: 137);
+
+        expect(cooldownStore.remaining, const Duration(seconds: 137));
+        expect(cooldownStore.limitNoticeEpoch, 1);
+      });
+
+      test('a suppressed refresh still reconnects to the config it was given', () async {
+        await connect(ttl: 0);
+        clearInteractions(mockWireguardRepo);
+
+        await refresh(ttl: 137);
+
+        verify(mockWireguardRepo.connect(config: 'cfg', dnsAddress: anyNamed('dnsAddress')))
+            .called(1);
+        expect(vpnStore.vpnConnection?.connectionIP, '2.2.2.2');
+      });
+
+      // The IP did not change, so it is not another address used up from the pool.
+      test('a suppressed refresh does not count towards pool exhaustion', () async {
+        const pair = VPNLocation(
+          id: 'fr',
+          ipType: IPType.datacenter,
+          translations: {},
+          countryCode: 'fr',
+          nodeCount: 2,
+        );
+        await connect(ttl: 0, location: pair);
+
+        await refresh(ttl: 137);
+        expect(exhaustionStore.exhaustionNotice, isNull);
+
+        // The next real rotation still exhausts the two-address pool.
+        await refresh(ttl: 0);
+        expect(exhaustionStore.exhaustionNotice, pair);
+      });
+
+      test('a plain connect at the limit starts the cooldown without a notice', () async {
+        await connect(ttl: 137);
+
+        expect(cooldownStore.remaining, const Duration(seconds: 137));
+        expect(cooldownStore.limitNoticeEpoch, 0);
+      });
+
+      test('a refresh below the limit starts no cooldown', () async {
+        await connect(ttl: 0);
+
+        await refresh(ttl: 0);
+
+        expect(cooldownStore.cooldownUntil, isNull);
+        expect(cooldownStore.limitNoticeEpoch, 0);
+      });
+
+      test('a later refresh below the limit clears the cooldown', () async {
+        await connect(ttl: 137);
+
+        await refresh(ttl: null);
+
+        expect(cooldownStore.cooldownUntil, isNull);
+      });
+
+      test('a reconnect that keeps its IP leaves the cooldown running', () async {
+        await connect(ttl: 0);
+        await refresh(ttl: 137);
+
+        await connect(ttl: 0);
+
+        expect(cooldownStore.remaining, const Duration(seconds: 137));
+      });
+
+      test('with refresh on connect, a connect below the limit clears the cooldown', () async {
+        await connect(ttl: 0);
+        await refresh(ttl: 137);
+        when(mockRefreshIP.refreshIPConnection).thenReturn(true);
+
+        await connect(ttl: 0);
+
+        expect(cooldownStore.cooldownUntil, isNull);
+      });
+    });
+
     group('IP refresh location', () {
       const country = VPNLocation(
         id: 'fr',
@@ -1574,6 +1715,7 @@ void main() {
           connectionDecisionStore: mockConnectionDecision,
           protocolStore: mockVpnProtocolStore,
           ipRefreshExhaustionStore: exhaustionStore,
+          ipRefreshCooldownStore: cooldownStore,
           udpBlockedSuggestionStore: udpBlockedSuggestionStore,
         );
 

@@ -65,7 +65,7 @@ dependencies:
   mysterium_vpn_design:
     git:
       url: https://github.com/mysteriumnetwork/mysterium-vpn-design.git
-      ref: 0.0.45
+      ref: 0.0.46
   open_store: 0.5.0
   openvpn_dart:
     git:
@@ -96,7 +96,7 @@ dependencies:
   vpn_api:
     git:
       url: https://github.com/mysteriumnetwork/mysterium-vpn-api-client-dart.git
-      ref: 1.0.120
+      ref: 1.0.123
   webview_flutter: 4.14.1
   window_manager: 0.6.0
   wireguard_dart:

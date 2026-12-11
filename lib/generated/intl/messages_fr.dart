@@ -79,48 +79,53 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m23(location) =>
       "Aucune autre IP n\'est disponible dans ${location}. Choisis un autre pays pour obtenir une IP différente la prochaine fois.";
 
-  static String m24(count) =>
-      "${Intl.plural(count, zero: '${count} villes', one: '${count} ville', other: '${count} villes')}";
+  static String m24(time) =>
+      "Tu as atteint la limite d’actualisation d’IP. Tu pourras à nouveau demander une nouvelle IP dans ${time}.";
 
   static String m25(count) =>
-      "${Intl.plural(count, zero: '${count} IP', one: '${count} IP', other: '${count} IP')}";
+      "${Intl.plural(count, zero: '${count} villes', one: '${count} ville', other: '${count} villes')}";
 
   static String m26(count) =>
+      "${Intl.plural(count, zero: '${count} IP', one: '${count} IP', other: '${count} IP')}";
+
+  static String m27(count) =>
       "${Intl.plural(count, zero: '${count} États', one: '${count} État', other: '${count} États')}";
 
-  static String m27(location) => "${location} n\'est pas disponible";
+  static String m28(location) => "${location} n\'est pas disponible";
 
-  static String m28(location) => "Impossible de mettre à jour ${location}";
+  static String m29(location) => "Impossible de mettre à jour ${location}";
 
-  static String m29(location) => "${location} mis à jour";
+  static String m30(location) => "${location} mis à jour";
 
-  static String m30(date) => "Prochaine facturation : ${date}";
+  static String m31(date) => "Prochaine facturation : ${date}";
 
-  static String m31(count) =>
+  static String m32(count) =>
       "${Intl.plural(count, zero: 'Pause de ${count} mois', one: 'Pause de ${count} mois', other: 'Pause de ${count} mois')}";
 
-  static String m32(date) => "En pause jusqu’au ${date}";
+  static String m33(date) => "En pause jusqu’au ${date}";
 
-  static String m33(location) => "Actualiser ${location}";
+  static String m34(time) => "Actualiser dans ${time}";
 
-  static String m34(date) => "Se renouvelle le ${date}";
+  static String m35(location) => "Actualiser ${location}";
 
-  static String m35(date) => "Reprend le ${date}";
+  static String m36(date) => "Se renouvelle le ${date}";
 
-  static String m36(count) =>
+  static String m37(date) => "Reprend le ${date}";
+
+  static String m38(count) =>
       "${Intl.plural(count, zero: 'Renvoyer', one: 'Renvoyer', other: 'Renvoyer (${count})')}";
 
-  static String m37(percent) => "Économise ${percent} %";
+  static String m39(percent) => "Économise ${percent} %";
 
-  static String m38(percent, planId) => "Économise ${percent} % avec une offre ${planId}";
+  static String m40(percent, planId) => "Économise ${percent} % avec une offre ${planId}";
 
-  static String m39(plan) => "Passe à ${plan}";
+  static String m41(plan) => "Passe à ${plan}";
 
-  static String m40(plan) => "Passe à l\'offre ${plan}";
+  static String m42(plan) => "Passe à l\'offre ${plan}";
 
-  static String m41(location) => "Passer à ${location}";
+  static String m43(location) => "Passer à ${location}";
 
-  static String m42(word) => "Saisis ${word}";
+  static String m44(word) => "Saisis ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -377,6 +382,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipPoolLabel": m21,
     "ipRefreshExhaustedCity": m22,
     "ipRefreshExhaustedCountry": m23,
+    "ipRefreshLimitReached": m24,
     "ipType": MessageLookupByLibrary.simpleMessage("Type d\'IP"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("IP de centre de données"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -409,9 +415,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Le lien expire dans 30 minutes et ne peut être utilisé qu\'une seule fois.",
     ),
     "location": MessageLookupByLibrary.simpleMessage("Emplacement"),
-    "locationItemCityCount": m24,
-    "locationItemNodeCount": m25,
-    "locationItemStatesCount": m26,
+    "locationItemCityCount": m25,
+    "locationItemNodeCount": m26,
+    "locationItemStatesCount": m27,
     "locationLbl": MessageLookupByLibrary.simpleMessage("Emplacement"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage(
       "Se connecter à l\'IP la plus proche",
@@ -419,9 +425,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "Connecte-toi à l\'IP la plus proche, ou choisis-la manuellement",
     ),
-    "locationUnavailableTitle": m27,
-    "locationsUpdateFailed": m28,
-    "locationsUpdated": m29,
+    "locationUnavailableTitle": m28,
+    "locationsUpdateFailed": m29,
+    "locationsUpdated": m30,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage(
       "Ta session a expiré. Reconnecte-toi.",
     ),
@@ -449,7 +455,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("Emplacements"),
     "navMap": MessageLookupByLibrary.simpleMessage("Carte"),
     "navProducts": MessageLookupByLibrary.simpleMessage("Produits"),
-    "nextBilling": m30,
+    "nextBilling": m31,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("Prochaine date de facturation :"),
     "no": MessageLookupByLibrary.simpleMessage("Non"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("Tu n\'as aucun abonnement actif"),
@@ -493,7 +499,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage(
       "Sélectionne une durée de pause.",
     ),
-    "pauseForMonths": m31,
+    "pauseForMonths": m32,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("Mettre en pause"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "Impossible de mettre ton abonnement en pause. Réessaie.",
@@ -502,7 +508,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Tu peux mettre ton plan en pause une fois par cycle de facturation.",
     ),
     "paused": MessageLookupByLibrary.simpleMessage("En pause"),
-    "pausedUntil": m32,
+    "pausedUntil": m33,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "Tu as déjà une transaction de paiement en cours. Termine-la avant d\'en démarrer une nouvelle.",
     ),
@@ -605,8 +611,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("Actualiser"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("Actualiser l\'IP"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("Actualiser l\'adresse IP"),
-    "refreshLocationsTooltip": m33,
-    "renewsOn": m34,
+    "refreshIn": m34,
+    "refreshLocationsTooltip": m35,
+    "renewsOn": m36,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage(
       "Réinitialise quand quelque chose ne fonctionne pas",
     ),
@@ -670,7 +677,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ton abonnement reprendra immédiatement.",
     ),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("Reprendre l’abonnement ?"),
-    "resumesOn": m35,
+    "resumesOn": m37,
     "retryBtn": MessageLookupByLibrary.simpleMessage("Réessayer"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("Laisser un avis"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage(
@@ -685,7 +692,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sélectionne une application e-mail pour continuer",
     ),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("semestriel"),
-    "sendAgain": m36,
+    "sendAgain": m38,
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
       "Nous rencontrons des problèmes réseau temporaires. Réessaie plus tard.",
     ),
@@ -835,8 +842,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Apparais comme un utilisateur domestique normal, ce qui te permet d\'accéder aux services de streaming et d\'éviter la détection VPN.",
     ),
-    "subscriptionPlanSavePercent": m37,
-    "subscriptionPlanSaveWith": m38,
+    "subscriptionPlanSavePercent": m39,
+    "subscriptionPlanSaveWith": m40,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Serveurs"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Pays pris en charge",
@@ -852,11 +859,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ton abonnement est de nouveau actif.",
     ),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Améliorer"),
-    "subscriptionUpgradeCTA": m39,
+    "subscriptionUpgradeCTA": m41,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "pour accéder à plus de 7 500 IP résidentielles",
     ),
-    "subscriptionUpgradeModalTitle": m40,
+    "subscriptionUpgradeModalTitle": m42,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage(
       "Voir toutes les offres",
     ),
@@ -864,7 +871,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Réessayer la vérification",
     ),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abonnement"),
-    "switchToLocationBtn": m41,
+    "switchToLocationBtn": m43,
     "system": MessageLookupByLibrary.simpleMessage("Système"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage(
       "Reprends le contrôle d\'Internet.",
@@ -932,7 +939,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Une erreur s\'est produite lors de la configuration du tunnel",
     ),
-    "typeDelete": m42,
+    "typeDelete": m44,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Écris ton avis ici…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Passer à OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

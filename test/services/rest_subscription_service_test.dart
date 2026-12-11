@@ -94,6 +94,7 @@ void main() {
         active: true,
         expired: false,
         recurring: true,
+        canceled: false,
         pauseAllowed: true,
         extensionEligible: true,
         duration: api.GetSubscriptionResponseDuration(
@@ -123,6 +124,7 @@ void main() {
         active: true,
         expired: false,
         recurring: true,
+        canceled: false,
         pauseAllowed: true,
         extensionEligible: false,
         duration: api.GetSubscriptionResponseDuration(
@@ -170,6 +172,7 @@ void main() {
           active: true,
           expired: false,
           recurring: true,
+          canceled: false,
           pauseAllowed: true,
           extensionEligible: false,
           duration: api.GetSubscriptionResponseDuration(
@@ -200,6 +203,7 @@ void main() {
         active: true,
         expired: false,
         recurring: true,
+        canceled: false,
         pauseAllowed: true,
         extensionEligible: false,
         duration: api.GetSubscriptionResponseDuration(
@@ -291,6 +295,7 @@ void main() {
           price: api.SubscriptionConfigResponsePlansInnerPrice(USD: 0),
           prices: const [],
           supportedGateways: const ['apple'],
+          gatewayInfo: const [],
           metadata: api.SubscriptionConfigResponsePlansInnerMetadata(),
         );
 

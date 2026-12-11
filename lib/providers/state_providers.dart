@@ -145,6 +145,7 @@ final vpnStorePOD = Provider<VpnStore>((ref) {
     protocolStore: protocolStore,
     connectionDecisionStore: connectionDecisionStore,
     ipRefreshExhaustionStore: ipRefreshExhaustionStore,
+    ipRefreshCooldownStore: ref.watch(ipRefreshCooldownStorePOD),
     udpBlockedSuggestionStore: udpBlockedSuggestionStore,
   );
 
@@ -426,6 +427,10 @@ final refreshIPStorePOD = Provider<RefreshIPStore>(
 
 final ipRefreshExhaustionStorePOD = Provider<IpRefreshExhaustionStore>(
   (ref) => IpRefreshExhaustionStore(ref.watch(analyticsStorePOD)),
+);
+
+final ipRefreshCooldownStorePOD = Provider<IpRefreshCooldownStore>(
+  (ref) => IpRefreshCooldownStore(),
 );
 
 final udpBlockedSuggestionStorePOD = Provider<UdpBlockedSuggestionStore>(
