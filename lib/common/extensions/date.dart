@@ -8,6 +8,14 @@ extension DurationExtension on Duration {
     return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
+  /// Countdown `MM:SS`: minutes run past 59, a partial second rounds up.
+  String toMinutesSeconds() {
+    final total = isNegative ? 0 : (inMilliseconds / 1000).ceil();
+    final minutes = total ~/ 60;
+    final seconds = total % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
   String toHoursMinutes() {
     final hours = inHours;
     final minutes = inMinutes - hours * 60;

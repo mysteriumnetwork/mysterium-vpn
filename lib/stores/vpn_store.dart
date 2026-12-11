@@ -59,6 +59,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     required ConnectionDecisionStore connectionDecisionStore,
     required VpnProtocolStore protocolStore,
     required IpRefreshExhaustionStore ipRefreshExhaustionStore,
+    required IpRefreshCooldownStore ipRefreshCooldownStore,
     required UdpBlockedSuggestionStore udpBlockedSuggestionStore,
     required ConnectionSettingsRepository settings,
   }) : _settings = settings,
@@ -89,6 +90,7 @@ abstract class _VpnStore extends VpnGuard with Store {
        ),
        _connectionDecisionStore = connectionDecisionStore,
        _ipRefreshExhaustionStore = ipRefreshExhaustionStore,
+       _ipRefreshCooldownStore = ipRefreshCooldownStore,
        _udpBlockedSuggestionStore = udpBlockedSuggestionStore {
     _init();
   }
@@ -118,6 +120,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   final ConnectionDecisionStore _connectionDecisionStore;
   final VpnProtocolStore _protocolStore;
   final IpRefreshExhaustionStore _ipRefreshExhaustionStore;
+  final IpRefreshCooldownStore _ipRefreshCooldownStore;
   final UdpBlockedSuggestionStore _udpBlockedSuggestionStore;
 
   // State
@@ -783,7 +786,10 @@ abstract class _VpnStore extends VpnGuard with Store {
         protocol: _protocolStore.protocol,
       );
       if (refreshIP) {
-        _ipRefreshExhaustionStore.registerRefresh(connectedIpPoolCount);
+        // At the limit the backend keeps the IP, so nothing was used up.
+        if ((_vpnConfig?.uniqueIpsTtl ?? 0) <= 0) {
+          _ipRefreshExhaustionStore.registerRefresh(connectedIpPoolCount);
+        }
       } else {
         _ipRefreshExhaustionStore.onConnected(_requestedLocation ?? _vpnConnection!.location);
       }
@@ -977,13 +983,14 @@ abstract class _VpnStore extends VpnGuard with Store {
     // Reset error tracking when fetching new config
     _isDeviceLimitErrorShown = false;
 
+    final askedForNewIp = refreshIP || _refreshIPStore.refreshIPConnection;
     _fetchConfigFuture = ObservableFuture(
       _vpnRepository.fetchVpnConfig(
         countryOriginate: realIpInfo?.country,
         country: request.country(realIpInfo),
         city: request.city,
         ipType: ipType?.key,
-        resetConnection: refreshIP || _refreshIPStore.refreshIPConnection,
+        resetConnection: askedForNewIp,
         userIntent: intent?.key,
         cluster: closestRegion?.id,
         dnsAddress: _dnsStore.dnsAddress,
@@ -992,7 +999,13 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
 
     try {
-      return await _fetchConfigFuture!;
+      final config = await _fetchConfigFuture!;
+      _ipRefreshCooldownStore.onConnectResponse(
+        config.uniqueIpsTtl,
+        askedForNewIp: askedForNewIp,
+        isRefresh: refreshIP,
+      );
+      return config;
     } on ApiException catch (e) {
       if (e.code == 2332 && location != null) {
         // A targeted (favorite IP) failure means that IP is gone, not the

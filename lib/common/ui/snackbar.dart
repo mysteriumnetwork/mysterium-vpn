@@ -53,14 +53,21 @@ ScaffoldMessengerState? _targetMessenger() {
 
 /// Shows on the top-most open modal wrapped in a [ModalMessengerScope],
 /// otherwise on the app-root messenger.
-void showSnackbar(String message, {SnackbarType type = SnackbarType.error, Widget? action}) {
+void showSnackbar(String message, {SnackbarType type = SnackbarType.error, Widget? action}) =>
+    showSnackbarContent(
+      Snackbar(message: message, type: type, action: action),
+      duration: action != null ? const Duration(seconds: 10) : const Duration(seconds: 4),
+    );
+
+/// As [showSnackbar], for a body a plain message cannot express.
+void showSnackbarContent(Widget content, {Duration duration = const Duration(seconds: 4)}) {
   final snackBar = SnackBar(
     elevation: 0,
     backgroundColor: Colors.transparent,
     padding: EdgeInsets.zero,
     behavior: SnackBarBehavior.floating,
-    duration: action != null ? const Duration(seconds: 10) : const Duration(seconds: 4),
-    content: Snackbar(message: message, type: type, action: action),
+    duration: duration,
+    content: content,
   );
 
   _targetMessenger()

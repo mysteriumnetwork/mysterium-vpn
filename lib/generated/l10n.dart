@@ -232,6 +232,7 @@ class S {
     'ipPoolLabel': ['count'],
     'ipRefreshExhaustedCity': ['location'],
     'ipRefreshExhaustedCountry': ['location'],
+    'ipRefreshLimitReached': ['time'],
     'ipType': [],
     'ipTypeDataCenter': [],
     'ipTypeDataCenterDisclaimer': [],
@@ -377,6 +378,7 @@ class S {
     'refresh': [],
     'refreshIP': [],
     'refreshIPAddress': [],
+    'refreshIn': ['time'],
     'refreshLocationsTooltip': ['location'],
     'renewsOn': ['date'],
     'resetAppDesc': [],
@@ -1815,6 +1817,16 @@ class S {
     );
   }
 
+  /// `You’ve reached the IP refresh limit. You can request a new IP again in {time}.`
+  String ipRefreshLimitReached(Object time) {
+    return Intl.message(
+      'You’ve reached the IP refresh limit. You can request a new IP again in $time.',
+      name: 'ipRefreshLimitReached',
+      desc: '',
+      args: [time],
+    );
+  }
+
   /// `IP type`
   String get ipType {
     return Intl.message('IP type', name: 'ipType', desc: '', args: []);
@@ -2825,6 +2837,11 @@ class S {
   /// `Refresh IP address`
   String get refreshIPAddress {
     return Intl.message('Refresh IP address', name: 'refreshIPAddress', desc: '', args: []);
+  }
+
+  /// `Refresh in {time}`
+  String refreshIn(Object time) {
+    return Intl.message('Refresh in $time', name: 'refreshIn', desc: '', args: [time]);
   }
 
   /// `Refresh {location}`
