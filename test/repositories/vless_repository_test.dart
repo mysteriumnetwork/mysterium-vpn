@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -420,6 +421,8 @@ void main() {
     });
 
     test('warns when the footprint nears the iOS extension limit', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       when(service.tunnelStatistics()).thenAnswer(
         (_) async =>
             const VPNStatistics(totalDownload: 1, totalUpload: 1, footprintBytes: 45 * 1024 * 1024),
@@ -430,7 +433,22 @@ void main() {
       verify(logger.warning(argThat(contains('45.0 MB')))).called(1);
     });
 
+    test('stays quiet off iOS, where the limit does not apply', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      when(service.tunnelStatistics()).thenAnswer(
+        (_) async =>
+            const VPNStatistics(totalDownload: 1, totalUpload: 1, footprintBytes: 45 * 1024 * 1024),
+      );
+
+      await repo.tunnelStatistics();
+
+      verifyNever(logger.warning(any));
+    });
+
     test('stays quiet at a healthy footprint', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       when(service.tunnelStatistics()).thenAnswer(
         (_) async =>
             const VPNStatistics(totalDownload: 1, totalUpload: 1, footprintBytes: 20 * 1024 * 1024),
