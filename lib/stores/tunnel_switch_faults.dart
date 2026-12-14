@@ -75,9 +75,16 @@ class TunnelSwitchFaults {
     if (!_take(TunnelSwitchFault.connectHangs)) {
       return run();
     }
-    run().ignore();
-    // A real timeout finds the platform mid-start, so it gets a moment to be there.
-    for (var polls = 0; polls < _startPolls && await isDown(); polls++) {
+    var pending = true;
+    final start = run().whenComplete(() => pending = false)..ignore();
+    // Given up on only once the platform shows the start, where a real timeout finds it.
+    var grace = _startPolls;
+    while (await isDown()) {
+      // Some platforms answer on start requested, so it gets a moment to show after that.
+      if (!pending && grace-- == 0) {
+        // Nothing is starting, so the connect's own outcome stands.
+        return start;
+      }
       await Future<void>.delayed(_startPollInterval);
     }
     throw TimeoutException('QA toolbox fault: connect given up on while starting');

@@ -3463,6 +3463,25 @@ void main() {
           expect(calls, ['fetch', 'disconnect']);
           expect(vpnStore.connectionError, isNotNull);
           expect(vpnStore.requestedLocation?.countryCode, 'de');
+          // The backend did answer, so the switch was not refused.
+          expect(switchEvent().take(3), [TunnelSwitchPath.kept, null, false]);
+        });
+
+        test('a tunnel drop that never returns does not hold the switch', () {
+          FakeAsync().run((async) {
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) => Completer<bool>().future);
+            vpnStore.armSwitchFault(TunnelSwitchFault.dropTunnel);
+
+            var settled = false;
+            unawaited(
+              vpnStore.manageConnection(location: germany).whenComplete(() {
+                settled = true;
+              }),
+            );
+
+            async.elapse(const Duration(seconds: 30));
+            expect(settled, isTrue);
+          });
         });
 
         test(
@@ -3474,6 +3493,60 @@ void main() {
             expect(switchEvent().elementAt(2), isFalse);
           },
         );
+
+        test('a hanging connect waits for a start the platform is slow to show', () {
+          FakeAsync().run((async) {
+            duringConnect = () async {
+              await Future<void>.delayed(const Duration(seconds: 5));
+              starting = true;
+              // The call itself is still out when the start is given up on.
+              await Completer<void>().future;
+            };
+            vpnStore.armSwitchFault(TunnelSwitchFault.connectHangs);
+
+            var settled = false;
+            unawaited(
+              vpnStore.manageConnection(location: germany).whenComplete(() {
+                settled = true;
+              }),
+            );
+
+            async.elapse(const Duration(seconds: 4));
+            expect(settled, isFalse, reason: 'a start not yet shown would come up unseen');
+
+            async.elapse(const Duration(seconds: 2));
+            expect(settled, isTrue);
+            expect(calls, ['fetch', 'disconnect', 'connect cfg', 'disconnect']);
+            expect(starting, isFalse);
+          });
+        });
+
+        test('a hanging connect is not staged when the platform never shows a start', () {
+          FakeAsync().run((async) {
+            when(
+              mockWireguardRepo.connect(
+                config: anyNamed('config'),
+                dnsAddress: anyNamed('dnsAddress'),
+              ),
+            ).thenAnswer((_) async {
+              calls.add('connect');
+            });
+            vpnStore.armSwitchFault(TunnelSwitchFault.connectHangs);
+
+            var settled = false;
+            unawaited(
+              vpnStore.manageConnection(location: germany).whenComplete(() {
+                settled = true;
+              }),
+            );
+
+            async.elapse(const Duration(seconds: 5));
+            expect(settled, isTrue);
+            // The connect's own outcome stands, as nothing is left to come up after an error.
+            expect(calls, ['fetch', 'disconnect', 'connect']);
+            expect(vpnStore.connectionError, isNull);
+          });
+        });
 
         test('is used once', () async {
           vpnStore.armSwitchFault(TunnelSwitchFault.noAnswer);

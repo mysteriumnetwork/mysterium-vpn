@@ -1065,22 +1065,25 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     // The backend answered with a session, so the one the tunnel had is over.
     attempt.sessionIntact = false;
-    await _switchFaults.afterAnswer(dropTunnel: _dropTunnel);
 
     final tunnel = _tunnel;
-    if (tunnel != _fingerprint(_vpnConfig!, _dnsStore.dnsAddress)) {
+    final sameTunnel = tunnel == _fingerprint(_vpnConfig!, _dnsStore.dnsAddress);
+    if (sameTunnel) {
+      // Same config: the gateway already moved the exit under the live tunnel.
+      attempt.path = TunnelSwitchPath.kept;
+    } else {
       attempt
         ..path = TunnelSwitchPath.reconnected
         ..reason = tunnel == null
             ? TunnelSwitchReason.unknownTunnel
             : TunnelSwitchReason.configChanged;
-      return false;
     }
-    // Same config: the gateway already moved the exit under the live tunnel.
-    attempt.path = TunnelSwitchPath.kept;
-    // That connection is over, rating included; the target shows until the next one lands.
-    _clearConnectionData();
-    return true;
+    await _switchFaults.afterAnswer(dropTunnel: _dropTunnel);
+    if (sameTunnel) {
+      // That connection is over, rating included; the target shows until the next one lands.
+      _clearConnectionData();
+    }
+    return sameTunnel;
   }
 
   /// No answer, or a censor's in the backend's place, may be the tunnel's fault.
@@ -1137,7 +1140,8 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   /// For a QA fault: the tunnel goes down the way one dying on its own does, unseen by the store.
   Future<void> _dropTunnel() async {
-    await _vpnRepository.disconnect();
+    // Bounded like any teardown: a platform that never answers would hold the toggle.
+    await _vpnRepository.disconnect().timeout(_teardownDeadline, onTimeout: () => true);
     await _waitForDisconnection();
   }
 
