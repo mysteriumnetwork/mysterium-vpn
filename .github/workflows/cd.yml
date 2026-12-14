@@ -141,16 +141,13 @@ jobs:
     env:
       CONFIGCAT_API_USER: ${{ secrets.CONFIGCAT_API_USER }}
       CONFIGCAT_API_PASS: ${{ secrets.CONFIGCAT_API_PASS }}
+      ENVIRONMENT_ID: 08dcf9bb-7e45-4853-8b0e-0129d6009a4e
+      VERSION: ${{ github.ref_name }}
     steps:
+      - uses: actions/checkout@v5
       - name: Install ConfigCat CLI
         run: sudo snap install configcat
       - name: Configure "hideDeleteAccount" - show button
-        run: |
-          configcat flag-v2 targeting rule create user --flag-id 927243 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --attribute version --comparator textEquals --comparison-value "${{ github.ref_name }}" --served-value false
-          position=`configcat flag-v2 value show --flag-id 927243 --json | jq '.values[] | select(.environmentId=="08dcf9bb-7e45-4853-8b0e-0129d6009a4e") | .targetingRules | range(length) as $i | select(.[$i].conditions[].userCondition.comparisonAttribute == "version" and .[$i].conditions[].userCondition.comparisonValue.stringValue == "${{ github.ref_name }}") | $i + 1'`
-          configcat flag-v2 targeting condition add user --flag-id 927243 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --rule-position $position --attribute platform --comparator containsAnyOf --comparison-value "macos:" --comparison-value "ios:"
+        run: bash .github/scripts/configcat-review-rule.sh 927243 "$ENVIRONMENT_ID" "$VERSION"
       - name: Configure "pricingMonthly" - no monthly plan
-        run: |
-          configcat flag-v2 targeting rule create user --flag-id 927244 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --attribute version --comparator textEquals --comparison-value "${{ github.ref_name }}" --served-value false
-          position=`configcat flag-v2 value show --flag-id 927244 --json | jq '.values[] | select(.environmentId=="08dcf9bb-7e45-4853-8b0e-0129d6009a4e") | .targetingRules | range(length) as $i | select(.[$i].conditions[].userCondition.comparisonAttribute == "version" and .[$i].conditions[].userCondition.comparisonValue.stringValue == "${{ github.ref_name }}") | $i + 1'`
-          configcat flag-v2 targeting condition add user --flag-id 927244 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --rule-position $position --attribute platform --comparator containsAnyOf --comparison-value "macos:" --comparison-value "ios:"
+        run: bash .github/scripts/configcat-review-rule.sh 927244 "$ENVIRONMENT_ID" "$VERSION"
