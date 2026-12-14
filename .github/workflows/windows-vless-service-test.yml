@@ -1,6 +1,8 @@
 # Temporary, for manual testing: a signed Windows build with the VLESS core
-# running as a service. Combines mysterium-vpn#1524 (this branch),
-# vless_dart#13 (the ref in pubspec.yaml) and vless-core#12 (built below).
+# running as a service and switching servers without a teardown. Combines
+# mysterium-vpn#1524 and feat/vless-switch-server (this branch), vless_dart#13
+# plus its feat/vless-switch-server (the ref in pubspec.yaml), and
+# vless-core#12 plus its feat/vless-switch-server (built below).
 # Lives only on this branch; delete it with the branch.
 name: Windows test build (VLESS service)
 
@@ -10,13 +12,13 @@ on:
 
 jobs:
   core:
-    name: Build vless_core.exe from vless-core#12
+    name: Build vless_core.exe from vless-core feat/vless-switch-server
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           repository: mysteriumnetwork/vless-core
-          ref: d6b520299562c0923265245f0bbebc52d08332ce
+          ref: 9aa0fa915e73229a4ae03f2dc793e3236ebeec1e
 
       - uses: actions/setup-go@v5
         with:

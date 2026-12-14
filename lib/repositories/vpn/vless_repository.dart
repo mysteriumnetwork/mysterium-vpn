@@ -131,6 +131,15 @@ class VlessRepository extends BaseVpnRepository {
   }
 
   @override
+  Future<bool> switchServer({required String config, String? dnsAddress}) async {
+    final switched = await _service.switchServer(config, dnsAddress: dnsAddress);
+    logger.info(
+      switched ? 'VLESS tunnel moved to the new server' : 'VLESS cannot move a tunnel here',
+    );
+    return switched;
+  }
+
+  @override
   Future<bool> disconnect() async {
     // Read before the status round-trip: the connect can finish during it,
     // leaving a stale `disconnected` to decide against a tunnel that is by
