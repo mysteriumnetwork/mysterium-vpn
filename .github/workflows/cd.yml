@@ -53,9 +53,28 @@ jobs:
         id: calculate-build
         run: echo "build=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_OUTPUT"
 
+  # CI only covers pull requests and master; a release tag can sit on a commit it never saw.
+  quality_checks:
+    needs: [setup]
+    name: Pre-release quality checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Materialize .env files from repo secrets
+        shell: bash
+        env:
+          ENV_DEV: ${{ secrets.ENV_DEV }}
+          ENV_PROD: ${{ secrets.ENV_PROD }}
+          ENV_E2E: ${{ secrets.ENV_E2E }}
+        run: bash .github/scripts/materialize-envs.sh
+
+      - name: Run quality checks
+        uses: ./.github/actions/quality-checks
+
   # Publish build of application to https://appstoreconnect.apple.com/apps/6446624307/distribution/ios/version/inflight
   release_ios:
-    needs: [setup]
+    needs: [setup, quality_checks]
     name: Release iOS app
     if: github.event_name == 'release' || inputs.ios
     uses: ./.github/workflows/_build-ios.yml
@@ -69,7 +88,7 @@ jobs:
 
   # Publish build of application to https://appstoreconnect.apple.com/apps/6446624307/distribution/macos/version/inflight
   release_macos:
-    needs: [setup]
+    needs: [setup, quality_checks]
     name: Release macOS app
     if: github.event_name == 'release' || inputs.macos
     uses: ./.github/workflows/_build-macos.yml
@@ -84,7 +103,7 @@ jobs:
 
   # Publish build of application to https://play.google.com/console/u/0/developers/7955390843158584488/app/4973980590971676436/bundle-explorer-selector
   release_android:
-    needs: [setup]
+    needs: [setup, quality_checks]
     name: Release Android app
     if: github.event_name == 'release' || inputs.android
     uses: ./.github/workflows/_build-android.yml
@@ -99,7 +118,7 @@ jobs:
     secrets: inherit
 
   release_windows:
-    needs: [setup]
+    needs: [setup, quality_checks]
     name: Release Windows app
     if: github.event_name == 'release' || inputs.windows
     uses: ./.github/workflows/_build-windows.yml
@@ -133,7 +152,7 @@ jobs:
 
   # Apple review only.
   configure:
-    needs: [setup]
+    needs: [setup, quality_checks]
     name: Fix release to pass review in app stores
     if: github.event_name == 'release' || inputs.ios || inputs.macos
     runs-on: ubuntu-latest
