@@ -364,6 +364,21 @@ mixin _$VpnStore on _VpnStore, Store {
     });
   }
 
+  late final _$_isSwitchingAtom = Atom(name: '_VpnStore._isSwitching', context: context);
+
+  @override
+  bool get _isSwitching {
+    _$_isSwitchingAtom.reportRead();
+    return super._isSwitching;
+  }
+
+  @override
+  set _isSwitching(bool value) {
+    _$_isSwitchingAtom.reportWrite(value, super._isSwitching, () {
+      super._isSwitching = value;
+    });
+  }
+
   late final _$_connectionErrorAtom = Atom(name: '_VpnStore._connectionError', context: context);
 
   VpnError? get connectionError {
@@ -523,16 +538,6 @@ mixin _$VpnStore on _VpnStore, Store {
     return _$_completeConnectionAsyncAction.run(
       () => super._completeConnection(location, intent, refreshIP, targetIp: targetIp),
     );
-  }
-
-  late final _$_connectTunnelAsyncAction = AsyncAction(
-    '_VpnStore._connectTunnel',
-    context: context,
-  );
-
-  @override
-  Future<void> _connectTunnel({required String vpnConfig}) {
-    return _$_connectTunnelAsyncAction.run(() => super._connectTunnel(vpnConfig: vpnConfig));
   }
 
   late final _$disconnectTunnelAsyncAction = AsyncAction(

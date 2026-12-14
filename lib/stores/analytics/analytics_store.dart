@@ -561,6 +561,32 @@ mixin AnalyticsStore {
     );
   }
 
+  /// [fetchTime] is the first config fetch; [exposedTime] is how long the tunnel was down.
+  Future<void> logTunnelSwitch({
+    required TunnelSwitchPath path,
+    required TunnelSwitchReason? reason,
+    required bool success,
+    required Duration fetchTime,
+    required Duration exposedTime,
+    required bool isRefresh,
+    required bool restored,
+    required ProtocolType protocol,
+  }) async {
+    await logEvent(
+      AnalyticsEvent.tunnelSwitch,
+      parameters: {
+        'path': path.name.toSnakeCase,
+        'reason': ?reason?.name.toSnakeCase,
+        'success': success,
+        'fetch_ms': fetchTime.inMilliseconds,
+        'exposed_ms': exposedTime.inMilliseconds,
+        'refresh_ip': isRefresh,
+        'restored': restored,
+        'protocol': protocol.name,
+      },
+    );
+  }
+
   Future<void> logDeviceLimitDialogShown() async {
     await logEvent(AnalyticsEvent.deviceLimitDialogShown);
   }

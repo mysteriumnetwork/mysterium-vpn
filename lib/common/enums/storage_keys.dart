@@ -37,4 +37,5 @@ enum StorageKeys {
   connectedAt,
   notifierRegistration,
   domainDiscovery,
+  tunnelFingerprint,
 }

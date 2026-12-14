@@ -71,6 +71,7 @@ enum _FeatureToggleKey {
   tunnelHealthConfig,
   pushNotificationsEnabled,
   domainDiscoveryConfig,
+  switchThroughTunnelEnabled,
 }
 
 class RemoteConfigStore = RemoteConfigStoreBase with _$RemoteConfigStore;
@@ -334,6 +335,16 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   /// Notifier is reachable only when it is both built in and switched on.
   @computed
   bool get notifierEnabled => Env.notifierConfigured && pushNotificationsEnabled;
+
+  /// Kill switch: off, a switch tears the tunnel down before it asks for the next config.
+  @computed
+  bool get switchThroughTunnelEnabled {
+    final value = config[_FeatureToggleKey.switchThroughTunnelEnabled.name];
+    if (value is bool) {
+      return value;
+    }
+    return true;
+  }
 
   /// How long the app must stay backgrounded before the News Center feed is
   /// auto-refreshed on resume, in minutes. `0` disables the auto-refresh.

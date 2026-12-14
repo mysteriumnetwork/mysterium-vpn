@@ -328,6 +328,36 @@ void main() {
     });
   });
 
+  group('RemoteConfigStore.switchThroughTunnelEnabled', () {
+    test('returns the config value when present (false acts as a kill switch)', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'switchThroughTunnelEnabled': false});
+      store = createStore();
+      await store.configFuture;
+      expect(store.switchThroughTunnelEnabled, isFalse);
+    });
+
+    test('returns true when the config says true', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'switchThroughTunnelEnabled': true});
+      store = createStore();
+      await store.configFuture;
+      expect(store.switchThroughTunnelEnabled, isTrue);
+    });
+
+    test('defaults to true when not in config', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {});
+      store = createStore();
+      await store.configFuture;
+      expect(store.switchThroughTunnelEnabled, isTrue);
+    });
+
+    test('defaults to true when value has the wrong type', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'switchThroughTunnelEnabled': 'yes'});
+      store = createStore();
+      await store.configFuture;
+      expect(store.switchThroughTunnelEnabled, isTrue);
+    });
+  });
+
   group('RemoteConfigStore.newsCenterRefreshIntervalMinutes', () {
     test('returns the config value when present (0 disables auto-refresh)', () async {
       when(client.getAllValues()).thenAnswer((_) async => {'newsCenterRefreshIntervalMinutes': 0});

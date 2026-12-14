@@ -217,6 +217,13 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.notifierEnabled,
     name: 'RemoteConfigStoreBase.notifierEnabled',
   )).value;
+  Computed<bool>? _$switchThroughTunnelEnabledComputed;
+
+  @override
+  bool get switchThroughTunnelEnabled => (_$switchThroughTunnelEnabledComputed ??= Computed<bool>(
+    () => super.switchThroughTunnelEnabled,
+    name: 'RemoteConfigStoreBase.switchThroughTunnelEnabled',
+  )).value;
   Computed<int>? _$newsCenterRefreshIntervalMinutesComputed;
 
   @override
@@ -482,6 +489,7 @@ termsConditionsEnabled: ${termsConditionsEnabled},
 newsCenterEnabled: ${newsCenterEnabled},
 pushNotificationsEnabled: ${pushNotificationsEnabled},
 notifierEnabled: ${notifierEnabled},
+switchThroughTunnelEnabled: ${switchThroughTunnelEnabled},
 newsCenterRefreshIntervalMinutes: ${newsCenterRefreshIntervalMinutes},
 tunnelHealthConfig: ${tunnelHealthConfig},
 locationsRefreshButtonEnabled: ${locationsRefreshButtonEnabled},
