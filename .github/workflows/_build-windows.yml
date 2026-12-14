@@ -109,6 +109,7 @@ jobs:
               -td sha256 `
               -fd sha256 `
               -mdop 1 `
+              -coe `
               $pending.FullName
             Write-Host "AzureSignTool exited with $LASTEXITCODE"
             $pending = @($pending | Where-Object { Get-SignatureProblem $_ })
