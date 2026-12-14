@@ -118,6 +118,32 @@ void main() {
       expect(sub.orderSummary, isNull);
     });
 
+    // A one-off purchase never renews either, so `recurring` cannot stand in for it.
+    for (final canceled in [true, false]) {
+      test('carries canceled: $canceled for a subscription that will not renew', () async {
+        final apiResponse = api.GetSubscriptionResponse(
+          paused: false,
+          active: true,
+          expired: false,
+          recurring: false,
+          canceled: canceled,
+          pauseAllowed: false,
+          extensionEligible: false,
+          duration: api.GetSubscriptionResponseDuration(
+            amount: 12,
+            unit: api.GetSubscriptionResponseDurationUnitEnum.month,
+          ),
+          subscriptionId: 'sub-1',
+        );
+        when(apiSubscription.subscriptionStatus())
+            .thenAnswer((_) async => response(200, apiResponse));
+
+        final sub = await service.fetchSubscriptionDetails();
+
+        expect(sub.isCanceled, canceled);
+      });
+    }
+
     test('copies orderSummary onto the subscription', () async {
       final apiResponse = api.GetSubscriptionResponse(
         paused: false,
