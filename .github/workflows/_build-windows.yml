@@ -119,20 +119,30 @@ jobs:
           if ($unsigned.Count -eq 0) { throw "No unsigned binaries found in $release" }
           Write-Host "Signing $($unsigned.Count) files: $($unsigned.Name -join ', ')"
 
-          AzureSignTool sign `
-            -kvu ${{ vars.MICROSOFT_AZURE_KEYVAULT_URL }} `
-            -kvt ${{ vars.MICROSOFT_AZURE_SIGNING_TENANT_ID }} `
-            -kvi ${{ vars.MICROSOFT_AZURE_SIGNING_CLIENT_ID }} `
-            -kvs ${{ secrets.MICROSOFT_AZURE_SIGNING_CLIENT_SECRET }} `
-            -kvc ${{ inputs.standalone_keyvault_certificate }} `
-            -tr http://timestamp.globalsign.com/tsa/advanced `
-            -td sha256 `
-            -fd sha256 `
-            $unsigned.FullName
-          if ($LASTEXITCODE -ne 0) { throw "AzureSignTool exited with $LASTEXITCODE" }
-
-          $missed = @($unsigned | Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' })
+          # One file at a time: in parallel the timestamp server answers 429 (error 801901AD).
+          # A throttled file stays unsigned, so retry only those.
+          $missed = $unsigned
+          for ($attempt = 1; $attempt -le 3 -and $missed.Count -gt 0; $attempt++) {
+            if ($attempt -gt 1) {
+              Write-Host "Retrying $($missed.Count) files: $($missed.Name -join ', ')"
+              Start-Sleep -Seconds 30
+            }
+            AzureSignTool sign `
+              -kvu ${{ vars.MICROSOFT_AZURE_KEYVAULT_URL }} `
+              -kvt ${{ vars.MICROSOFT_AZURE_SIGNING_TENANT_ID }} `
+              -kvi ${{ vars.MICROSOFT_AZURE_SIGNING_CLIENT_ID }} `
+              -kvs ${{ secrets.MICROSOFT_AZURE_SIGNING_CLIENT_SECRET }} `
+              -kvc ${{ inputs.standalone_keyvault_certificate }} `
+              -tr http://timestamp.globalsign.com/tsa/advanced `
+              -td sha256 `
+              -fd sha256 `
+              -mdop 1 `
+              $missed.FullName
+            Write-Host "AzureSignTool exited with $LASTEXITCODE"
+            $missed = @($missed | Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' })
+          }
           if ($missed.Count -gt 0) { throw "Still unsigned: $($missed.Name -join ', ')" }
+          exit 0
 
       - name: Build Windows installer
         shell: pwsh
