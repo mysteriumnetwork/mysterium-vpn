@@ -19,6 +19,7 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/subscription_onboarding_store.dart';
+import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 class QAToolbox extends HookConsumerWidget {
@@ -49,6 +50,7 @@ class QAToolbox extends HookConsumerWidget {
             _buildDelayTrafficAction(context, ref),
             _buildProviderDisappearanceAction(context, ref),
             _buildTunnelHealthCheckAction(context, ref),
+            _buildTunnelSwitchFaultAction(context, ref),
             _buildFetchConfigAction(context, ref),
             _buildInvalidLocationsAction(context, ref),
             if (Platform.isWindows) _buildOpenVPNLogsAction(context),
@@ -383,6 +385,48 @@ class QAToolbox extends HookConsumerWidget {
     ],
   );
 
+  /// One-shot faults for a location switch or IP refresh made while connected.
+  Widget _buildTunnelSwitchFaultAction(BuildContext context, WidgetRef ref) {
+    final vpnStore = ref.read(vpnStorePOD);
+    final armed = vpnStore.armedSwitchFault;
+
+    return _QAActionItem(
+      icon: Icons.alt_route,
+      title: 'Fault the next tunnel switch',
+      subtitle:
+          'Armed: ${armed?.label ?? "none"}. Used once, by the next location switch or IP refresh '
+          'made while connected, and gone after a restart. Needs switchThroughTunnelEnabled on. '
+          'Read the outcome in Analytics > Logs, event tunnel_switch.',
+      actions: [
+        for (final fault in TunnelSwitchFault.values)
+          _QAActionButton(
+            label: fault.label,
+            onPressed: () {
+              vpnStore.armSwitchFault(fault);
+              showSnackbar('${fault.label} armed. ${fault.expectation}');
+            },
+          ),
+        _QAActionButton(
+          label: 'Clear',
+          onPressed: () {
+            vpnStore.armSwitchFault(null);
+            showSnackbar('No fault armed');
+          },
+        ),
+        _QAActionButton(
+          label: 'Forget tunnel',
+          onPressed: () {
+            vpnStore.forgetRunningTunnel();
+            showSnackbar(
+              'Tunnel forgotten. Expect the next switch to reconnect even on the same gateway '
+              '(reason=unknown_tunnel), so the gap can be measured on demand.',
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildFetchConfigAction(BuildContext context, WidgetRef ref) => _QAActionItem(
     icon: Icons.vpn_key_outlined,
     title: 'Fetch VPN config',
@@ -691,6 +735,30 @@ enum _FetchProtocol {
   const _FetchProtocol(this.label);
 
   final String label;
+}
+
+extension on TunnelSwitchFault {
+  String get label => switch (this) {
+    TunnelSwitchFault.noAnswer => 'No answer',
+    TunnelSwitchFault.censored => 'Censored',
+    TunnelSwitchFault.dropTunnel => 'Drop tunnel',
+    TunnelSwitchFault.failAfterAnswer => 'Fail after answer',
+    TunnelSwitchFault.connectHangs => 'Connect hangs',
+  };
+
+  String get expectation => switch (this) {
+    TunnelSwitchFault.noAnswer =>
+      'Expect the tunnel to close, a second request, then a connect (path=fallback).',
+    TunnelSwitchFault.censored =>
+      'Expect the same as No answer: the 451 is taken for a block (path=fallback).',
+    TunnelSwitchFault.dropTunnel =>
+      'Expect a reconnect. On the same gateway the event reads reason=tunnel_dropped.',
+    TunnelSwitchFault.failAfterAnswer =>
+      'Expect to end disconnected with an error, and the new location still selected.',
+    TunnelSwitchFault.connectHangs =>
+      'The tunnel was forgotten too, so the next switch reconnects. Expect an error, and the VPN '
+          'not to come up afterwards.',
+  };
 }
 
 class _FetchConfigChoice {

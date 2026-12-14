@@ -15,6 +15,7 @@ import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/discovery/block_signal.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
+import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -206,6 +207,9 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   /// Set by the health check: such a tunnel is not trusted to carry the next fetch.
   bool _tunnelDegraded = false;
+
+  /// Armed from the QA toolbox, and idle otherwise.
+  final _switchFaults = TunnelSwitchFaults();
 
   @readonly
   ObservableFuture<void>? _resolveConnectionLocationFuture;
@@ -1047,6 +1051,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
     _isSwitching = true;
     try {
+      _switchFaults.beforeFetch();
       _vpnConfig = await attempt.timeFetch(fetch);
     } on DioException catch (e) {
       if (!_tunnelSuspect(e)) {
@@ -1060,6 +1065,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     // The backend answered with a session, so the one the tunnel had is over.
     attempt.sessionIntact = false;
+    await _switchFaults.afterAnswer(dropTunnel: _dropTunnel);
 
     final tunnel = _tunnel;
     if (tunnel != _fingerprint(_vpnConfig!, _dnsStore.dnsAddress)) {
@@ -1113,6 +1119,27 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   /// Called by the health check, so the next switch does not wait on a tunnel that may be dead.
   void markTunnelDegraded() => _tunnelDegraded = true;
+
+  /// The fault the QA toolbox armed for the next switch, if any.
+  TunnelSwitchFault? get armedSwitchFault => _switchFaults.armed;
+
+  /// From the QA toolbox: the next switch made while connected fails this way, once.
+  void armSwitchFault(TunnelSwitchFault? fault) {
+    if (fault == TunnelSwitchFault.connectHangs) {
+      // It fires on a connect, which a tunnel that is kept never makes.
+      _forgetTunnel();
+    }
+    _switchFaults.arm(fault);
+  }
+
+  /// From the QA toolbox: the next switch reconnects, as onto a tunnel the app never saw.
+  void forgetRunningTunnel() => _forgetTunnel();
+
+  /// For a QA fault: the tunnel goes down the way one dying on its own does, unseen by the store.
+  Future<void> _dropTunnel() async {
+    await _vpnRepository.disconnect();
+    await _waitForDisconnection();
+  }
 
   @visibleForTesting
   Future<VpnConfig> fetchVpnConfiguration({
@@ -1230,7 +1257,14 @@ abstract class _VpnStore extends VpnGuard with Store {
     final dnsAddress = _dnsStore.dnsAddress;
     // A connect can fail after the platform took the config, so the old one no longer holds.
     _forgetTunnel();
-    await _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
+    Future<void> connect() => _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
+    // Only a switch that began on a live tunnel can be faulted.
+    await (_switch == null
+        ? connect()
+        : _switchFaults.connect(
+            connect,
+            isDown: () async => await checkTunnelStatus() == VpnConnectionStatus.disconnected,
+          ));
     _rememberTunnel(_fingerprint(config, dnsAddress));
   }
 

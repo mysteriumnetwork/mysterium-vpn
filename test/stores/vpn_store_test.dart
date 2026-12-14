@@ -15,6 +15,7 @@ import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
+import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
 import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' show ConnectionRegion;
@@ -3433,6 +3434,73 @@ void main() {
         failures = [refusal];
         await vpnStore.manageConnection(location: germany);
         expect(switchEvent().take(4), [TunnelSwitchPath.refused, null, false, Duration.zero]);
+      });
+
+      group('faults armed from the QA toolbox', () {
+        for (final fault in [TunnelSwitchFault.noAnswer, TunnelSwitchFault.censored]) {
+          test('${fault.name} makes the switch fall back without the tunnel', () async {
+            vpnStore.armSwitchFault(fault);
+            await vpnStore.manageConnection(location: germany);
+            expect(calls, ['disconnect', 'fetch', 'connect cfg']);
+            expect(switchEvent().take(3), [TunnelSwitchPath.fallback, null, true]);
+          });
+        }
+
+        test('a dropped tunnel is reconnected once the backend has answered', () async {
+          vpnStore.armSwitchFault(TunnelSwitchFault.dropTunnel);
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'disconnect', 'connect cfg']);
+          expect(switchEvent().take(3), [
+            TunnelSwitchPath.reconnected,
+            TunnelSwitchReason.tunnelDropped,
+            true,
+          ]);
+        });
+
+        test('a failure after the answer ends the tunnel that was kept', () async {
+          vpnStore.armSwitchFault(TunnelSwitchFault.failAfterAnswer);
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'disconnect']);
+          expect(vpnStore.connectionError, isNotNull);
+          expect(vpnStore.requestedLocation?.countryCode, 'de');
+        });
+
+        test(
+          'a hanging connect fires on the same gateway too, and the tunnel is stopped',
+          () async {
+            vpnStore.armSwitchFault(TunnelSwitchFault.connectHangs);
+            await vpnStore.manageConnection(location: germany);
+            expect(calls, ['fetch', 'disconnect', 'connect cfg', 'disconnect']);
+            expect(switchEvent().elementAt(2), isFalse);
+          },
+        );
+
+        test('is used once', () async {
+          vpnStore.armSwitchFault(TunnelSwitchFault.noAnswer);
+          await vpnStore.manageConnection(location: germany);
+          expect(vpnStore.armedSwitchFault, isNull);
+          calls.clear();
+          await vpnStore.manageConnection(location: france);
+          expect(calls, ['fetch']);
+        });
+
+        test('waits for a switch that goes through the tunnel', () async {
+          when(mockRemoteConfig.switchThroughTunnelEnabled).thenReturn(false);
+          vpnStore.armSwitchFault(TunnelSwitchFault.noAnswer);
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['disconnect', 'fetch', 'connect cfg']);
+          expect(vpnStore.armedSwitchFault, TunnelSwitchFault.noAnswer);
+        });
+
+        test('forgetting the tunnel makes the next switch reconnect', () async {
+          vpnStore.forgetRunningTunnel();
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'disconnect', 'connect cfg']);
+          expect(switchEvent().take(2), [
+            TunnelSwitchPath.reconnected,
+            TunnelSwitchReason.unknownTunnel,
+          ]);
+        });
       });
 
       test('keeps a tunnel that outlived the app when the gateway hands back its config', () async {
