@@ -106,6 +106,13 @@
                 <action android:name="android.net.VpnService" />
             </intent-filter>
         </service>
+        <!-- vless_dart opts out of Always-on, and Android applies that to the whole app -->
+        <service android:name="network.mysterium.vless_dart.VlessVpnService">
+            <meta-data
+                android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
+                android:value="true"
+                tools:replace="android:value" />
+        </service>
         <!-- Don't delete the meta-data below.
         This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
