@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
@@ -5,6 +6,32 @@ import 'package:mysterium_vpn/generated/l10n.dart';
 /// Single source of truth for the locales the app supports — the set `S` was
 /// generated for. Drives the language picker, locale persistence, and loading.
 List<Locale> get supportedLocales => S.delegate.supportedLocales;
+
+/// Matches a device or persisted locale to a supported one: exact tag, then
+/// language + region (zh-Hant-TW -> zh-TW), then language only, then the default.
+/// Traditional Chinese (Hant script, or TW/HK/MO region) prefers zh-TW over zh;
+/// an explicit Simplified script (zh-Hans-*) always stays on zh.
+Locale resolveSupportedLocale(Locale source) {
+  final region = _matchRegion(source);
+  bool sameLanguage(Locale e) => e.languageCode == source.languageCode;
+  return supportedLocales.firstWhereOrNull((e) => e.toLanguageTag() == source.toLanguageTag()) ??
+      supportedLocales.firstWhereOrNull((e) => sameLanguage(e) && e.countryCode == region) ??
+      supportedLocales.firstWhereOrNull(sameLanguage) ??
+      kFallbackLocale;
+}
+
+String? _matchRegion(Locale locale) {
+  if (locale.languageCode != 'zh') {
+    return locale.countryCode;
+  }
+  if (locale.scriptCode == 'Hans') {
+    return null;
+  }
+  if (locale.scriptCode == 'Hant' || const {'TW', 'HK', 'MO'}.contains(locale.countryCode)) {
+    return 'TW';
+  }
+  return locale.countryCode;
+}
 
 /// Resolves a (possibly country-coded) app locale to the locale `S` should load:
 /// keeps the country code only when a dedicated ARB exists (e.g. pt-BR), else

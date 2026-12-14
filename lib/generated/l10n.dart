@@ -582,6 +582,7 @@ class S {
     'yearly': [],
     'yes': [],
     'zh': [],
+    'zhTW': [],
   };
 
   /// `Accept offer`
@@ -4456,6 +4457,11 @@ class S {
   String get zh {
     return Intl.message('Chinese', name: 'zh', desc: '', args: []);
   }
+
+  /// `Traditional Chinese`
+  String get zhTW {
+    return Intl.message('Traditional Chinese', name: 'zhTW', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {
@@ -4477,6 +4483,7 @@ class AppLocalizationDelegate extends LocalizationsDelegate<S> {
       Locale.fromSubtags(languageCode: 'pt', countryCode: 'BR'),
       Locale.fromSubtags(languageCode: 'tr'),
       Locale.fromSubtags(languageCode: 'zh'),
+      Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW'),
     ];
   }
 
