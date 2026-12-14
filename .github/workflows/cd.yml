@@ -1,8 +1,28 @@
 name: CD
 
 on:
+  # Builds every platform.
   release:
     types: [created]
+  # Builds only the ticked platforms; run it from a version tag.
+  workflow_dispatch:
+    inputs:
+      android:
+        description: "Android"
+        type: boolean
+        default: false
+      ios:
+        description: "iOS"
+        type: boolean
+        default: false
+      macos:
+        description: "macOS"
+        type: boolean
+        default: false
+      windows:
+        description: "Windows"
+        type: boolean
+        default: false
 
 jobs:
 
@@ -12,6 +32,23 @@ jobs:
     outputs:
       release_build: ${{ steps.calculate-build.outputs.build }}
     steps:
+      # The tag name becomes the app version.
+      - name: Check the run is on a version tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_TYPE" != "tag" || ! "$REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Run CD from a version tag such as 2.4.14, not $REF_TYPE '$REF_NAME'."
+            exit 1
+          fi
+
+      - name: Check a platform is selected
+        if: github.event_name == 'workflow_dispatch' && !(inputs.android || inputs.ios || inputs.macos || inputs.windows)
+        run: |
+          echo "::error::Tick at least one platform."
+          exit 1
+
       - name: Decide build number
         id: calculate-build
         run: echo "build=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_OUTPUT"
@@ -20,9 +57,10 @@ jobs:
   release_ios:
     needs: [setup]
     name: Release iOS app
+    if: github.event_name == 'release' || inputs.ios
     uses: ./.github/workflows/_build-ios.yml
     with:
-      build_version: ${{ github.event.release.tag_name }}
+      build_version: ${{ github.ref_name }}
       build_number: ${{ needs.setup.outputs.release_build }}
       bundle_id: com.mysteriumvpn
       flavor: "prod"
@@ -33,9 +71,10 @@ jobs:
   release_macos:
     needs: [setup]
     name: Release macOS app
+    if: github.event_name == 'release' || inputs.macos
     uses: ./.github/workflows/_build-macos.yml
     with:
-      build_version: ${{ github.event.release.tag_name }}
+      build_version: ${{ github.ref_name }}
       build_number: ${{ needs.setup.outputs.release_build }}
       bundle_id: com.mysteriumvpn
       product_name: "Mysterium VPN"
@@ -47,9 +86,10 @@ jobs:
   release_android:
     needs: [setup]
     name: Release Android app
+    if: github.event_name == 'release' || inputs.android
     uses: ./.github/workflows/_build-android.yml
     with:
-      build_version: ${{ github.event.release.tag_name }}
+      build_version: ${{ github.ref_name }}
       build_number: ${{ needs.setup.outputs.release_build }}
       package_name: com.mysteriumvpn.android
       package_track: internal
@@ -61,9 +101,10 @@ jobs:
   release_windows:
     needs: [setup]
     name: Release Windows app
+    if: github.event_name == 'release' || inputs.windows
     uses: ./.github/workflows/_build-windows.yml
     with:
-      build_version: ${{ github.event.release.tag_name }}
+      build_version: ${{ github.ref_name }}
       build_number: ${{ needs.setup.outputs.release_build }}
       application_name: "Mysterium VPN"
       application_logo: "assets/logo/prod/desktop.png"
@@ -87,26 +128,26 @@ jobs:
       - name: Publish assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name }}
+          tag_name: ${{ github.ref_name }}
           files: ./release/MysteriumVPN.msix
 
+  # Apple review only.
   configure:
+    needs: [setup]
     name: Fix release to pass review in app stores
+    if: github.event_name == 'release' || inputs.ios || inputs.macos
     runs-on: ubuntu-latest
     # CLI >= 2.8.0 `setup` needs a keyring, which runners lack; env vars bypass it.
     env:
       CONFIGCAT_API_USER: ${{ secrets.CONFIGCAT_API_USER }}
       CONFIGCAT_API_PASS: ${{ secrets.CONFIGCAT_API_PASS }}
+      ENVIRONMENT_ID: 08dcf9bb-7e45-4853-8b0e-0129d6009a4e
+      VERSION: ${{ github.ref_name }}
     steps:
+      - uses: actions/checkout@v5
       - name: Install ConfigCat CLI
         run: sudo snap install configcat
       - name: Configure "hideDeleteAccount" - show button
-        run: |
-          configcat flag-v2 targeting rule create user --flag-id 927243 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --attribute version --comparator textEquals --comparison-value "${{ github.event.release.tag_name }}" --served-value false
-          position=`configcat flag-v2 value show --flag-id 927243 --json | jq '.values[] | select(.environmentId=="08dcf9bb-7e45-4853-8b0e-0129d6009a4e") | .targetingRules | range(length) as $i | select(.[$i].conditions[].userCondition.comparisonAttribute == "version" and .[$i].conditions[].userCondition.comparisonValue.stringValue == "${{ github.event.release.tag_name }}") | $i + 1'`
-          configcat flag-v2 targeting condition add user --flag-id 927243 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --rule-position $position --attribute platform --comparator containsAnyOf --comparison-value "macos:" --comparison-value "ios:"
+        run: bash .github/scripts/configcat-review-rule.sh 927243 "$ENVIRONMENT_ID" "$VERSION"
       - name: Configure "pricingMonthly" - no monthly plan
-        run: |
-          configcat flag-v2 targeting rule create user --flag-id 927244 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --attribute version --comparator textEquals --comparison-value "${{ github.event.release.tag_name }}" --served-value false
-          position=`configcat flag-v2 value show --flag-id 927244 --json | jq '.values[] | select(.environmentId=="08dcf9bb-7e45-4853-8b0e-0129d6009a4e") | .targetingRules | range(length) as $i | select(.[$i].conditions[].userCondition.comparisonAttribute == "version" and .[$i].conditions[].userCondition.comparisonValue.stringValue == "${{ github.event.release.tag_name }}") | $i + 1'`
-          configcat flag-v2 targeting condition add user --flag-id 927244 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --rule-position $position --attribute platform --comparator containsAnyOf --comparison-value "macos:" --comparison-value "ios:"
+        run: bash .github/scripts/configcat-review-rule.sh 927244 "$ENVIRONMENT_ID" "$VERSION"
