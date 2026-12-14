@@ -65,6 +65,9 @@ abstract class BaseVpnRepository implements VpnRepository {
   /// Nothing waits on this, so it is bounded here: unbounded, it sat in the
   /// retry and domain-failover machinery for minutes after the user moved on.
   @override
+  Future<bool> switchServer({required String config, String? dnsAddress}) async => false;
+
+  @override
   Future<void> notifyApiVpnDisconnected() async {
     try {
       // The request ends itself at the window; this is for one that does not.
