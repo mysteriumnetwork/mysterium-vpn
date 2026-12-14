@@ -19,6 +19,7 @@ abstract class Subscription with _$Subscription {
     DateTime? activeUntil,
     bool? expired,
     bool? recurring,
+    bool? canceled,
     bool? paused,
     bool? pauseAllowed,
     bool? extensionEligible,
@@ -58,6 +59,9 @@ abstract class Subscription with _$Subscription {
   bool get isAppleGateway => gateway?.toLowerCase() == 'apple';
 
   bool get isPaused => paused ?? false;
+
+  /// Cancelled by the user, as opposed to a one-off purchase that never renews.
+  bool get isCanceled => canceled ?? false;
 
   /// Server-side pause eligibility — the single source of truth for the pause offer.
   bool get isPauseAllowed => pauseAllowed ?? false;

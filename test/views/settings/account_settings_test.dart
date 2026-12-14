@@ -61,7 +61,7 @@ void main() {
   final bonusSubscription = recurringSubscription.copyWith(
     extraDuration: ExtraDuration(amount: 3, unit: ExtraDurationUnit.month),
   );
-  final cancelledBonus = bonusSubscription.copyWith(recurring: false);
+  final cancelledBonus = bonusSubscription.copyWith(recurring: false, canceled: true);
 
   void stubSubscription(Subscription subscription) =>
       when(subscriptionStore.subscriptionFuture)
@@ -198,7 +198,7 @@ void main() {
     });
 
     testWidgets('a cancelled plan colours the status and keeps the access date', (tester) async {
-      stubSubscription(recurringSubscription.copyWith(recurring: false));
+      stubSubscription(recurringSubscription.copyWith(recurring: false, canceled: true));
 
       await pumpAt(tester, const Size(390, 900));
 
@@ -206,6 +206,37 @@ void main() {
       expect(find.text('Cancelled'), findsOneWidget);
       expect(find.textContaining('Access available until'), findsOneWidget);
       expect(statusColour(tester, 'Cancelled'), DesignSystem.lightTheme.palette.textErrorPrimary);
+    });
+
+    // A one-off purchase (crypto) never renews, which is not a cancellation.
+    for (final canceled in [false, null]) {
+      testWidgets('a one-off plan with canceled: $canceled is not shown as cancelled', (
+        tester,
+      ) async {
+        stubSubscription(
+          recurringSubscription.copyWith(recurring: false, canceled: canceled, gateway: 'coingate'),
+        );
+
+        await pumpAt(tester, const Size(390, 900));
+
+        expect(find.text('Cancelled'), findsNothing);
+        expect(renewsOn, findsNothing);
+        expect(find.textContaining('Access available until'), findsOneWidget);
+        expect(
+          statusColour(tester, 'Access available until'),
+          DesignSystem.lightTheme.palette.textTertiary,
+        );
+      });
+    }
+
+    testWidgets('a one-off plan has nothing to manage or cancel', (tester) async {
+      stubSubscription(recurringSubscription.copyWith(recurring: false, gateway: 'coingate'));
+
+      await pumpAt(tester, const Size(390, 900));
+
+      expect(find.text('Manage'), findsNothing);
+      expect(cancelAction, findsNothing);
+      expect(find.text('Get a plan'), findsOneWidget);
     });
 
     testWidgets('a recurring plan shows both manage and cancel actions', (tester) async {

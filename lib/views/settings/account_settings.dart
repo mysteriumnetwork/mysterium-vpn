@@ -343,7 +343,7 @@ class _SubscriptionCard extends StatelessWidget {
       final theme = Theme.of(context);
       final spacing = theme.spacing;
 
-      // Active subscription can be recurring, paused or cancelled
+      // Active subscription can be recurring, paused, cancelled or one-off
       if (isSubscriptionActive) {
         final active = subscription!;
 
@@ -359,9 +359,11 @@ class _SubscriptionCard extends StatelessWidget {
           planSubtitle = S.current.renewsOn(
             active.activeUntil?.toLocal().formatWithDayMonthYear() ?? '',
           );
-          // subscription cancelled
+          // subscription cancelled, or a one-off purchase that never renews
         } else {
-          status = (label: S.current.cancelled, color: theme.palette.textErrorPrimary);
+          if (active.isCanceled) {
+            status = (label: S.current.cancelled, color: theme.palette.textErrorPrimary);
+          }
           planSubtitle = S.current.accessUntil(
             active.activeUntil?.toLocal().formatWithDayMonthYear() ?? '',
           );

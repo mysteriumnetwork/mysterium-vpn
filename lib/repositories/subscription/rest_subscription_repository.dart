@@ -273,6 +273,7 @@ class RestSubscriptionRepository extends SubscriptionRepository {
       activeUntil: data.activeUntil,
       expired: data.expired,
       recurring: data.recurring,
+      canceled: data.canceled,
       storePlanId: data.storePlanId,
       periodStart: data.periodStart,
       paused: data.paused,
