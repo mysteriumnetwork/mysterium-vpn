@@ -2850,6 +2850,9 @@ void main() {
       /// Whether the platform reports the tunnel up.
       late bool up;
 
+      /// Whether the platform reports a tunnel still coming up.
+      late bool starting;
+
       /// The cluster each fetch asked for, in order.
       late List<String?> clusters;
 
@@ -2869,11 +2872,14 @@ void main() {
         countries = [];
         clusters = [];
         up = false;
+        starting = false;
         duringFetch = null;
         duringConnect = null;
         teardown = Duration.zero;
         when(mockWireguardRepo.currentStatus()).thenAnswer(
-          (_) async => up ? VpnConnectionStatus.connected : VpnConnectionStatus.disconnected,
+          (_) async => starting
+              ? VpnConnectionStatus.connecting
+              : (up ? VpnConnectionStatus.connected : VpnConnectionStatus.disconnected),
         );
         when(
           mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
@@ -2881,11 +2887,13 @@ void main() {
           calls.add('connect ${invocation.namedArguments[#config]}');
           await duringConnect?.call();
           up = true;
+          starting = false;
         });
         when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
           calls.add('disconnect');
           await Future<void>.delayed(teardown);
           up = false;
+          starting = false;
           return true;
         });
         when(
@@ -3069,6 +3077,39 @@ void main() {
         expect(vpnStore.requestedLocation?.countryCode, 'de');
       });
 
+      test(
+        'a connect that fails after a fallback on a dropped tunnel keeps the new request',
+        () async {
+          failures = [noAnswer(1)];
+          fetchedConfig = 'cfg-another-gateway';
+          duringFetch = () => up = false;
+          duringConnect = () => throw VpnConnectException('gave up');
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'fetch', 'connect cfg-another-gateway']);
+          expect(vpnStore.requestedLocation?.countryCode, 'de');
+        },
+      );
+
+      test('stops a tunnel still starting when the switch that began it fails', () async {
+        fetchedConfig = 'cfg-another-gateway';
+        duringConnect = () {
+          starting = true;
+          throw TimeoutException('still starting');
+        };
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'connect cfg-another-gateway', 'disconnect']);
+      });
+
+      test('tears down a tunnel that began reconnecting before it retries without it', () async {
+        failures = [noAnswer(1)];
+        duringFetch = () {
+          starting = true;
+          duringFetch = null;
+        };
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'fetch', 'connect cfg']);
+      });
+
       test('names the target while the switch is fetched through the tunnel', () async {
         final held = Completer<void>();
         duringFetch = () => held.future;
@@ -3165,13 +3206,9 @@ void main() {
       test('does not keep a region measured while the tunnel was not down', () async {
         measureRegions();
         when(mockUserIntents.userIntent).thenReturn(UserIntent.bestSpeed);
-        when(mockWireguardRepo.currentStatus())
-            .thenAnswer((_) async => VpnConnectionStatus.connecting);
+        starting = true;
         await vpnStore.manageConnection(location: germany, intent: UserIntent.bestSpeed);
 
-        when(mockWireguardRepo.currentStatus()).thenAnswer(
-          (_) async => up ? VpnConnectionStatus.connected : VpnConnectionStatus.disconnected,
-        );
         calls.clear();
         await vpnStore.manageConnection(location: france, intent: UserIntent.bestSpeed);
         expect(calls, ['disconnect', 'measure', 'fetch', 'connect cfg']);
@@ -3207,6 +3244,19 @@ void main() {
         await vpnStore.manageConnection(location: france);
         expect(calls, ['fetch', 'fetch']);
         verifyNever(mockConnectionsLimit.connectionLimitReached = true);
+        await killed.close();
+      });
+
+      test('raises the connection limit for a kill notice when the switch is refused', () async {
+        final killed = killNotices();
+        await vpnStore.manageConnection(location: germany);
+        failures = [refusal];
+        duringFetch = () async {
+          killed.add('{"reason":"connection_limit"}');
+          await pumpEventQueue();
+        };
+        await vpnStore.manageConnection(location: france);
+        verify(mockConnectionsLimit.connectionLimitReached = true).called(1);
         await killed.close();
       });
 

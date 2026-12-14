@@ -721,6 +721,10 @@ abstract class _VpnStore extends VpnGuard with Store {
       _requestedTargetIp = previous.targetIp;
       _connectingLocation = previous.connecting;
       _userIntentsStore.userIntent = previous.intent;
+      if (attempt.killed) {
+        // No switch replaced that connection, so the notice held back was a real one.
+        _connectionsLimitStore.connectionLimitReached = true;
+      }
     } else if (!succeeded) {
       // That session is gone, so a tunnel still up serves nothing the app can show.
       await _ensureDisconnected().catchError(
@@ -801,7 +805,11 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> _ensureDisconnected() async {
-    if (await checkTunnelStatus() != VpnConnectionStatus.connected) {
+    // Down already or taken down here, the session the tunnel had ends either way.
+    _switch?.sessionIntact = false;
+    final status = await checkTunnelStatus();
+    // One still starting comes up on its own, so it is stopped like one that is up.
+    if (status != VpnConnectionStatus.connected && status != VpnConnectionStatus.connecting) {
       return;
     }
     // The connect time never counted the teardown.
@@ -1457,8 +1465,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   void _handleConnectionKilled(String _) {
-    // A switch replaces that connection itself, so its end is no limit reached.
+    // A switch replaces that connection itself, so the notice counts only if it is refused.
     if (_isSwitching) {
+      _switch?.killed = true;
       return;
     }
     _connectionsLimitStore.connectionLimitReached = true;
@@ -1529,6 +1538,9 @@ class _TunnelSwitch {
 
   /// False once the old session is gone: the backend issued another, or its tunnel went down.
   bool sessionIntact = true;
+
+  /// Whether a kill notice came for the connection while it was being replaced.
+  bool killed = false;
 
   /// The first config fetch.
   final Stopwatch fetch = Stopwatch();
