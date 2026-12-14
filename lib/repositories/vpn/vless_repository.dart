@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -188,6 +189,10 @@ class VlessRepository extends BaseVpnRepository {
   /// Logged rather than surfaced so a tunnel nearing the limit is visible in
   /// Crashlytics breadcrumbs before jetsam kills it.
   void _warnOnFootprint(int? footprintBytes) {
+    // macOS reports a footprint too, but nothing ends its extension for size.
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
     if (footprintBytes == null || footprintBytes < _footprintWarnBytes) {
       return;
     }
