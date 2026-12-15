@@ -1,0 +1,45 @@
+/// Documentation addresses standing in for the backend's load balancers.
+const testBalancers = ['192.0.2.1', '192.0.2.2'];
+
+int _ipv4(String dotted) =>
+    dotted.split('.').fold(0, (value, part) => value * 256 + int.parse(part));
+
+String _dotted(int value) => [24, 16, 8, 0].map((shift) => (value >> shift) & 0xff).join('.');
+
+/// All of IPv4 but [left], split into CIDRs as the backend does.
+String allIPv4Except(List<String> left) {
+  final out = left.map(_ipv4).toList();
+  final cidrs = <String>[];
+  void split(int first, int prefix) {
+    final size = 1 << (32 - prefix);
+    if (!out.any((address) => address >= first && address < first + size)) {
+      cidrs.add('${_dotted(first)}/$prefix');
+    } else if (prefix < 32) {
+      split(first, prefix + 1);
+      split(first + size ~/ 2, prefix + 1);
+    }
+  }
+
+  split(0, 0);
+  return cidrs.join(', ');
+}
+
+String wireguardConfig({required String endpoint, required String allowedIps}) =>
+    '''
+[Interface]
+PrivateKey = %private_key%
+Address = 10.181.0.2, fe80::1234:5678:90ab:cdef/128
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=
+AllowedIPs = $allowedIps
+Endpoint = $endpoint
+PersistentKeepalive = 25
+''';
+
+/// A config as the backend builds it: everything but [leftOut] and the gateway itself.
+String gatewayConfig(String gateway, {List<String> leftOut = testBalancers}) => wireguardConfig(
+  endpoint: '$gateway:51820',
+  allowedIps: '${allIPv4Except([...leftOut, gateway])}, ::/1, 8000::/1',
+);

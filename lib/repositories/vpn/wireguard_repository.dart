@@ -8,6 +8,7 @@ import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
+import 'package:mysterium_vpn/repositories/vpn/wireguard_routes.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
 
@@ -27,6 +28,9 @@ class WireguardRepository extends BaseVpnRepository {
   final bool Function() _serverSwapEnabled;
 
   KeyPair? _wireguardKey;
+
+  /// The config the running tunnel came up with; a server switch keeps its routes.
+  String? _connectedConfig;
 
   @override
   Future<void> init() async {
@@ -72,6 +76,7 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<void> connect({required String config, String? dnsAddress}) async {
+    _connectedConfig = null;
     try {
       await _service
           .connect(cfg: await _withPrivateKey(config))
@@ -83,6 +88,7 @@ class WireguardRepository extends BaseVpnRepository {
               );
             },
           );
+      _connectedConfig = config;
     } on TimeoutException {
       rethrow;
     } catch (e, stackTrace) {
@@ -95,7 +101,12 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<bool> switchServer({required String config, String? dnsAddress}) async {
-    if (!_serverSwapEnabled()) {
+    final connected = _connectedConfig;
+    if (!_serverSwapEnabled() || connected == null) {
+      return false;
+    }
+    if (!routesMatchApartFromGateways(connected, config)) {
+      logger.info('WireGuard routes differ beyond the gateways; reconnecting instead');
       return false;
     }
     final switched = await _service.switchServer(cfg: await _withPrivateKey(config));
@@ -107,6 +118,7 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<bool> disconnect() async {
+    _connectedConfig = null;
     final status = await currentStatus();
     if (stoppable(status)) {
       await _service.disconnect();
