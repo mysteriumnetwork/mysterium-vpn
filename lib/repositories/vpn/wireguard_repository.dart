@@ -6,8 +6,10 @@ import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/repositories/settings/connection_settings_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
+import 'package:mysterium_vpn/repositories/vpn/wireguard_routes.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
 
@@ -17,11 +19,17 @@ class WireguardRepository extends BaseVpnRepository {
     required WireguardKeyRepository wireguardKeyRepository,
     required super.apiService,
     required super.logger,
+    required ConnectionSettingsRepository settings,
+    required bool Function() serverSwapEnabled,
   }) : _service = service,
-       _wireguardKeyRepository = wireguardKeyRepository;
+       _wireguardKeyRepository = wireguardKeyRepository,
+       _settings = settings,
+       _serverSwapEnabled = serverSwapEnabled;
 
   final WireguardDart _service;
   final WireguardKeyRepository _wireguardKeyRepository;
+  final ConnectionSettingsRepository _settings;
+  final bool Function() _serverSwapEnabled;
 
   KeyPair? _wireguardKey;
 
@@ -54,6 +62,9 @@ class WireguardRepository extends BaseVpnRepository {
     return _wireguardKey!;
   }
 
+  Future<String> _withPrivateKey(String config) async =>
+      config.replaceFirst('%private_key%', (await _getWireguardKey()).privateKey);
+
   @override
   Future<void> setupTunnel() async {
     await _service.setupTunnel(
@@ -66,11 +77,10 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<void> connect({required String config, String? dnsAddress}) async {
+    await _settings.clearWireguardConnectConfig();
     try {
-      final key = await _getWireguardKey();
-      final replaced = config.replaceFirst('%private_key%', key.privateKey);
       await _service
-          .connect(cfg: replaced)
+          .connect(cfg: await _withPrivateKey(config))
           .timeout(
             const Duration(seconds: vpnConnectionTimeoutSeconds),
             onTimeout: () {
@@ -87,10 +97,33 @@ class WireguardRepository extends BaseVpnRepository {
       logger.warning('WireGuard connect failed', e, stackTrace);
       throw VpnConnectException(e.toString());
     }
+    // Stored, so a switch after a restart still knows the routes this connect set.
+    await _settings.setWireguardConnectConfig(config);
+  }
+
+  @override
+  Future<bool> switchServer({required String config, String? dnsAddress}) async {
+    final connected = _settings.wireguardConnectConfig();
+    if (!_serverSwapEnabled() || connected == null) {
+      return false;
+    }
+    if (!routesMatchApartFromGateways(connected, config)) {
+      logger.info('WireGuard routes differ beyond the gateways; reconnecting instead');
+      return false;
+    }
+    final switched = await _service.switchServer(
+      cfg: await _withPrivateKey(config),
+      timeout: const Duration(seconds: 10),
+    );
+    logger.info(
+      switched ? 'WireGuard tunnel moved to the new server' : 'WireGuard cannot move a tunnel here',
+    );
+    return switched;
   }
 
   @override
   Future<bool> disconnect() async {
+    await _settings.clearWireguardConnectConfig();
     final status = await currentStatus();
     if (stoppable(status)) {
       await _service.disconnect();

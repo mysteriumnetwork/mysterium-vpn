@@ -72,6 +72,7 @@ enum _FeatureToggleKey {
   pushNotificationsEnabled,
   domainDiscoveryConfig,
   switchThroughTunnelEnabled,
+  wireguardServerSwapEnabled,
 }
 
 class RemoteConfigStore = RemoteConfigStoreBase with _$RemoteConfigStore;
@@ -344,6 +345,13 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
       return value;
     }
     return true;
+  }
+
+  /// Off, a switch onto another WireGuard gateway replaces the tunnel instead of moving it.
+  @computed
+  bool get wireguardServerSwapEnabled {
+    final value = config[_FeatureToggleKey.wireguardServerSwapEnabled.name];
+    return value is bool && value;
   }
 
   /// How long the app must stay backgrounded before the News Center feed is

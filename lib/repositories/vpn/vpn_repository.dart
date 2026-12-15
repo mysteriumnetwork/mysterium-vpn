@@ -9,6 +9,9 @@ abstract class VpnRepository {
   /// blockers steer. Protocols whose server-issued config already carries it
   /// ignore the argument.
   Future<void> connect({required String config, String? dnsAddress});
+
+  /// Moves the live tunnel to [config] in place: false where it cannot, throws if it failed.
+  Future<bool> switchServer({required String config, String? dnsAddress});
   Future<bool> disconnect();
   Future<bool> isTunnelConfigured();
   Stream<VpnConnectionStatus> statusStream();
