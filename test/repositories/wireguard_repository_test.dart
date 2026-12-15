@@ -85,23 +85,31 @@ void main() {
         await repository.connect(config: config);
       }
 
-      void verifyNeverMoved() => verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+      void verifyNeverMoved() =>
+          verifyNever(mockService.switchServer(cfg: anyNamed('cfg'), timeout: anyNamed('timeout')));
 
       setUp(() {
-        when(mockService.switchServer(cfg: anyNamed('cfg'))).thenAnswer((_) async => true);
+        when(mockService.switchServer(cfg: anyNamed('cfg'), timeout: anyNamed('timeout')))
+            .thenAnswer((_) async => true);
       });
 
-      test('moves the tunnel to the config with the private key filled in', () async {
+      test('moves the tunnel to the config with the key filled in, within 10 s', () async {
         await connectTo(gatewayConfig(testGatewayA));
         final next = gatewayConfig(testGatewayB);
 
         expect(await repository.switchServer(config: next), isTrue);
 
-        verify(mockService.switchServer(cfg: next.replaceFirst('%private_key%', 'priv'))).called(1);
+        verify(
+          mockService.switchServer(
+            cfg: next.replaceFirst('%private_key%', 'priv'),
+            timeout: const Duration(seconds: 10),
+          ),
+        ).called(1);
       });
 
       test('is false where the platform cannot move a tunnel', () async {
-        when(mockService.switchServer(cfg: anyNamed('cfg'))).thenAnswer((_) async => false);
+        when(mockService.switchServer(cfg: anyNamed('cfg'), timeout: anyNamed('timeout')))
+            .thenAnswer((_) async => false);
         await connectTo(gatewayConfig(testGatewayA));
 
         expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isFalse);
@@ -117,7 +125,7 @@ void main() {
       });
 
       test('lets a failed switch through for the caller to replace the tunnel', () async {
-        when(mockService.switchServer(cfg: anyNamed('cfg')))
+        when(mockService.switchServer(cfg: anyNamed('cfg'), timeout: anyNamed('timeout')))
             .thenThrow(PlatformException(code: 'switch', message: 'could not switch server'));
         await connectTo(gatewayConfig(testGatewayA));
 
@@ -149,7 +157,8 @@ void main() {
 
         expect(await repository.switchServer(config: leavesOutB), isFalse);
 
-        verify(mockService.switchServer(cfg: anyNamed('cfg'))).called(1);
+        verify(mockService.switchServer(cfg: anyNamed('cfg'), timeout: anyNamed('timeout')))
+            .called(1);
       });
 
       test('reconnects after a disconnect', () async {

@@ -109,7 +109,10 @@ class WireguardRepository extends BaseVpnRepository {
       logger.info('WireGuard routes differ beyond the gateways; reconnecting instead');
       return false;
     }
-    final switched = await _service.switchServer(cfg: await _withPrivateKey(config));
+    final switched = await _service.switchServer(
+      cfg: await _withPrivateKey(config),
+      timeout: const Duration(seconds: 10),
+    );
     logger.info(
       switched ? 'WireGuard tunnel moved to the new server' : 'WireGuard cannot move a tunnel here',
     );
