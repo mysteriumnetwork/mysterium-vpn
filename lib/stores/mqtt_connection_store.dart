@@ -103,6 +103,15 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
     }
   }
 
+  /// Opens the connection again, if one is wanted, over the network now in place.
+  Future<void> reopen() async {
+    if (!_wantConnected) {
+      return;
+    }
+    disconnect();
+    await connect();
+  }
+
   @visibleForTesting
   void disconnect() {
     _wantConnected = false;

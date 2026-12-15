@@ -47,6 +47,7 @@ import '../support/test_prefs.dart';
   MockSpec<Talker>(),
   MockSpec<SubscriptionStore>(),
   MockSpec<VpnProtocolStore>(),
+  MockSpec<MqttConnectionStore>(),
 ])
 import 'vpn_store_test.mocks.dart';
 
@@ -61,6 +62,7 @@ void main() {
   late MockVlessRepository mockVlessRepo;
   late MockExternalApiService mockExternalApi;
   late MockMQTTService mockMqtt;
+  late MockMqttConnectionStore mockMqttConnection;
   late MockLocationsStore mockLocationsStore;
   late MockRecentLocationsStore mockRecentLocations;
   late MockLocationsQueryStore mockLocationsQuery;
@@ -89,6 +91,7 @@ void main() {
     settings: LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
     externalApiService: mockExternalApi,
     mqtt: mockMqtt,
+    mqttConnection: mockMqttConnection,
     locationsStore: mockLocationsStore,
     locationsService: mockLocationsService,
     subscriptionStore: mockSubscriptionStore,
@@ -122,6 +125,8 @@ void main() {
     mockVlessRepo = MockVlessRepository();
     mockExternalApi = MockExternalApiService();
     mockMqtt = MockMQTTService();
+    mockMqttConnection = MockMqttConnectionStore();
+    when(mockMqttConnection.reopen()).thenAnswer((_) async {});
     mockLocationsStore = MockLocationsStore();
     mockRecentLocations = MockRecentLocationsStore();
     mockLocationsQuery = MockLocationsQueryStore();
@@ -912,6 +917,65 @@ void main() {
         verifyNever(mockWireguardRepo.currentStatus());
 
         await storeWithOpenVpn.disposeStore();
+      });
+    });
+
+    group('MQTT on tunnel changes', () {
+      late StreamController<VpnConnectionStatus> statusController;
+
+      setUp(() {
+        statusController = StreamController<VpnConnectionStatus>.broadcast();
+        when(mockVpnProtocolStore.protocol).thenReturn(ProtocolType.wireguard);
+        when(mockAuthSession.status).thenReturn(AuthStatus.authenticated);
+        when(mockWireguardRepo.init()).thenAnswer((_) async {});
+        when(mockWireguardRepo.isTunnelConfigured()).thenAnswer((_) async => true);
+        when(mockWireguardRepo.statusStream()).thenAnswer((_) => statusController.stream);
+        when(mockRecentLocations.future).thenAnswer((_) => ObservableFuture.value(<VPNLocation>[]));
+      });
+
+      tearDown(() async {
+        await statusController.close();
+      });
+
+      test('reopens the connection when the tunnel comes up', () async {
+        when(mockWireguardRepo.currentStatus())
+            .thenAnswer((_) async => VpnConnectionStatus.disconnected);
+        final store = buildStore();
+        await pumpEventQueue();
+
+        verifyNever(mockMqttConnection.reopen());
+
+        statusController.add(VpnConnectionStatus.connected);
+        await pumpEventQueue();
+
+        verify(mockMqttConnection.reopen()).called(1);
+        await store.disposeStore();
+      });
+
+      test('reopens it for a tunnel found at launch', () async {
+        when(mockWireguardRepo.currentStatus())
+            .thenAnswer((_) async => VpnConnectionStatus.connected);
+        final store = buildStore();
+        await pumpEventQueue();
+
+        verify(mockMqttConnection.reopen()).called(1);
+        await store.disposeStore();
+      });
+
+      test('leaves it alone when the tunnel goes down', () async {
+        when(mockWireguardRepo.currentStatus())
+            .thenAnswer((_) async => VpnConnectionStatus.connected);
+        final store = buildStore();
+        await pumpEventQueue();
+        clearInteractions(mockMqttConnection);
+
+        statusController
+          ..add(VpnConnectionStatus.disconnecting)
+          ..add(VpnConnectionStatus.disconnected);
+        await pumpEventQueue();
+
+        verifyNever(mockMqttConnection.reopen());
+        await store.disposeStore();
       });
     });
 
