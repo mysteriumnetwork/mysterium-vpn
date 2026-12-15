@@ -80,22 +80,20 @@ void main() {
     });
 
     group('switchServer', () {
-      const gatewayA = '203.0.113.10';
-      const gatewayB = '198.51.100.7';
-      const gatewayC = '192.0.2.200';
-
       Future<void> connectTo(String config) async {
         when(mockService.connect(cfg: anyNamed('cfg'))).thenAnswer((_) async {});
         await repository.connect(config: config);
       }
+
+      void verifyNeverMoved() => verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
 
       setUp(() {
         when(mockService.switchServer(cfg: anyNamed('cfg'))).thenAnswer((_) async => true);
       });
 
       test('moves the tunnel to the config with the private key filled in', () async {
-        await connectTo(gatewayConfig(gatewayA));
-        final next = gatewayConfig(gatewayB);
+        await connectTo(gatewayConfig(testGatewayA));
+        final next = gatewayConfig(testGatewayB);
 
         expect(await repository.switchServer(config: next), isTrue);
 
@@ -104,50 +102,50 @@ void main() {
 
       test('is false where the platform cannot move a tunnel', () async {
         when(mockService.switchServer(cfg: anyNamed('cfg'))).thenAnswer((_) async => false);
-        await connectTo(gatewayConfig(gatewayA));
+        await connectTo(gatewayConfig(testGatewayA));
 
-        expect(await repository.switchServer(config: gatewayConfig(gatewayB)), isFalse);
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isFalse);
       });
 
       test('leaves the tunnel to a reconnect while the remote flag is off', () async {
         serverSwapEnabled = false;
-        await connectTo(gatewayConfig(gatewayA));
+        await connectTo(gatewayConfig(testGatewayA));
 
-        expect(await repository.switchServer(config: gatewayConfig(gatewayB)), isFalse);
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isFalse);
 
-        verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+        verifyNeverMoved();
       });
 
       test('lets a failed switch through for the caller to replace the tunnel', () async {
         when(mockService.switchServer(cfg: anyNamed('cfg')))
             .thenThrow(PlatformException(code: 'switch', message: 'could not switch server'));
-        await connectTo(gatewayConfig(gatewayA));
+        await connectTo(gatewayConfig(testGatewayA));
 
         await expectLater(
-          repository.switchServer(config: gatewayConfig(gatewayB)),
+          repository.switchServer(config: gatewayConfig(testGatewayB)),
           throwsA(isA<PlatformException>()),
         );
       });
 
       test('leaves a tunnel it did not bring up to a reconnect', () async {
-        expect(await repository.switchServer(config: gatewayConfig(gatewayB)), isFalse);
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isFalse);
 
-        verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+        verifyNeverMoved();
       });
 
       test('reconnects when the new config routes other addresses', () async {
-        await connectTo(gatewayConfig(gatewayA));
-        final next = gatewayConfig(gatewayB, leftOut: [...testBalancers, '192.0.2.3']);
+        await connectTo(gatewayConfig(testGatewayA));
+        final next = gatewayConfig(testGatewayB, leftOut: [...testBalancers, '192.0.2.3']);
 
         expect(await repository.switchServer(config: next), isFalse);
 
-        verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+        verifyNeverMoved();
       });
 
       test('checks a later switch against the routes the connect installed', () async {
-        await connectTo(gatewayConfig(gatewayA));
-        await repository.switchServer(config: gatewayConfig(gatewayB));
-        final leavesOutB = gatewayConfig(gatewayC, leftOut: [...testBalancers, gatewayB]);
+        await connectTo(gatewayConfig(testGatewayA));
+        await repository.switchServer(config: gatewayConfig(testGatewayB));
+        final leavesOutB = gatewayConfig(testGatewayC, leftOut: [...testBalancers, testGatewayB]);
 
         expect(await repository.switchServer(config: leavesOutB), isFalse);
 
@@ -155,26 +153,26 @@ void main() {
       });
 
       test('reconnects after a disconnect', () async {
-        await connectTo(gatewayConfig(gatewayA));
+        await connectTo(gatewayConfig(testGatewayA));
         when(mockService.status()).thenAnswer((_) async => ConnectionStatus.connected);
         await repository.disconnect();
 
-        expect(await repository.switchServer(config: gatewayConfig(gatewayB)), isFalse);
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isFalse);
 
-        verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+        verifyNeverMoved();
       });
 
       test('reconnects after a connect that failed', () async {
-        await connectTo(gatewayConfig(gatewayA));
+        await connectTo(gatewayConfig(testGatewayA));
         when(mockService.connect(cfg: anyNamed('cfg'))).thenThrow(Exception('refused'));
         await expectLater(
-          repository.connect(config: gatewayConfig(gatewayB)),
+          repository.connect(config: gatewayConfig(testGatewayB)),
           throwsA(isA<Exception>()),
         );
 
-        expect(await repository.switchServer(config: gatewayConfig(gatewayC)), isFalse);
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayC)), isFalse);
 
-        verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+        verifyNeverMoved();
       });
     });
 

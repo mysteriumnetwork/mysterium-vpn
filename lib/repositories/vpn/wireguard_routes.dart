@@ -11,10 +11,11 @@ bool routesMatchApartFromGateways(String running, String next) {
   if (from == null || to == null) {
     return false;
   }
+  // Equal apart from the gateways is equal once both cover them.
   final gateways = [...from.gateways, ...to.gateways];
   return const ListEquality<_Range>().equals(
-    _withoutAll(_merged(from.allowed), gateways),
-    _withoutAll(_merged(to.allowed), gateways),
+    _merged([...from.allowed, ...gateways]),
+    _merged([...to.allowed, ...gateways]),
   );
 }
 
@@ -80,28 +81,11 @@ List<_Range> _merged(List<_Range> ranges) {
   for (final range in sorted) {
     final last = merged.lastOrNull;
     if (last != null && last.bits == range.bits && range.first <= last.last + BigInt.one) {
-      merged.last = (bits: last.bits, first: last.first, last: _max(last.last, range.last));
+      final end = range.last > last.last ? range.last : last.last;
+      merged.last = (bits: last.bits, first: last.first, last: end);
     } else {
       merged.add(range);
     }
   }
   return merged;
 }
-
-List<_Range> _withoutAll(List<_Range> ranges, List<_Range> holes) =>
-    holes.fold(ranges, (rest, hole) => [for (final range in rest) ..._without(range, hole)]);
-
-Iterable<_Range> _without(_Range range, _Range hole) sync* {
-  if (range.bits != hole.bits || hole.last < range.first || hole.first > range.last) {
-    yield range;
-    return;
-  }
-  if (hole.first > range.first) {
-    yield (bits: range.bits, first: range.first, last: hole.first - BigInt.one);
-  }
-  if (hole.last < range.last) {
-    yield (bits: range.bits, first: hole.last + BigInt.one, last: range.last);
-  }
-}
-
-BigInt _max(BigInt a, BigInt b) => a > b ? a : b;

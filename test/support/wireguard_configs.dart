@@ -1,5 +1,8 @@
-/// Documentation addresses standing in for the backend's load balancers.
+/// Documentation addresses standing in for the backend's load balancers and gateways.
 const testBalancers = ['192.0.2.1', '192.0.2.2'];
+const testGatewayA = '203.0.113.10';
+const testGatewayB = '198.51.100.7';
+const testGatewayC = '192.0.2.200';
 
 int _ipv4(String dotted) =>
     dotted.split('.').fold(0, (value, part) => value * 256 + int.parse(part));
