@@ -231,6 +231,13 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.wireguardServerSwapEnabled,
     name: 'RemoteConfigStoreBase.wireguardServerSwapEnabled',
   )).value;
+  Computed<bool>? _$vlessServerSwapEnabledComputed;
+
+  @override
+  bool get vlessServerSwapEnabled => (_$vlessServerSwapEnabledComputed ??= Computed<bool>(
+    () => super.vlessServerSwapEnabled,
+    name: 'RemoteConfigStoreBase.vlessServerSwapEnabled',
+  )).value;
   Computed<int>? _$newsCenterRefreshIntervalMinutesComputed;
 
   @override
@@ -498,6 +505,7 @@ pushNotificationsEnabled: ${pushNotificationsEnabled},
 notifierEnabled: ${notifierEnabled},
 switchThroughTunnelEnabled: ${switchThroughTunnelEnabled},
 wireguardServerSwapEnabled: ${wireguardServerSwapEnabled},
+vlessServerSwapEnabled: ${vlessServerSwapEnabled},
 newsCenterRefreshIntervalMinutes: ${newsCenterRefreshIntervalMinutes},
 tunnelHealthConfig: ${tunnelHealthConfig},
 locationsRefreshButtonEnabled: ${locationsRefreshButtonEnabled},

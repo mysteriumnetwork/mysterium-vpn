@@ -73,6 +73,7 @@ enum _FeatureToggleKey {
   domainDiscoveryConfig,
   switchThroughTunnelEnabled,
   wireguardServerSwapEnabled,
+  vlessServerSwapEnabled,
 }
 
 class RemoteConfigStore = RemoteConfigStoreBase with _$RemoteConfigStore;
@@ -351,6 +352,13 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   @computed
   bool get wireguardServerSwapEnabled {
     final value = config[_FeatureToggleKey.wireguardServerSwapEnabled.name];
+    return value is bool && value;
+  }
+
+  /// Off, a switch onto another VLESS gateway replaces the tunnel instead of moving it.
+  @computed
+  bool get vlessServerSwapEnabled {
+    final value = config[_FeatureToggleKey.vlessServerSwapEnabled.name];
     return value is bool && value;
   }
 

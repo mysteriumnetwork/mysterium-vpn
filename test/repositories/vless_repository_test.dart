@@ -43,14 +43,21 @@ void main() {
   late MockTalker logger;
   late VlessRepository repo;
   late StreamController<ConnectionStatus> statuses;
+  late bool serverSwapEnabled;
 
   setUp(() {
+    serverSwapEnabled = true;
     service = MockVlessDart();
     api = MockApiService();
     logger = MockTalker();
     statuses = StreamController<ConnectionStatus>.broadcast();
     when(service.statusStream()).thenAnswer((_) => statuses.stream);
-    repo = VlessRepository(service: service, apiService: api, logger: logger);
+    repo = VlessRepository(
+      service: service,
+      apiService: api,
+      logger: logger,
+      serverSwapEnabled: () => serverSwapEnabled,
+    );
   });
 
   tearDown(() => statuses.close());
@@ -304,6 +311,86 @@ void main() {
       await repo.connect(config: _vlessUri);
 
       expect(statuses.hasListener, isFalse);
+    });
+  });
+
+  group('switchServer', () {
+    const next = 'vless://next@another-gateway.mysterium.network:443?type=ws#next';
+
+    PostExpectation<Future<bool>> switchServer() =>
+        when(service.switchServer(any, dnsAddress: anyNamed('dnsAddress')));
+
+    void verifyNeverMoved() =>
+        verifyNever(service.switchServer(any, dnsAddress: anyNamed('dnsAddress')));
+
+    Future<void> connect() async {
+      tunnelReports([ConnectionStatus.connecting, ConnectionStatus.connected]);
+      await repo.connect(config: _vlessUri);
+    }
+
+    setUp(() => switchServer().thenAnswer((_) async => true));
+
+    test('moves the tunnel it brought up, with the selected resolver', () async {
+      await connect();
+
+      expect(await repo.switchServer(config: next, dnsAddress: '1.1.1.3'), isTrue);
+
+      verify(service.switchServer(next, dnsAddress: '1.1.1.3')).called(1);
+    });
+
+    test('is false where the platform cannot move a tunnel', () async {
+      switchServer().thenAnswer((_) async => false);
+      await connect();
+
+      expect(await repo.switchServer(config: next), isFalse);
+    });
+
+    test('leaves the tunnel to a reconnect while the remote flag is off', () async {
+      await connect();
+      serverSwapEnabled = false;
+
+      expect(await repo.switchServer(config: next), isFalse);
+
+      verifyNeverMoved();
+    });
+
+    test('does not move a tunnel it did not bring up', () async {
+      expect(await repo.switchServer(config: next), isFalse);
+
+      verifyNeverMoved();
+    });
+
+    test('does not move a tunnel whose connect failed', () async {
+      tunnelReports([ConnectionStatus.connecting, ConnectionStatus.disconnected]);
+      await expectLater(repo.connect(config: _vlessUri), throwsA(isA<VpnConnectException>()));
+
+      expect(await repo.switchServer(config: next), isFalse);
+
+      verifyNeverMoved();
+    });
+
+    test('does not move a tunnel after a disconnect', () async {
+      await connect();
+      when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.connected);
+      await repo.disconnect();
+
+      expect(await repo.switchServer(config: next), isFalse);
+
+      verifyNeverMoved();
+    });
+
+    test('a move that failed throws, for the store to replace the tunnel', () async {
+      switchServer().thenThrow(PlatformException(code: 'err_switch', message: 'probe failed'));
+      await connect();
+
+      await expectLater(repo.switchServer(config: next), throwsA(isA<PlatformException>()));
+    });
+
+    test('moves a tunnel it moved before', () async {
+      await connect();
+      await repo.switchServer(config: next);
+
+      expect(await repo.switchServer(config: _vlessUri), isTrue);
     });
   });
 

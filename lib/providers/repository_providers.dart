@@ -98,6 +98,7 @@ final vlessRepositoryPOD = Provider<VlessRepository>(
     service: ref.watch(vlessServicePOD),
     logger: ref.watch(loggerPOD),
     apiService: ref.watch(apiServicePOD),
+    serverSwapEnabled: () => ref.read(remoteConfigStorePOD).vlessServerSwapEnabled,
   ),
 );
 

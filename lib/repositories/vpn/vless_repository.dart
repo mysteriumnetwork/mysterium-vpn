@@ -25,10 +25,19 @@ class _TunnelDidNotStart implements Exception {
 }
 
 class VlessRepository extends BaseVpnRepository {
-  VlessRepository({required VlessDart service, required super.apiService, required super.logger})
-    : _service = service;
+  VlessRepository({
+    required VlessDart service,
+    required super.apiService,
+    required super.logger,
+    required bool Function() serverSwapEnabled,
+  }) : _service = service,
+       _serverSwapEnabled = serverSwapEnabled;
 
   final VlessDart _service;
+  final bool Function() _serverSwapEnabled;
+
+  /// Whether [connect] brought the running tunnel up; a server switch moves only that one.
+  bool _broughtUp = false;
 
   /// Set while [connect] is in flight. The platform reports `disconnected`
   /// until the profile is saved and the tunnel actually starts, so a teardown
@@ -62,11 +71,13 @@ class VlessRepository extends BaseVpnRepository {
   Future<void> connect({required String config, String? dnsAddress}) async {
     _connectPending = true;
     _connectCancelled = false;
+    _broughtUp = false;
     try {
       // The `vless://` URI carries no resolver, so unlike WireGuard and OpenVPN
       // the selection cannot come back from the API: it is applied here or not
       // at all, and the content blockers are exactly this selection.
       await _startTunnel(config, dnsAddress);
+      _broughtUp = true;
     } on TimeoutException {
       rethrow;
     } catch (e, stackTrace) {
@@ -132,7 +143,20 @@ class VlessRepository extends BaseVpnRepository {
   }
 
   @override
+  Future<bool> switchServer({required String config, String? dnsAddress}) async {
+    if (!_serverSwapEnabled() || !_broughtUp) {
+      return false;
+    }
+    final switched = await _service.switchServer(config, dnsAddress: dnsAddress);
+    logger.info(
+      switched ? 'VLESS tunnel moved to the new server' : 'VLESS cannot move a tunnel here',
+    );
+    return switched;
+  }
+
+  @override
   Future<bool> disconnect() async {
+    _broughtUp = false;
     // Read before the status round-trip: the connect can finish during it,
     // leaving a stale `disconnected` to decide against a tunnel that is by
     // then already coming up.
