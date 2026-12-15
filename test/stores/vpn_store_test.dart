@@ -3576,6 +3576,93 @@ void main() {
         });
       });
 
+      group('onto another gateway', () {
+        PostExpectation<Future<bool>> switchServer() => when(
+          mockWireguardRepo.switchServer(
+            config: anyNamed('config'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        );
+
+        void movesTheTunnel() => switchServer().thenAnswer((invocation) async {
+          calls.add('switch ${invocation.namedArguments[#config]}');
+          return true;
+        });
+
+        setUp(() => fetchedConfig = 'cfg-another-gateway');
+
+        test('moves the tunnel to the new server without taking it down', () async {
+          movesTheTunnel();
+          final fired = recordHaptics();
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'switch cfg-another-gateway']);
+          expect(vpnStore.location?.countryCode, 'de');
+          expect(fired, ['HapticFeedbackType.successNotification']);
+          expect(switchEvent(), [
+            TunnelSwitchPath.swapped,
+            TunnelSwitchReason.configChanged,
+            true,
+            Duration.zero,
+            false,
+            false,
+          ]);
+        });
+
+        test('disconnects and connects when the repository does not move the tunnel', () async {
+          switchServer().thenAnswer((_) async => false);
+          await vpnStore.manageConnection(location: germany);
+          verify(
+            mockWireguardRepo.switchServer(
+              config: 'cfg-another-gateway',
+              dnsAddress: anyNamed('dnsAddress'),
+            ),
+          ).called(1);
+          expect(calls, ['fetch', 'disconnect', 'connect cfg-another-gateway']);
+          expect(switchEvent().take(3), [
+            TunnelSwitchPath.reconnected,
+            TunnelSwitchReason.configChanged,
+            true,
+          ]);
+        });
+
+        test('disconnects and connects when moving the tunnel failed, and says so', () async {
+          switchServer().thenAnswer((_) async => throw Exception('the new server never answered'));
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'disconnect', 'connect cfg-another-gateway']);
+          expect(switchEvent().take(3), [
+            TunnelSwitchPath.reconnected,
+            TunnelSwitchReason.swapFailed,
+            true,
+          ]);
+        });
+
+        test('the moved tunnel is the one the next switch is compared with', () async {
+          movesTheTunnel();
+          await vpnStore.manageConnection(location: germany);
+          calls.clear();
+          await vpnStore.manageConnection(location: france);
+          expect(calls, ['fetch']);
+        });
+
+        test('does not move a tunnel it did not bring up', () async {
+          movesTheTunnel();
+          final store = buildStore();
+          addTearDown(store.disposeStore);
+          await store.manageConnection(location: germany);
+          expect(calls, ['fetch', 'disconnect', 'connect cfg-another-gateway']);
+        });
+      });
+
+      test('never asks to move a tunnel the gateway keeps', () async {
+        await vpnStore.manageConnection(location: germany);
+        verifyNever(
+          mockWireguardRepo.switchServer(
+            config: anyNamed('config'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        );
+      });
+
       test('keeps a tunnel that outlived the app when the gateway hands back its config', () async {
         final store = await relaunch();
         await store.manageConnection(location: germany);

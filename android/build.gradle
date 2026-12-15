@@ -2,11 +2,13 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Local Maven repo bundled inside the openvpn_dart plugin, holding the
-        // from-source ics-openvpn AAR (network.mysterium.openvpn:icsopenvpn).
-        def openvpnDart = rootProject.findProject(':openvpn_dart')
-        if (openvpnDart != null) {
-            maven { url = uri("${openvpnDart.projectDir}/localmaven") }
+        // Local Maven repos bundled inside these plugins, holding their from-source AARs
+        // (network.mysterium.openvpn:icsopenvpn, network.mysterium.wireguard:tunnel).
+        [':openvpn_dart', ':wireguard_dart'].each { name ->
+            def plugin = rootProject.findProject(name)
+            if (plugin != null) {
+                maven { url = uri("${plugin.projectDir}/localmaven") }
+            }
         }
     }
     subprojects {

@@ -999,7 +999,9 @@ abstract class _VpnStore extends VpnGuard with Store {
 
       final connectedLocation = await _resolveConnectedLocation(location);
       // Checked last: the tunnel can drop while the config is fetched.
-      final keepTunnel = sameTunnel && await checkTunnelStatus() == VpnConnectionStatus.connected;
+      final keepTunnel =
+          (sameTunnel && await checkTunnelStatus() == VpnConnectionStatus.connected) ||
+          (!sameTunnel && await _swapServer());
       if (!keepTunnel) {
         if (sameTunnel) {
           _switch
@@ -1084,6 +1086,34 @@ abstract class _VpnStore extends VpnGuard with Store {
       _clearConnectionData();
     }
     return sameTunnel;
+  }
+
+  /// Another gateway: replaces the live tunnel's server in place, where the protocol can.
+  ///
+  /// A tunnel that dropped during the fetch is the platform's to refuse, which reads as a failure.
+  Future<bool> _swapServer() async {
+    final attempt = _switch;
+    if (attempt == null ||
+        attempt.path != TunnelSwitchPath.reconnected ||
+        attempt.reason != TunnelSwitchReason.configChanged) {
+      return false;
+    }
+    final config = _vpnConfig!;
+    final dnsAddress = _dnsStore.dnsAddress;
+    try {
+      if (!await _vpnRepository.switchServer(config: config.config, dnsAddress: dnsAddress)) {
+        return false;
+      }
+    } catch (e) {
+      _logger.warning('Replacing the tunnel server failed, replacing the tunnel: $e');
+      attempt.reason = TunnelSwitchReason.swapFailed;
+      return false;
+    }
+    attempt.path = TunnelSwitchPath.swapped;
+    _rememberTunnel(_fingerprint(config, dnsAddress));
+    // That connection is over, rating included, as when the gateway keeps the tunnel.
+    _clearConnectionData();
+    return true;
   }
 
   /// No answer, or a censor's in the backend's place, may be the tunnel's fault.

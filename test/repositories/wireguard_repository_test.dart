@@ -28,8 +28,10 @@ void main() {
   late MockTalker mockLogger;
 
   final testKeyPair = KeyPair('pub', 'priv');
+  late bool serverSwapEnabled;
 
   setUp(() {
+    serverSwapEnabled = true;
     mockService = MockWireguardDart();
     mockKeyService = MockWireguardKeyRepository();
     mockApiService = MockApiService();
@@ -43,6 +45,7 @@ void main() {
       wireguardKeyRepository: mockKeyService,
       apiService: mockApiService,
       logger: mockLogger,
+      serverSwapEnabled: () => serverSwapEnabled,
     );
   });
 
@@ -74,6 +77,41 @@ void main() {
       await expectLater(repository.connect(config: config), throwsA(isA<TimeoutException>()));
       verifyNever(mockLogger.handle(any, any));
     });
+
+    test('switchServer moves the tunnel to the config with the private key filled in', () async {
+      when(mockService.switchServer(cfg: anyNamed('cfg'))).thenAnswer((_) async => true);
+
+      expect(await repository.switchServer(config: 'cfg with %private_key%'), isTrue);
+
+      verify(mockService.switchServer(cfg: 'cfg with priv')).called(1);
+    });
+
+    test('switchServer is false where the platform cannot move a tunnel', () async {
+      when(mockService.switchServer(cfg: anyNamed('cfg'))).thenAnswer((_) async => false);
+
+      expect(await repository.switchServer(config: 'cfg with %private_key%'), isFalse);
+    });
+
+    test('switchServer leaves the tunnel to a reconnect while the remote flag is off', () async {
+      serverSwapEnabled = false;
+
+      expect(await repository.switchServer(config: 'cfg with %private_key%'), isFalse);
+
+      verifyNever(mockService.switchServer(cfg: anyNamed('cfg')));
+    });
+
+    test(
+      'switchServer lets a failed switch through for the caller to replace the tunnel',
+      () async {
+        when(mockService.switchServer(cfg: anyNamed('cfg')))
+            .thenThrow(PlatformException(code: 'switch', message: 'could not switch server'));
+
+        await expectLater(
+          repository.switchServer(config: 'cfg with %private_key%'),
+          throwsA(isA<PlatformException>()),
+        );
+      },
+    );
 
     test('disconnect calls service if status is connected', () async {
       when(mockService.status()).thenAnswer((_) async => ConnectionStatus.connected);

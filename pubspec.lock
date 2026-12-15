@@ -2249,8 +2249,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.9.18"
-      resolved-ref: "31c3f0d5f836de44683e4446b8a30f786db79078"
+      ref: c52e7a6009deb82b10e33faeae1d446362495901
+      resolved-ref: c52e7a6009deb82b10e33faeae1d446362495901
       url: "https://github.com/mysteriumnetwork/wireguard_dart.git"
     source: git
     version: "0.4.5"

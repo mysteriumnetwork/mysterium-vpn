@@ -17,11 +17,14 @@ class WireguardRepository extends BaseVpnRepository {
     required WireguardKeyRepository wireguardKeyRepository,
     required super.apiService,
     required super.logger,
+    required bool Function() serverSwapEnabled,
   }) : _service = service,
-       _wireguardKeyRepository = wireguardKeyRepository;
+       _wireguardKeyRepository = wireguardKeyRepository,
+       _serverSwapEnabled = serverSwapEnabled;
 
   final WireguardDart _service;
   final WireguardKeyRepository _wireguardKeyRepository;
+  final bool Function() _serverSwapEnabled;
 
   KeyPair? _wireguardKey;
 
@@ -54,6 +57,9 @@ class WireguardRepository extends BaseVpnRepository {
     return _wireguardKey!;
   }
 
+  Future<String> _withPrivateKey(String config) async =>
+      config.replaceFirst('%private_key%', (await _getWireguardKey()).privateKey);
+
   @override
   Future<void> setupTunnel() async {
     await _service.setupTunnel(
@@ -67,10 +73,8 @@ class WireguardRepository extends BaseVpnRepository {
   @override
   Future<void> connect({required String config, String? dnsAddress}) async {
     try {
-      final key = await _getWireguardKey();
-      final replaced = config.replaceFirst('%private_key%', key.privateKey);
       await _service
-          .connect(cfg: replaced)
+          .connect(cfg: await _withPrivateKey(config))
           .timeout(
             const Duration(seconds: vpnConnectionTimeoutSeconds),
             onTimeout: () {
@@ -87,6 +91,18 @@ class WireguardRepository extends BaseVpnRepository {
       logger.warning('WireGuard connect failed', e, stackTrace);
       throw VpnConnectException(e.toString());
     }
+  }
+
+  @override
+  Future<bool> switchServer({required String config, String? dnsAddress}) async {
+    if (!_serverSwapEnabled()) {
+      return false;
+    }
+    final switched = await _service.switchServer(cfg: await _withPrivateKey(config));
+    logger.info(
+      switched ? 'WireGuard tunnel moved to the new server' : 'WireGuard cannot move a tunnel here',
+    );
+    return switched;
   }
 
   @override

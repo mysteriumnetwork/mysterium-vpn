@@ -3,6 +3,9 @@ enum TunnelSwitchPath {
   /// The gateway stayed: the exit moved under the tunnel, which was not touched.
   kept,
 
+  /// Another gateway: the tunnel stayed up while its server was replaced.
+  swapped,
+
   /// The config was fetched through the tunnel, which was then replaced.
   reconnected,
 
@@ -32,4 +35,7 @@ enum TunnelSwitchReason {
 
   /// The health check found the tunnel degraded, so it was not trusted with the fetch.
   tunnelDegraded,
+
+  /// The tunnel's server could not be replaced in place, so the tunnel was.
+  swapFailed,
 }
