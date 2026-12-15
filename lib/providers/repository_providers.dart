@@ -81,6 +81,7 @@ final wireguardRepositoryPOD = Provider<WireguardRepository>(
     logger: ref.watch(loggerPOD),
     wireguardKeyRepository: ref.watch(wireguardKeyRepositoryPOD),
     apiService: ref.watch(apiServicePOD),
+    settings: ref.watch(connectionSettingsRepositoryPOD),
     serverSwapEnabled: () => ref.read(remoteConfigStorePOD).wireguardServerSwapEnabled,
   ),
 );

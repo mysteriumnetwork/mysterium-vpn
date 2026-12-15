@@ -5,13 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/repositories/settings/connection_settings_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_repository.dart';
+import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
 
+import '../support/test_prefs.dart';
 import '../support/wireguard_configs.dart';
 import 'wireguard_repository_test.mocks.dart';
 
@@ -20,6 +23,7 @@ import 'wireguard_repository_test.mocks.dart';
   MockSpec<WireguardKeyRepository>(),
   MockSpec<ApiService>(),
   MockSpec<Talker>(),
+  MockSpec<LocalDBService>(),
 ])
 void main() {
   late WireguardRepository repository;
@@ -27,27 +31,36 @@ void main() {
   late MockWireguardKeyRepository mockKeyService;
   late MockApiService mockApiService;
   late MockTalker mockLogger;
+  late ConnectionSettingsRepository settings;
 
   final testKeyPair = KeyPair('pub', 'priv');
   late bool serverSwapEnabled;
 
-  setUp(() {
+  // A second call stands for the app after a restart: same storage, nothing in memory.
+  WireguardRepository buildRepository() => WireguardRepository(
+    service: mockService,
+    wireguardKeyRepository: mockKeyService,
+    apiService: mockApiService,
+    logger: mockLogger,
+    settings: settings,
+    serverSwapEnabled: () => serverSwapEnabled,
+  );
+
+  setUp(() async {
     serverSwapEnabled = true;
     mockService = MockWireguardDart();
     mockKeyService = MockWireguardKeyRepository();
     mockApiService = MockApiService();
     mockLogger = MockTalker();
+    settings = LocalConnectionSettingsRepository(
+      db: MockLocalDBService(),
+      prefs: await initTestPrefs(),
+    );
 
     when(mockKeyService.getWireguardKey()).thenAnswer((_) async => testKeyPair);
     when(mockKeyService.regenerateWireguardKeys()).thenAnswer((_) async => testKeyPair);
 
-    repository = WireguardRepository(
-      service: mockService,
-      wireguardKeyRepository: mockKeyService,
-      apiService: mockApiService,
-      logger: mockLogger,
-      serverSwapEnabled: () => serverSwapEnabled,
-    );
+    repository = buildRepository();
   });
 
   group('WireguardRepository', () {
@@ -182,6 +195,41 @@ void main() {
         expect(await repository.switchServer(config: gatewayConfig(testGatewayC)), isFalse);
 
         verifyNeverMoved();
+      });
+
+      test('moves a tunnel connected before the app restarted', () async {
+        await connectTo(gatewayConfig(testGatewayA));
+        repository = buildRepository();
+
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isTrue);
+      });
+
+      test('checks a tunnel from before a restart against the routes its connect set', () async {
+        await connectTo(gatewayConfig(testGatewayA));
+        repository = buildRepository();
+        final next = gatewayConfig(testGatewayB, leftOut: [...testBalancers, '192.0.2.3']);
+
+        expect(await repository.switchServer(config: next), isFalse);
+
+        verifyNeverMoved();
+      });
+
+      test('reconnects after a restart that followed a disconnect', () async {
+        await connectTo(gatewayConfig(testGatewayA));
+        when(mockService.status()).thenAnswer((_) async => ConnectionStatus.connected);
+        await repository.disconnect();
+        repository = buildRepository();
+
+        expect(await repository.switchServer(config: gatewayConfig(testGatewayB)), isFalse);
+
+        verifyNeverMoved();
+      });
+
+      test('stores the connect config with the private key left as a placeholder', () async {
+        await connectTo(gatewayConfig(testGatewayA));
+
+        expect(settings.wireguardConnectConfig(), gatewayConfig(testGatewayA));
+        expect(settings.wireguardConnectConfig(), contains('%private_key%'));
       });
     });
 

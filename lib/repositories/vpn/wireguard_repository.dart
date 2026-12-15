@@ -6,6 +6,7 @@ import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/repositories/settings/connection_settings_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_routes.dart';
@@ -18,19 +19,19 @@ class WireguardRepository extends BaseVpnRepository {
     required WireguardKeyRepository wireguardKeyRepository,
     required super.apiService,
     required super.logger,
+    required ConnectionSettingsRepository settings,
     required bool Function() serverSwapEnabled,
   }) : _service = service,
        _wireguardKeyRepository = wireguardKeyRepository,
+       _settings = settings,
        _serverSwapEnabled = serverSwapEnabled;
 
   final WireguardDart _service;
   final WireguardKeyRepository _wireguardKeyRepository;
+  final ConnectionSettingsRepository _settings;
   final bool Function() _serverSwapEnabled;
 
   KeyPair? _wireguardKey;
-
-  /// The config the running tunnel came up with; a server switch keeps its routes.
-  String? _connectedConfig;
 
   @override
   Future<void> init() async {
@@ -76,7 +77,7 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<void> connect({required String config, String? dnsAddress}) async {
-    _connectedConfig = null;
+    await _settings.clearWireguardConnectConfig();
     try {
       await _service
           .connect(cfg: await _withPrivateKey(config))
@@ -88,7 +89,6 @@ class WireguardRepository extends BaseVpnRepository {
               );
             },
           );
-      _connectedConfig = config;
     } on TimeoutException {
       rethrow;
     } catch (e, stackTrace) {
@@ -97,11 +97,13 @@ class WireguardRepository extends BaseVpnRepository {
       logger.warning('WireGuard connect failed', e, stackTrace);
       throw VpnConnectException(e.toString());
     }
+    // Stored, so a switch after a restart still knows the routes this connect set.
+    await _settings.setWireguardConnectConfig(config);
   }
 
   @override
   Future<bool> switchServer({required String config, String? dnsAddress}) async {
-    final connected = _connectedConfig;
+    final connected = _settings.wireguardConnectConfig();
     if (!_serverSwapEnabled() || connected == null) {
       return false;
     }
@@ -121,7 +123,7 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<bool> disconnect() async {
-    _connectedConfig = null;
+    await _settings.clearWireguardConnectConfig();
     final status = await currentStatus();
     if (stoppable(status)) {
       await _service.disconnect();
