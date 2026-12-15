@@ -488,4 +488,5 @@ final Map<String, String Function(S)> kTrBridge = {
   'yearly': (s) => s.yearly,
   'yes': (s) => s.yes,
   'zh': (s) => s.zh,
+  'zhTW': (s) => s.zhTW,
 };

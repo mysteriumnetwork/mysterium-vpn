@@ -1116,5 +1116,7 @@
   "yes": "Yes",
   "@yes": {},
   "zh": "Chinese",
-  "@zh": {}
+  "@zh": {},
+  "zhTW": "Traditional Chinese",
+  "@zhTW": {}
 }

@@ -1116,5 +1116,7 @@
   "yes": "Evet",
   "@yes": {},
   "zh": "Çince",
-  "@zh": {}
+  "@zh": {},
+  "zhTW": "Geleneksel Çince",
+  "@zhTW": {}
 }
