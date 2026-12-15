@@ -164,62 +164,6 @@ void main() {
     });
   });
 
-  group('reopen', () {
-    test('closes the connection and opens it again', () async {
-      await initForeground();
-      clearInteractions(mqtt);
-
-      await store.reopen();
-
-      verifyInOrder([mqtt.stop(), mqtt.start()]);
-    });
-
-    test('does nothing while no connection is wanted', () async {
-      await store.reopen();
-
-      verifyNever(mqtt.start());
-
-      await initForeground();
-      store.didChangeAppLifecycleState(AppLifecycleState.paused);
-      clearInteractions(mqtt);
-
-      await store.reopen();
-
-      verifyNever(mqtt.stop());
-      verifyNever(mqtt.start());
-    });
-
-    test('is not counted as a drop', () async {
-      // The client reports a deliberate close from inside stop().
-      when(mqtt.stop()).thenAnswer((_) => store.handleConnectionChanged(connected: false));
-      await initForeground();
-      store.handleConnectionChanged(connected: true);
-
-      await store.reopen();
-      store.didChangeAppLifecycleState(AppLifecycleState.paused);
-
-      verifyNever(
-        analytics.logEvent(AnalyticsEvent.mqttReconnects, parameters: anyNamed('parameters')),
-      );
-    });
-
-    test('mid-handshake, joins it and replaces it once it lands', () async {
-      final handshake = Completer<void>();
-      when(mqtt.start()).thenAnswer((_) => handshake.future);
-      final pending = initForeground();
-
-      final reopening = store.reopen();
-
-      verify(mqtt.start()).called(1);
-
-      handshake.complete();
-      await pending;
-      await reopening;
-
-      verify(mqtt.start()).called(1);
-    });
-  });
-
   group('drop counting', () {
     test('reports unwanted drops once, on leaving the foreground', () async {
       await initForeground();

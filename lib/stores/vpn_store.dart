@@ -43,7 +43,6 @@ abstract class _VpnStore extends VpnGuard with Store {
   _VpnStore({
     required ExternalApiService externalApiService,
     required MQTTService mqtt,
-    required MqttConnectionStore mqttConnection,
     required LocationsStore locationsStore,
     required LocationsService locationsService,
     required super.subscriptionStore,
@@ -72,7 +71,6 @@ abstract class _VpnStore extends VpnGuard with Store {
        _remoteConfigStore = remoteConfigStore,
        _externalApiService = externalApiService,
        _mqtt = mqtt,
-       _mqttConnection = mqttConnection,
        _locationsStore = locationsStore,
        _connectionsLimitStore = connectionsLimitStore,
        _analyticsStore = analyticsStore,
@@ -106,7 +104,6 @@ abstract class _VpnStore extends VpnGuard with Store {
   // Services & Repositories
   final ExternalApiService _externalApiService;
   final MQTTService _mqtt;
-  final MqttConnectionStore _mqttConnection;
   VpnRepository _vpnRepository;
   final WireguardRepository _wireguardRepository;
   final OpenVpnRepository _openVpnRepository;
@@ -352,8 +349,6 @@ abstract class _VpnStore extends VpnGuard with Store {
       _settings.clearConnectedAt().ignore();
       return;
     }
-    // A connection opened before the tunnel came up stays outside it on iOS.
-    unawaited(_mqttConnection.reopen());
     _disconnectReason = VpnDisconnectReason.user;
     // A stamp persisted by a previous run means this session was already up
     // before launch — keep its original start time so the clock survives

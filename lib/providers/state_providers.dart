@@ -125,7 +125,6 @@ final vpnStorePOD = Provider<VpnStore>((ref) {
     settings: ref.watch(connectionSettingsRepositoryPOD),
     externalApiService: externalApiService,
     mqtt: mqttService,
-    mqttConnection: ref.watch(mqttConnectionStorePOD),
     locationsStore: locationsStore,
     subscriptionStore: subscriptionStore,
     logger: logger,
