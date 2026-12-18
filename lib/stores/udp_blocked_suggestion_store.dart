@@ -46,9 +46,12 @@ abstract class _UdpBlockedSuggestionStore with Store {
   @observable
   int suggestionEpoch = 0;
 
+  /// Set once the switch itself failed, e.g. no TAP driver: accepting again fails the same way.
+  bool _switchFailed = false;
+
   @action
   void onUdpBlocked(String error) {
-    final suggest = isOpenVpnAvailable;
+    final suggest = isOpenVpnAvailable && !_switchFailed;
     // Raw detection — logged even when the fallback is unavailable, so the
     // blocked-network rate stays measurable independently of the remote flag.
     _analyticsStore.logEvent(
@@ -73,14 +76,19 @@ abstract class _UdpBlockedSuggestionStore with Store {
         : AnalyticsEvent.dpiProtocolFallbackDeclined,
   );
 
-  void onFallbackOutcome({required bool reconnected, Object? error}) => _analyticsStore.logEvent(
-    error == null && reconnected
-        ? AnalyticsEvent.dpiProtocolFallbackSucceeded
-        : AnalyticsEvent.dpiProtocolFallbackFailed,
-    parameters: {
-      'protocol': ProtocolType.openvpn.name,
-      'reconnected': reconnected,
-      if (error != null) 'error': error.toString(),
-    },
-  );
+  void onFallbackOutcome({required bool reconnected, Object? error}) {
+    if (error != null) {
+      _switchFailed = true;
+    }
+    _analyticsStore.logEvent(
+      error == null && reconnected
+          ? AnalyticsEvent.dpiProtocolFallbackSucceeded
+          : AnalyticsEvent.dpiProtocolFallbackFailed,
+      parameters: {
+        'protocol': ProtocolType.openvpn.name,
+        'reconnected': reconnected,
+        if (error != null) 'error': error.toString(),
+      },
+    );
+  }
 }
