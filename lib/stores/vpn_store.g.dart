@@ -409,11 +409,14 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _applyProtocol(
+  Future<bool> _applyProtocol(
     ProtocolType protocol, {
     VpnDisconnectReason reason = VpnDisconnectReason.user,
+    bool stored = true,
   }) {
-    return _$_applyProtocolAsyncAction.run(() => super._applyProtocol(protocol, reason: reason));
+    return _$_applyProtocolAsyncAction.run(
+      () => super._applyProtocol(protocol, reason: reason, stored: stored),
+    );
   }
 
   late final _$switchProtocolAndReconnectAsyncAction = AsyncAction(
