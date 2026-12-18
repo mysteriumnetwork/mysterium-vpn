@@ -107,6 +107,29 @@ void main() {
         ),
       );
     });
+
+    test('stops offering once the switch itself failed, as accepting would fail again', () {
+      // Windows without the TAP driver: every accept tore the working tunnel down.
+      store
+        ..onFallbackOutcome(reconnected: false, error: Exception('TAP_DRIVER_REQUIRED'))
+        ..onUdpBlocked('timeout');
+
+      expect(store.suggestionEpoch, 0);
+      verify(
+        analytics.logEvent(
+          AnalyticsEvent.udpBlocked,
+          parameters: {'error': 'timeout', 'suggested': false},
+        ),
+      ).called(1);
+    });
+
+    test('keeps offering after a switch that ran but did not reconnect', () {
+      store
+        ..onFallbackOutcome(reconnected: false)
+        ..onUdpBlocked('timeout');
+
+      expect(store.suggestionEpoch, 1);
+    });
   });
 
   group('funnel events', () {
