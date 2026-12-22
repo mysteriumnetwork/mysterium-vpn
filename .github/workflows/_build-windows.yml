@@ -30,6 +30,11 @@ on:
         required: false
         type: string
         default: "com.flutter.mysteriumvpn"
+      vless_core_artifact:
+        # Test builds only: a vless_core.exe built in this run instead of the release vless_dart pins.
+        required: false
+        type: string
+        default: ""
 
 jobs:
   release:
@@ -73,8 +78,36 @@ jobs:
           fvm dart run cider version "${{ inputs.build_version }}+${{ inputs.build_number }}"
           git diff
 
+      - name: Download the core built in this run
+        if: inputs.vless_core_artifact != ''
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ inputs.vless_core_artifact }}
+          path: vless-core-local
+
+      # vless_dart's CMake prefers a core in VLESS_LOCAL_CORE over the release it pins.
+      - name: Point vless_dart at it
+        if: inputs.vless_core_artifact != ''
+        shell: pwsh
+        run: |
+          $dir = (Resolve-Path vless-core-local).Path -replace '\\', '/'
+          Get-ChildItem $dir | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }
+          "VLESS_LOCAL_CORE=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Build Windows app
         run: fvm flutter build windows --no-pub --release --dart-define-from-file="${{ inputs.env_file }}"
+
+      # Before signing, which changes the hash.
+      - name: Check the bundled core is the one built in this run
+        if: inputs.vless_core_artifact != ''
+        shell: pwsh
+        run: |
+          $bundled = Get-ChildItem build/windows/x64/runner/Release -Recurse -Filter vless_core.exe | Select-Object -First 1
+          if (-not $bundled) { throw "vless_core.exe is not in the bundle" }
+          if ((Get-FileHash $bundled.FullName).Hash -ne (Get-FileHash vless-core-local/vless_core.exe).Hash) {
+            throw "The bundle carries a different vless_core.exe than the one built in this run"
+          }
+          Write-Host "Bundled $($bundled.FullName) is the core built in this run"
 
       # Scanners unpack the MSIX and judge each file alone, so the package signature is not enough.
       - name: Sign bundled binaries

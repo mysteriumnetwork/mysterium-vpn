@@ -1,0 +1,64 @@
+# Temporary, for manual testing (not for merge): a signed Windows build with
+# mysterium-vpn#1538 (this branch's base), wireguard_dart#80 (the ref in
+# pubspec.yaml), and vless-core#14 + #15 (built below from their merge).
+# Lives only on this branch; delete it with the branch.
+name: Windows test build (RU fixes)
+
+on:
+  push:
+    branches: [test/windows-ru-fixes]
+
+jobs:
+  core:
+    name: Build vless_core.exe from vless-core#14 + #15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: mysteriumnetwork/vless-core
+          ref: 61b63fee6de655e02b1da3ef7937abb15ba86c12
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: third_party/xray-mobile/go.mod
+          cache-dependency-path: third_party/xray-mobile/go.sum
+
+      # Cross-compiles with no cgo, and fetches wintun.dll pinned by hash.
+      - run: ./scripts/build_xray_windows.sh
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: vless-core-windows
+          path: |
+            Artifacts/vless_core.exe
+            Artifacts/wintun.dll
+          if-no-files-found: error
+
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+      # Above CI's run_number + 120, so this installs over a CI test build.
+      - id: version
+        run: |
+          echo "version=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//; s/+.*//' | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          echo "build=$(( ${{ github.run_number }} + 9000 ))" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Signed Windows test build
+    needs: [core, version]
+    uses: ./.github/workflows/_build-windows.yml
+    with:
+      build_version: ${{ needs.version.outputs.version }}
+      build_number: ${{ needs.version.outputs.build }}
+      application_name: "Mysterium VPN Test"
+      application_logo: "assets/logo/dev/desktop.png"
+      env_file: ".env.dev"
+      standalone_keyvault_certificate: "mysteriumvpn-gogetssl"
+      protocol_activation: "mysteriumvpntest"
+      identity_name: "com.flutter.mysteriumvpntest"
+      vless_core_artifact: vless-core-windows
+    secrets: inherit
