@@ -9,7 +9,7 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart' hide LoadingIndicator;
 
-class AppVersionUpdateSetting extends HookConsumerWidget {
+class AppVersionUpdateSetting extends ConsumerWidget {
   const AppVersionUpdateSetting({super.key});
 
   @override

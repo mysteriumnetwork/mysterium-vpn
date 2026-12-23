@@ -105,7 +105,7 @@ class HorizontalScrollIndicator extends HookWidget {
   }
 }
 
-class _Indicator extends HookWidget {
+class _Indicator extends StatelessWidget {
   const _Indicator({required this.scrollDirection});
 
   final ScrollDirection scrollDirection;

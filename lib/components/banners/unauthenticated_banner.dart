@@ -1,16 +1,15 @@
 import 'package:beamer/beamer.dart';
 import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/keys.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class UnauthenticatedBanner extends HookConsumerWidget {
+class UnauthenticatedBanner extends StatelessWidget {
   const UnauthenticatedBanner({super.key = K.unauthenticatedBanner});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     void handlePressed() {
       Beamer.of(context).beamToNamed(Routes.platformLogin.path);
     }

@@ -18,7 +18,7 @@ part 'manage_on_web_view.dart';
 part 'max_plan_view.dart';
 part 'products_browsing_view.dart';
 
-class HomeProductsTab extends HookConsumerWidget {
+class HomeProductsTab extends ConsumerWidget {
   const HomeProductsTab({super.key});
 
   @override
