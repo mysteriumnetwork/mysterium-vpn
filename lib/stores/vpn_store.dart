@@ -1088,12 +1088,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     TimeoutException() => 'connectionTimeout',
     UnavailableLocationException() => 'locationUnavailable',
     DeviceLimitReachedException() => 'deviceLimitReached',
-    _ => _isTooManyRequests(errorCode) ? 'tooManyRequests' : 'failedToConnect($errorCode)',
+    ApiException(kind: ApiErrorKind.tooManyRequests) => 'tooManyRequests',
+    _ => 'failedToConnect($errorCode)',
   };
-
-  // Matches ApiErrorsInterceptor: both the backend 4029 and HTTP 429 mean
-  // "too many requests".
-  bool _isTooManyRequests(int errorCode) => errorCode == 4029 || errorCode == 429;
 
   void _handleConnectionTimeout(
     TimeoutException e,
@@ -1156,10 +1153,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   // from the snackbar.
   VpnError? _buildConnectionError(Object e, int errorCode) => switch (e) {
     UnavailableLocationException() || DeviceLimitReachedException() => null,
-    _ =>
-      _isTooManyRequests(errorCode)
-          ? const VpnError(VpnErrorType.tooManyRequests)
-          : VpnError(VpnErrorType.failedToConnect, errorCode: errorCode),
+    ApiException(kind: ApiErrorKind.tooManyRequests) => const VpnError(
+      VpnErrorType.tooManyRequests,
+    ),
+    _ => VpnError(VpnErrorType.failedToConnect, errorCode: errorCode),
   };
 
   // ==================== Connection Completion ====================

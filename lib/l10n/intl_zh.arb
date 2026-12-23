@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "无法连接到服务器。请检查网络连接后重试。",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "我们遇到临时网络问题。请稍后重试。",
   "@serviceUnavailableError": {},
   "settingManageBtn": "管理",

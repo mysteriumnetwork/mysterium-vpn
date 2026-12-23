@@ -59,6 +59,7 @@ void main() {
         RequestOptions(),
         'boom',
         code: 500,
+        kind: ApiErrorKind.server,
         identifier: 'id',
         endpoint: '/a',
         severity: ExceptionSeverity.medium,

@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/interceptors/api_errors.dart';
 import 'package:mysterium_vpn/common/interceptors/connection_errors.dart';
-import 'package:mysterium_vpn/generated/l10n.dart';
 
 import '../../support/fake_connectivity.dart';
 
@@ -90,36 +90,92 @@ void main() {
     });
   });
 
-  group('ApiErrorsInterceptor messages', () {
-    test('a 503 shows the localized message, not the HTTP client text', () async {
-      final adapter = _StubAdapter((_) async => _json('{"status":503}', 503));
-      final error = await failure(dioWith([ApiErrorsInterceptor()], adapter));
+  group('ConnectionErrorsInterceptor kinds', () {
+    test('no connectivity is offline, stopped before dispatch', () async {
+      installFakeConnectivity(results: const [ConnectivityResult.none]);
+      final error = await failure(dioWith([ConnectionErrorsInterceptor()], refused));
 
-      expect(error.message, S.current.serviceUnavailableError);
+      expect(error.kind, ApiErrorKind.offline);
+      expect(error.code, 0);
     });
 
-    test('a body without an error key shows the generic message', () async {
-      final adapter = _StubAdapter((_) async => _json('{"detail":"x"}', 500));
-      final error = await failure(dioWith([ApiErrorsInterceptor()], adapter));
+    test('a connection error is unreachable', () async {
+      final error = await failure(dioWith([ConnectionErrorsInterceptor()], refused));
 
-      expect(error.message, S.current.somethingWentWrong);
+      expect(error.kind, ApiErrorKind.unreachable);
+      expect(error.code, 1);
+      // Analytics sends message; the transport detail would split it per host.
+      expect(error.message, 'Server unreachable');
+    });
+  });
+
+  group('ApiErrorsInterceptor kinds', () {
+    Future<ApiException> answered(ResponseBody body) =>
+        failure(dioWith([ApiErrorsInterceptor()], _StubAdapter((_) async => body)));
+
+    test('a 503 is unavailable', () async {
+      final error = await answered(_json('{"status":503}', 503));
+
+      expect(error.kind, ApiErrorKind.unavailable);
+      expect(error.serverMessage, isNull);
     });
 
-    test('a non-JSON failure shows the generic message', () async {
-      final adapter = _StubAdapter((_) async => ResponseBody.fromString('Bad Gateway', 502));
-      final error = await failure(dioWith([ApiErrorsInterceptor()], adapter));
+    test('a 503 in the body is unavailable', () async {
+      final error = await answered(_json('{"status":503}', 500));
 
-      expect(error.message, S.current.somethingWentWrong);
+      expect(error.kind, ApiErrorKind.unavailable);
+    });
+
+    test('HTTP 429 and the backend 4029 are too many requests', () async {
+      final http = await answered(_json('{}', 429));
+      final backend = await answered(_json('{"error":{"code":"4029","message":"Slow down"}}', 400));
+
+      expect(http.kind, ApiErrorKind.tooManyRequests);
+      expect(backend.kind, ApiErrorKind.tooManyRequests);
+    });
+
+    test('a non-JSON 429 is too many requests too', () async {
+      final error = await answered(ResponseBody.fromString('Too Many Requests', 429));
+
+      expect(error.kind, ApiErrorKind.tooManyRequests);
+    });
+
+    test('a body without an error key is a server error with no message', () async {
+      final error = await answered(_json('{"detail":"x"}', 500));
+
+      expect(error.kind, ApiErrorKind.server);
+      expect(error.serverMessage, isNull);
+    });
+
+    test('a non-JSON failure is a server error with no message', () async {
+      final error = await answered(ResponseBody.fromString('Bad Gateway', 502));
+
+      expect(error.kind, ApiErrorKind.server);
+      expect(error.serverMessage, isNull);
+      expect(error.code, 502);
     });
 
     test('a server-provided message is kept', () async {
-      final adapter = _StubAdapter(
-        (_) async => _json('{"error":{"code":"4001","message":"Plan expired"}}', 400),
+      final error = await answered(
+        _json('{"error":{"code":"4001","message":"Plan expired"}}', 400),
       );
-      final error = await failure(dioWith([ApiErrorsInterceptor()], adapter));
 
-      expect(error.message, 'Plan expired');
+      expect(error.kind, ApiErrorKind.server);
+      expect(error.serverMessage, 'Plan expired');
       expect(error.code, 4001);
+      expect(error.errorCode, '4001');
+    });
+
+    test('a server message that is not text is ignored', () async {
+      final error = await answered(_json('{"error":{"message":42}}', 400));
+
+      expect(error.serverMessage, isNull);
+    });
+
+    test('a blank server message is ignored', () async {
+      final error = await answered(_json('{"error":{"code":"4001","message":" "}}', 400));
+
+      expect(error.serverMessage, isNull);
     });
   });
 }

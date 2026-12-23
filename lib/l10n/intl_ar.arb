@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "تعذّر الاتصال بالخادم. يُرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "نواجه مشكلات مؤقتة في الشبكة. يُرجى المحاولة لاحقًا..",
   "@serviceUnavailableError": {},
   "settingManageBtn": "إدارة",

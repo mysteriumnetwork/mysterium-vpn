@@ -213,6 +213,7 @@ void main() {
           RequestOptions(),
           'limit',
           code: 403,
+          kind: ApiErrorKind.server,
           identifier: 'device_limit',
           endpoint: '/connection/connect-vless',
           severity: ExceptionSeverity.high,

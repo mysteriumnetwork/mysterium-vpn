@@ -11,6 +11,7 @@ void main() {
     RequestOptions(),
     'bad request',
     code: 400,
+    kind: ApiErrorKind.server,
     identifier: 'identifier',
     endpoint: '/x',
     severity: ExceptionSeverity.low,

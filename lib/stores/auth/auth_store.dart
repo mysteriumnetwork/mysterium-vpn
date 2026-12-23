@@ -164,7 +164,7 @@ abstract class _AuthStore with Store {
       }
 
       _logger.handle(e, stackTrace);
-      _emitError(AuthError(AuthErrorType.serverMessage, e.message));
+      _emitError(AuthError(AuthErrorType.apiError, e));
     } catch (e, stackTrace) {
       _logger.handle(e, stackTrace);
       _emitError(const AuthError(AuthErrorType.authenticationFailed));
@@ -179,7 +179,7 @@ abstract class _AuthStore with Store {
       authenticateFeature = pending;
       authTokens = await pending;
     } on ApiException catch (e) {
-      _emitError(AuthError(AuthErrorType.serverMessage, e.message));
+      _emitError(AuthError(AuthErrorType.apiError, e));
       return;
     } catch (e) {
       _emitError(const AuthError(AuthErrorType.authenticationFailed));
@@ -263,9 +263,7 @@ abstract class _AuthStore with Store {
       this.email = email;
       return code;
     } catch (e) {
-      _emitError(
-        e is ApiException ? AuthError(AuthErrorType.serverMessage, e.message) : AuthError.generic,
-      );
+      _emitError(e is ApiException ? AuthError(AuthErrorType.apiError, e) : AuthError.generic);
 
       rethrow;
     }

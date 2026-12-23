@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "サーバーに接続できません。インターネット接続を確認して、もう一度お試しください。",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "一時的なネットワークの問題が発生しています。後でもう一度お試しください。",
   "@serviceUnavailableError": {},
   "settingManageBtn": "管理",

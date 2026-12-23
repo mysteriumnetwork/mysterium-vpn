@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "No se puede conectar con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "Estamos teniendo problemas temporales de red. Inténtalo de nuevo más tarde..",
   "@serviceUnavailableError": {},
   "settingManageBtn": "Gestionar",

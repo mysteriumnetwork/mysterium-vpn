@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
-import 'package:mysterium_vpn/generated/l10n.dart';
+import 'package:mysterium_vpn/common/utils/resolve_error_msg.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 // Local messengers registered by open modals, most recent last. Snackbars go
@@ -76,5 +76,5 @@ void showSnackbarContent(Widget content, {Duration duration = const Duration(sec
 }
 
 void showError(Object? error) {
-  showSnackbar(error?.toString() ?? S.current.somethingWentWrong);
+  showSnackbar(resolveErrorMessage(error));
 }

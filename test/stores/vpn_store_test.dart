@@ -718,6 +718,7 @@ void main() {
             RequestOptions(),
             'Location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'LocationUnavailable',
             endpoint: '/config',
             severity: ExceptionSeverity.low,
@@ -774,6 +775,7 @@ void main() {
             RequestOptions(),
             'Location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'LocationUnavailable',
             endpoint: '/config',
             severity: ExceptionSeverity.low,
@@ -816,6 +818,7 @@ void main() {
             RequestOptions(),
             'Some other error',
             code: 1234,
+            kind: ApiErrorKind.server,
             identifier: 'Some error',
             endpoint: '/config',
             severity: ExceptionSeverity.medium,
@@ -1553,6 +1556,7 @@ void main() {
             RequestOptions(path: '/connect'),
             'location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'id',
             endpoint: '/connect',
             severity: ExceptionSeverity.medium,
@@ -4283,6 +4287,7 @@ void main() {
         RequestOptions(path: '/connect'),
         'no answer',
         code: code,
+        kind: code == 0 ? ApiErrorKind.offline : ApiErrorKind.unreachable,
         identifier: 'no answer',
         endpoint: '/connect',
         severity: ExceptionSeverity.low,
@@ -4292,6 +4297,7 @@ void main() {
         RequestOptions(path: '/connect'),
         'refused',
         code: 500,
+        kind: ApiErrorKind.server,
         identifier: 'refused',
         endpoint: '/connect',
         severity: ExceptionSeverity.high,
@@ -4302,12 +4308,17 @@ void main() {
       );
 
       /// An answer from something in between; the backend's own are JSON.
-      ApiException answered(int status, {bool json = false}) {
+      ApiException answered(
+        int status, {
+        bool json = false,
+        ApiErrorKind kind = ApiErrorKind.server,
+      }) {
         final options = RequestOptions(path: '/connect');
         return ApiException(
           options,
           'answered',
           code: status,
+          kind: kind,
           identifier: 'answered',
           endpoint: '/connect',
           severity: ExceptionSeverity.medium,
@@ -4456,6 +4467,12 @@ void main() {
         expect(calls, ['fetch']);
         expect(vpnStore.connectionError, isNotNull);
         expect(vpnStore.location?.countryCode, 'fr');
+      });
+
+      test('reports too many requests when the backend rate-limits the switch', () async {
+        failures = [answered(429, json: true, kind: ApiErrorKind.tooManyRequests)];
+        await vpnStore.manageConnection(location: germany);
+        expect(vpnStore.connectionError?.type, VpnErrorType.tooManyRequests);
       });
 
       test('stays connected when there is no network to try', () async {
