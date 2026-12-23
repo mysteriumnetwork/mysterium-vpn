@@ -27,32 +27,20 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<void> init() async {
-    await _initWireguardKey();
-  }
-
-  Future<void> _initWireguardKey() async {
     try {
-      _wireguardKey = await _wireguardKeyRepository.getWireguardKey();
-    } catch (e) {
-      logger.handle(e);
+      await _getWireguardKey();
+    } catch (e, stack) {
+      logger.handle(e, stack);
     }
   }
 
   Future<void> _regenerateWireguardKey() async {
-    try {
-      await disconnect();
-      _wireguardKey = await _wireguardKeyRepository.regenerateWireguardKeys();
-    } catch (e) {
-      logger.handle(e);
-    }
+    await disconnect();
+    _wireguardKey = await _wireguardKeyRepository.regenerateWireguardKeys();
   }
 
-  Future<KeyPair> _getWireguardKey() async {
-    if (_wireguardKey == null) {
-      await _initWireguardKey();
-    }
-    return _wireguardKey!;
-  }
+  Future<KeyPair> _getWireguardKey() async =>
+      _wireguardKey ??= await _wireguardKeyRepository.getWireguardKey();
 
   @override
   Future<void> setupTunnel() async {
