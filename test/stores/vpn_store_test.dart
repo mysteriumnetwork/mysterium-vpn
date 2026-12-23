@@ -2849,6 +2849,42 @@ void main() {
           });
         });
 
+        test('keeps the session made after a rollback when the OpenVPN status answers late', () {
+          FakeAsync().run((async) {
+            stubFakeAsyncStatus();
+            final events = StreamController<VpnConnectionStatus>();
+            when(mockWireguardRepo.statusStream()).thenAnswer((_) => events.stream);
+            final status = Completer<VpnConnectionStatus>();
+            when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) => status.future);
+            final store = buildStore();
+            async.flushMicrotasks();
+
+            unawaited(
+              store
+                  .switchProtocolAndReconnect(ProtocolType.openvpn)
+                  .catchError((Object _) => ProtocolSwitchOutcome.notReconnected),
+            );
+            async.flushMicrotasks();
+            // Reported by WireGuard's teardown, once OpenVPN has taken its place.
+            events.add(VpnConnectionStatus.disconnected);
+            async.elapse(const Duration(seconds: 11));
+
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+            when(mockWireguardRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            events.add(VpnConnectionStatus.connected);
+            async.flushMicrotasks();
+            expect(store.isConnected, true);
+
+            status.complete(VpnConnectionStatus.disconnected);
+            async.flushMicrotasks();
+
+            expect(store.isConnected, true);
+            unawaited(events.close());
+          });
+        });
+
         group('a pick made while a connect waits to fetch', () {
           /// Picks VLESS once the connect is past its checks; its engine takes [check] to start.
           VpnStore pickMidConnect(FakeAsync async, Duration check) {

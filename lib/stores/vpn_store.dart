@@ -739,7 +739,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       // already connected (race between the connect handshake and the status
       // stream). Poll the real status and short-circuit so we don't clobber
       // the connected state with a delayed transitional event.
-      final checkStatus = await _vpnRepository.currentStatus();
+      final checkStatus = await _repositoryOf(engine).currentStatus();
       if (checkStatus == VpnConnectionStatus.connected) {
         _connectionStatus = checkStatus;
         return;
