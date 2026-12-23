@@ -286,21 +286,6 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.mapConfig,
     name: 'RemoteConfigStoreBase.mapConfig',
   )).value;
-  Computed<String?>? _$limitedTimeOfferIdComputed;
-
-  @override
-  String? get limitedTimeOfferId => (_$limitedTimeOfferIdComputed ??= Computed<String?>(
-    () => super.limitedTimeOfferId,
-    name: 'RemoteConfigStoreBase.limitedTimeOfferId',
-  )).value;
-  Computed<DateTime?>? _$limitedTimeOfferExpiryDateComputed;
-
-  @override
-  DateTime? get limitedTimeOfferExpiryDate =>
-      (_$limitedTimeOfferExpiryDateComputed ??= Computed<DateTime?>(
-        () => super.limitedTimeOfferExpiryDate,
-        name: 'RemoteConfigStoreBase.limitedTimeOfferExpiryDate',
-      )).value;
   Computed<bool>? _$isProtocolPickerAvailableComputed;
 
   @override
@@ -491,8 +476,6 @@ userIntentBlacklist: ${userIntentBlacklist},
 userIntentsRefreshInterval: ${userIntentsRefreshInterval},
 recentLocationsLimit: ${recentLocationsLimit},
 mapConfig: ${mapConfig},
-limitedTimeOfferId: ${limitedTimeOfferId},
-limitedTimeOfferExpiryDate: ${limitedTimeOfferExpiryDate},
 isProtocolPickerAvailable: ${isProtocolPickerAvailable},
 vlessEnabled: ${vlessEnabled},
 planFeatures: ${planFeatures},
