@@ -3344,6 +3344,7 @@ void main() {
 
                 expect(store.isConnected, true);
                 expect(store.location, paris);
+                unawaited(events.close());
               });
             });
           }
