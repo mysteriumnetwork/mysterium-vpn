@@ -16,6 +16,7 @@ export 'news_category.dart';
 export 'news_filter.dart';
 export 'orientation_type.dart';
 export 'products_screen_variant.dart';
+export 'protocol_switch_outcome.dart';
 export 'protocol_type.dart';
 export 'rate_connection.dart';
 export 'redirect_source.dart';

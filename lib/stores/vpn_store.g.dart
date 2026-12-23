@@ -425,7 +425,7 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<bool> switchProtocolAndReconnect(ProtocolType protocol) {
+  Future<ProtocolSwitchOutcome> switchProtocolAndReconnect(ProtocolType protocol) {
     return _$switchProtocolAndReconnectAsyncAction.run(
       () => super.switchProtocolAndReconnect(protocol),
     );

@@ -7,6 +7,9 @@ import 'package:mysterium_vpn/stores/vpn_protocol_store.dart';
 
 part 'udp_blocked_suggestion_store.g.dart';
 
+/// Only in the error's text: openvpn_dart wraps the platform exception that carries it.
+const _tapDriverMissing = 'TAP_DRIVER_REQUIRED';
+
 // ignore: library_private_types_in_public_api
 class UdpBlockedSuggestionStore = _UdpBlockedSuggestionStore with _$UdpBlockedSuggestionStore;
 
@@ -46,12 +49,12 @@ abstract class _UdpBlockedSuggestionStore with Store {
   @observable
   int suggestionEpoch = 0;
 
-  /// Set once the switch itself failed, e.g. no TAP driver: accepting again fails the same way.
-  bool _switchFailed = false;
+  /// Set once OpenVPN turned out to have no driver, which fails every later switch too.
+  bool _openVpnUnusable = false;
 
   @action
   void onUdpBlocked(String error) {
-    final suggest = isOpenVpnAvailable && !_switchFailed;
+    final suggest = isOpenVpnAvailable && !_openVpnUnusable;
     // Raw detection — logged even when the fallback is unavailable, so the
     // blocked-network rate stays measurable independently of the remote flag.
     _analyticsStore.logEvent(
@@ -76,19 +79,29 @@ abstract class _UdpBlockedSuggestionStore with Store {
         : AnalyticsEvent.dpiProtocolFallbackDeclined,
   );
 
-  void onFallbackOutcome({required bool reconnected, Object? error}) {
-    if (error != null) {
-      _switchFailed = true;
+  void onFallbackOutcome(ProtocolSwitchOutcome outcome) {
+    // The user or a flag took it elsewhere, which says nothing about the fallback.
+    if (outcome == ProtocolSwitchOutcome.superseded) {
+      return;
     }
-    _analyticsStore.logEvent(
-      error == null && reconnected
-          ? AnalyticsEvent.dpiProtocolFallbackSucceeded
-          : AnalyticsEvent.dpiProtocolFallbackFailed,
-      parameters: {
-        'protocol': ProtocolType.openvpn.name,
-        'reconnected': reconnected,
-        if (error != null) 'error': error.toString(),
-      },
-    );
+    _logOutcome(reconnected: outcome == ProtocolSwitchOutcome.switched);
   }
+
+  void onFallbackError(Object error) {
+    if (error.toString().contains(_tapDriverMissing)) {
+      _openVpnUnusable = true;
+    }
+    _logOutcome(reconnected: false, error: error);
+  }
+
+  void _logOutcome({required bool reconnected, Object? error}) => _analyticsStore.logEvent(
+    reconnected
+        ? AnalyticsEvent.dpiProtocolFallbackSucceeded
+        : AnalyticsEvent.dpiProtocolFallbackFailed,
+    parameters: {
+      'protocol': ProtocolType.openvpn.name,
+      'reconnected': reconnected,
+      if (error != null) 'error': error.toString(),
+    },
+  );
 }

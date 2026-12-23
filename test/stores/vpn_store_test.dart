@@ -2632,7 +2632,38 @@ void main() {
         test('reports the reconnect outcome to its caller', () async {
           final store = await connectedOverWireguard();
 
-          expect(await store.switchProtocolAndReconnect(ProtocolType.openvpn), true);
+          expect(
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            ProtocolSwitchOutcome.switched,
+          );
+          await store.disposeStore();
+        });
+
+        test('reports a reconnect that failed', () async {
+          final store = await connectedOverWireguard();
+          when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenThrow(VpnConnectException('OpenVPN failed to start'));
+
+          expect(
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            ProtocolSwitchOutcome.notReconnected,
+          );
+          await store.disposeStore();
+        });
+
+        test('reports a reconnect that a later pick ended as superseded', () async {
+          final store = await connectedOverWireguard();
+          final connecting = Completer<void>();
+          when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) => connecting.future);
+
+          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.vless);
+          await pumpEventQueue();
+          connecting.completeError(VpnConnectException('OpenVPN stopped'));
+
+          expect(await switched, ProtocolSwitchOutcome.superseded);
           await store.disposeStore();
         });
 
@@ -2680,7 +2711,7 @@ void main() {
           final store = await connectedOverWireguard();
           clearInteractions(mockAnalytics);
 
-          expect(await store.switchProtocolAndReconnect(ProtocolType.openvpn), true);
+          await store.switchProtocolAndReconnect(ProtocolType.openvpn);
 
           verify(mockOpenVpnRepo.init()).called(1);
           expect(successLabels(), [ProtocolType.openvpn]);
@@ -2727,7 +2758,7 @@ void main() {
             unawaited(
               store.switchProtocolAndReconnect(ProtocolType.openvpn).catchError((Object e) {
                 failure = e;
-                return false;
+                return ProtocolSwitchOutcome.notReconnected;
               }),
             );
             async.elapse(const Duration(seconds: 9));
@@ -2751,7 +2782,10 @@ void main() {
           when(mockVpnProtocolStore.setProtocol(any)).thenAnswer((_) async {});
           clearInteractions(mockWireguardRepo);
 
-          expect(await store.switchProtocolAndReconnect(ProtocolType.openvpn), false);
+          expect(
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            ProtocolSwitchOutcome.superseded,
+          );
 
           // Reconnected rather than left down with nothing said.
           verify(wireguardFetch()).called(1);
@@ -2852,7 +2886,7 @@ void main() {
           pickProtocol(ProtocolType.vless);
           teardown.complete(true);
 
-          expect(await switched, false);
+          expect(await switched, ProtocolSwitchOutcome.superseded);
           await pumpEventQueue();
           verifyNever(mockVpnProtocolStore.setProtocol(any));
           verifyNever(mockOpenVpnRepo.init());
@@ -2895,7 +2929,7 @@ void main() {
         group('overtaken while OpenVPN starts', () {
           late Completer<void> starting;
           late VpnStore store;
-          late Future<bool> switched;
+          late Future<ProtocolSwitchOutcome> switched;
 
           setUp(() async {
             store = await connectedOverWireguard();
@@ -2921,7 +2955,7 @@ void main() {
           test('the later pick wins once OpenVPN is up', () async {
             starting.complete();
 
-            expect(await switched, false);
+            expect(await switched, ProtocolSwitchOutcome.superseded);
             await expectEndsOnVless();
           });
 

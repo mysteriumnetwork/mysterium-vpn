@@ -163,15 +163,15 @@ void useHomeAutorun() {
               return null;
             }
             try {
-              final reconnected = await vpnStore.switchProtocolAndReconnect(ProtocolType.openvpn);
-              udpBlockedSuggestionStore.onFallbackOutcome(reconnected: reconnected);
-              if (reconnected) {
+              final outcome = await vpnStore.switchProtocolAndReconnect(ProtocolType.openvpn);
+              udpBlockedSuggestionStore.onFallbackOutcome(outcome);
+              if (outcome == ProtocolSwitchOutcome.switched) {
                 showSnackbar(S.current.udpBlockedSwitched, type: SnackbarType.success);
               }
             } catch (e) {
               // A connect failure already surfaces via connectionError; this
               // covers the switch itself failing, which otherwise says nothing.
-              udpBlockedSuggestionStore.onFallbackOutcome(reconnected: false, error: e);
+              udpBlockedSuggestionStore.onFallbackError(e);
               showSnackbar(S.current.somethingWentWrong);
             }
             return null;

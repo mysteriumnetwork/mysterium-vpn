@@ -453,12 +453,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// Persists [protocol], swaps the repository, and restores the session the
   /// user had: same location, intent and target IP.
   ///
-  /// Returns whether the user ended up connected on [protocol] — trivially true
-  /// when the tunnel was already down and there was nothing to restore. A failed
-  /// reconnect surfaces through `connectionError` like any other connect failure.
-  /// Throws after the teardown if [protocol] fails to start; the previous one stays selected.
+  /// A failed reconnect surfaces through `connectionError` like any other connect failure.
+  /// Throws if [protocol] fails to start, leaving the previous one selected.
   @action
-  Future<bool> switchProtocolAndReconnect(ProtocolType protocol) async {
+  Future<ProtocolSwitchOutcome> switchProtocolAndReconnect(ProtocolType protocol) async {
     // Captured up front — the teardown inside _applyProtocol clears all three.
     final wasConnected = isConnected;
     final location = _sessionRetargetLocation;
@@ -489,24 +487,26 @@ abstract class _VpnStore extends VpnGuard with Store {
       stored: false,
     );
     if (!applied) {
-      // A later pick overtook it, and the engine follows that one.
-      return false;
+      return ProtocolSwitchOutcome.superseded;
     }
     await _protocolStore.setProtocol(protocol);
     final selected = _protocolStore.protocol;
     if (selected != protocol) {
-      // Turned down, e.g. its flag went off while the offer was open: back to the session it had.
+      // Turned down, e.g. its flag went off while the offer was open.
       final restored = await _applyProtocol(selected, reason: VpnDisconnectReason.appInitiated);
       if (restored && wasConnected) {
         await reconnect();
       }
-      return false;
+      return ProtocolSwitchOutcome.superseded;
     }
 
-    if (!wasConnected) {
-      return true;
+    if (!wasConnected || await reconnect()) {
+      return ProtocolSwitchOutcome.switched;
     }
-    return reconnect();
+    // A pick made during the reconnect ended it, not the network.
+    return _protocolStore.protocol == protocol
+        ? ProtocolSwitchOutcome.notReconnected
+        : ProtocolSwitchOutcome.superseded;
   }
 
   /// Starts the engine a switch moved to. Bounded, as later picks wait on it:
