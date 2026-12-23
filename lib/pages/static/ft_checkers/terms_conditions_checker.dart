@@ -12,7 +12,7 @@ import 'package:mysterium_vpn/stores/terms_conditions_store.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 /// Blocks the app until the user accepts terms the backend flags as pending.
-class TermsConditionsChecker extends HookConsumerWidget {
+class TermsConditionsChecker extends ConsumerWidget {
   const TermsConditionsChecker({required this.child, super.key});
 
   final Widget child;

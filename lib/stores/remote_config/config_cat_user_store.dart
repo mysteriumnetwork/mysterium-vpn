@@ -12,7 +12,6 @@ import 'package:talker/talker.dart';
 
 part 'config_cat_user_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class ConfigCatUserStore = _ConfigCatUserStore with _$ConfigCatUserStore;
 
 abstract class _ConfigCatUserStore with Store, Disposeable {

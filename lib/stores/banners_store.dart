@@ -6,7 +6,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'banners_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class BannersStore = _BannersStore with _$BannersStore;
 
 abstract class _BannersStore with Store {

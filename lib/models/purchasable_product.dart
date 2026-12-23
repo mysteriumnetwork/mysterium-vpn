@@ -3,12 +3,10 @@ import 'package:mobx/mobx.dart';
 import 'package:money2/money2.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
-import 'package:mysterium_vpn/models/models.dart';
 import 'package:vpn_api/vpn_api.dart';
 
 part 'purchasable_product.g.dart';
 
-// ignore: library_private_types_in_public_api
 class PurchasableProduct = _PurchasableProduct with _$PurchasableProduct;
 
 abstract class _PurchasableProduct with Store {
@@ -21,7 +19,6 @@ abstract class _PurchasableProduct with Store {
     required this.currencyCode,
     required this.introductoryPrice,
     required this.hasIntroductoryPrice,
-    required this.offers,
   });
 
   final SubscriptionConfigResponsePlansInner planDetails;
@@ -31,7 +28,6 @@ abstract class _PurchasableProduct with Store {
   final String currencyCode;
   final double? introductoryPrice;
   final bool hasIntroductoryPrice;
-  final List<ProductOffer> offers;
 
   late final currency = currencySymbol.isEmpty ? currencyCode : currencySymbol;
 

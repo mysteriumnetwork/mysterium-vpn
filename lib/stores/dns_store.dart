@@ -11,7 +11,6 @@ const _initialMalwareBlockerValue = false;
 const _initialNotSafeContentBlockerValue = false;
 const _defaultDNSAddress = '1.1.1.1';
 
-// ignore: library_private_types_in_public_api
 class DNSStore = _DNSStore with _$DNSStore;
 
 abstract class _DNSStore with Store {
@@ -102,8 +101,8 @@ abstract class _DNSStore with Store {
   Future<bool> _getAndSetMalwareBlockerContent() async {
     try {
       return await _settings.malwareContentBlocker();
-    } catch (e) {
-      _logger.handle(e);
+    } catch (e, stack) {
+      _logger.handle(e, stack);
       return false;
     }
   }
@@ -112,8 +111,8 @@ abstract class _DNSStore with Store {
   Future<bool> _getAndSetNotSafeContentBlocker() async {
     try {
       return await _settings.notSafeContentBlocker();
-    } catch (e) {
-      _logger.handle(e);
+    } catch (e, stack) {
+      _logger.handle(e, stack);
       return false;
     }
   }

@@ -9,6 +9,16 @@ builders:
 targets:
   $default:
     builders:
+      freezed:freezed:
+        generate_for:
+          - lib/models/**
+      json_serializable:json_serializable:
+        generate_for:
+          - lib/models/**
+      mobx_codegen:mobx_generator:
+        generate_for:
+          - lib/stores/**
+          - lib/models/**
       flutter_gen_runner: # or flutter_gen
         options:
           output: lib/gen/ # Optional

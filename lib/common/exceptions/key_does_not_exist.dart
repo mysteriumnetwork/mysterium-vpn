@@ -1,0 +1,1 @@
+class KeyDoesNotExistException implements Exception {}

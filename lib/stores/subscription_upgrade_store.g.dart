@@ -25,37 +25,12 @@ mixin _$SubscriptionUpgradeStore on _SubscriptionUpgradeStore, Store {
         () => super.currentProduct,
         name: '_SubscriptionUpgradeStore.currentProduct',
       )).value;
-  Computed<PurchasableProduct?>? _$upgradeProductComputed;
-
-  @override
-  PurchasableProduct? get upgradeProduct =>
-      (_$upgradeProductComputed ??= Computed<PurchasableProduct?>(
-        () => super.upgradeProduct,
-        name: '_SubscriptionUpgradeStore.upgradeProduct',
-      )).value;
-  Computed<int?>? _$upgradeDiscountPercentComputed;
-
-  @override
-  int? get upgradeDiscountPercent => (_$upgradeDiscountPercentComputed ??= Computed<int?>(
-    () => super.upgradeDiscountPercent,
-    name: '_SubscriptionUpgradeStore.upgradeDiscountPercent',
-  )).value;
-  Computed<bool>? _$isEligibleForUpgradeComputed;
-
-  @override
-  bool get isEligibleForUpgrade => (_$isEligibleForUpgradeComputed ??= Computed<bool>(
-    () => super.isEligibleForUpgrade,
-    name: '_SubscriptionUpgradeStore.isEligibleForUpgrade',
-  )).value;
 
   @override
   String toString() {
     return '''
 purchasableProducts: ${purchasableProducts},
-currentProduct: ${currentProduct},
-upgradeProduct: ${upgradeProduct},
-upgradeDiscountPercent: ${upgradeDiscountPercent},
-isEligibleForUpgrade: ${isEligibleForUpgrade}
+currentProduct: ${currentProduct}
     ''';
   }
 }

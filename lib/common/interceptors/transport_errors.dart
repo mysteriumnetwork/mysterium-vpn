@@ -11,9 +11,8 @@ import 'package:dio/dio.dart';
 /// mapping misses — it reaches the caller as a phantom 500. Typical source is a
 /// pooled keep-alive socket the OS reaped while the app was backgrounded.
 ///
-/// Must sit ahead of `RetryRequestInterceptor`, which is why
-/// `ConnectionErrorsInterceptor` cannot do this itself: it rejects, ending the
-/// chain before the retries run.
+/// Must sit ahead of `RetryRequestInterceptor`; `ConnectionErrorsInterceptor`
+/// runs after the retries, so it cannot do this itself.
 class TransportErrorsInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {

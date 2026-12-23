@@ -11,7 +11,7 @@
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0-blue.svg" alt="License: GPL-2.0"></a>
-    <img src="https://img.shields.io/badge/Flutter-3.44.7-02569B?logo=flutter&logoColor=white" alt="Flutter 3.44.7">
+    <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter&logoColor=white" alt="Flutter 3.47.9">
     <img src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows-8A2BE2" alt="Platforms">
   </p>
 </div>
@@ -52,7 +52,7 @@
 
 ### Prerequisites
 
-- [FVM](https://fvm.app) — the Flutter version (currently `3.44.7`) is pinned in `.fvmrc`
+- [FVM](https://fvm.app) — the Flutter version (currently `3.47.9`) is pinned in `.fvmrc`
 - `make`
 - Platform toolchains: Android Studio/SDK for Android, Xcode for iOS/macOS
 

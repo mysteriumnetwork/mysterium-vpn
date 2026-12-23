@@ -15,7 +15,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'analytics_store_windows.g.dart';
 
-// ignore: library_private_types_in_public_api
 class AnalyticsStoreWindows = _AnalyticsStoreWindows with _$AnalyticsStoreWindows;
 
 abstract class _AnalyticsStoreWindows with AnalyticsStore, Store {
@@ -224,9 +223,6 @@ class AnalyticsSession {
 
 /// Filter out non PageRoute ones
 bool defaultRouteFilter(Route<dynamic>? route) => route is PageRoute;
-
-/// Accepts any routes, e.g. the ones added via showDialog()
-bool anyRouteFilter(Route<dynamic>? route) => true;
 
 String? defaultNameExtractor(RouteSettings settings) => settings.name;
 

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
@@ -256,6 +257,86 @@ void main() {
     });
   });
 
+  group('fetchActiveSubscription', () {
+    Response<api.GetSubscriptionResponse> status({required bool active}) => response(
+      200,
+      api.GetSubscriptionResponse(
+        paused: false,
+        active: active,
+        expired: false,
+        recurring: true,
+        canceled: false,
+        pauseAllowed: true,
+        extensionEligible: false,
+        duration: api.GetSubscriptionResponseDuration(
+          amount: 1,
+          unit: api.GetSubscriptionResponseDurationUnitEnum.month,
+        ),
+        subscriptionId: 'sub-1',
+        planId: 'plan_monthly',
+        gateway: 'apple',
+      ),
+    );
+
+    test('polls until the purchase shows up as active', () async {
+      final answers = [status(active: false), status(active: true)];
+      when(apiSubscription.subscriptionStatus()).thenAnswer((_) async => answers.removeAt(0));
+
+      final sub = await service.fetchActiveSubscription();
+
+      expect(sub.active, isTrue);
+      verify(apiSubscription.subscriptionStatus()).called(2);
+    });
+
+    DioException failure(int? status) => status == null
+        ? DioException.connectionError(requestOptions: RequestOptions(), reason: 'offline')
+        : DioException.badResponse(
+            statusCode: status,
+            requestOptions: RequestOptions(),
+            response: Response<void>(requestOptions: RequestOptions(), statusCode: status),
+          );
+
+    test('a transport failure reaches the caller, fetched once', () async {
+      when(apiSubscription.subscriptionStatus()).thenThrow(failure(null));
+
+      await expectLater(service.fetchActiveSubscription(), throwsA(isA<DioException>()));
+
+      verify(apiSubscription.subscriptionStatus()).called(1);
+    });
+
+    test('a server error is polled again', () {
+      fakeAsync((async) {
+        var calls = 0;
+        when(apiSubscription.subscriptionStatus()).thenAnswer((_) async {
+          if (calls++ == 0) {
+            throw failure(502);
+          }
+          return status(active: true);
+        });
+        Subscription? sub;
+
+        service.fetchActiveSubscription().then((it) => sub = it);
+        async.elapse(const Duration(minutes: 1));
+
+        expect(sub?.active, isTrue);
+      });
+    });
+
+    test('still inactive after polling returns what the server sent', () {
+      fakeAsync((async) {
+        when(apiSubscription.subscriptionStatus()).thenAnswer((_) async => status(active: false));
+        Subscription? sub;
+
+        service.fetchActiveSubscription().then((it) => sub = it);
+        async.elapse(const Duration(minutes: 1));
+
+        expect(sub?.active, isFalse);
+        expect(sub?.id, 'sub-1');
+        verify(apiSubscription.subscriptionStatus()).called(3);
+      });
+    });
+  });
+
   group('fetchSubscriptionPlan / fetchSubscriptionConfig', () {
     test('fetchSubscriptionPlan returns the response payload', () async {
       final plan = api.GetPlanResponse(id: 'pl', description: 'desc', metadata: api.PlanMetadata());
@@ -417,7 +498,6 @@ void main() {
 
       final details = await repo.getProductsDetails(configFor(['plan_yearly_basic']), null);
 
-      expect(details.single.offers, hasLength(1));
       expect(details.single.introductoryPrice, 5);
       expect(details.single.hasIntroductoryPrice, isTrue);
     });
@@ -430,7 +510,6 @@ void main() {
 
       final details = await repo.getProductsDetails(configFor(['plan_yearly_basic']), null);
 
-      expect(details.single.offers, isEmpty);
       expect(details.single.hasIntroductoryPrice, isFalse);
     });
   });

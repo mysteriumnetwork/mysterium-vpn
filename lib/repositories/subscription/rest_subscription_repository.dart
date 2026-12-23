@@ -54,7 +54,6 @@ class RestSubscriptionRepository extends SubscriptionRepository {
   @override
   Future<Subscription> verifyPurchase({
     required String serverVerificationData,
-    required String planId,
     required String transactionId,
   }) async {
     Response<void> res;
@@ -74,23 +73,39 @@ class RestSubscriptionRepository extends SubscriptionRepository {
       );
     }
     if (res.statusCode == 200) {
-      return await fetchActiveSubscription(planId);
+      return await fetchActiveSubscription();
     } else {
       throw SubscriptionVerificationException();
     }
   }
 
-  Future<Subscription> fetchActiveSubscription(String planId) async => retry(
-    () async {
-      final subs = await fetchSubscriptionDetails();
-      if (subs.active) {
-        return subs;
-      }
-      throw Exception('Subscription not active');
-    },
-    maxAttempts: 3,
-    delayFactor: const Duration(seconds: 1),
-  ).catchError((_) => Subscription(planId: planId, active: false));
+  /// Polls for the verified purchase to turn active; request failures are retried by Dio.
+  Future<Subscription> fetchActiveSubscription() async {
+    late Subscription last;
+    try {
+      return await retry(
+        () async {
+          last = await fetchSubscriptionDetails();
+          if (last.active) {
+            return last;
+          }
+          throw const _NotActiveYet();
+        },
+        retryIf: _worthPolling,
+        maxAttempts: 3,
+        delayFactor: const Duration(seconds: 1),
+      );
+    } on _NotActiveYet {
+      _logger.warning('Verified purchase not active yet');
+      return last;
+    }
+  }
+
+  // Dio already retried transport failures; server errors and a missing body are polled.
+  static bool _worthPolling(Exception e) => switch (e) {
+    DioException(:final response) => (response?.statusCode ?? 0) >= 500,
+    _ => true,
+  };
 
   @override
   Future<void> subscribeToPackage({
@@ -168,7 +183,6 @@ class RestSubscriptionRepository extends SubscriptionRepository {
       double? rawPrice;
       double? introductoryPrice;
       var introEligible = true;
-      final offers = <ProductOffer>[];
       if (Platform.isAndroid) {
         final products = storePlans.where((element) => element.id == plan.googleProductId).toList();
         if (products.length > 1) {
@@ -180,19 +194,6 @@ class RestSubscriptionRepository extends SubscriptionRepository {
           productDetails = storePlans.firstWhereOrNull(
             (element) => element.id == plan.googleProductId,
           );
-        }
-
-        if (productDetails is GooglePlayProductDetails) {
-          final subOfferDetails = productDetails.productDetails.subscriptionOfferDetails;
-          if (subOfferDetails != null) {
-            for (final detail in subOfferDetails) {
-              try {
-                offers.add(ProductOffer.fromGooglePlay(detail));
-              } catch (e, stack) {
-                _logger.handle(e, stack);
-              }
-            }
-          }
         }
       } else {
         productDetails = storePlans.firstWhereOrNull(
@@ -207,15 +208,6 @@ class RestSubscriptionRepository extends SubscriptionRepository {
               subscription?.subscriptionGroupID,
               introEligibility,
             );
-            for (final offer in promoOffers) {
-              try {
-                if (introEligible || offer.type != SK2SubscriptionOfferType.introductory) {
-                  offers.add(ProductOffer.fromAppStore(offer, productDetails));
-                }
-              } catch (e, stack) {
-                _logger.handle(e, stack);
-              }
-            }
             final offer = promoOffers.firstWhereOrNull(
               (element) => element.type == SK2SubscriptionOfferType.introductory,
             );
@@ -238,7 +230,6 @@ class RestSubscriptionRepository extends SubscriptionRepository {
           currencySymbol: productDetails.currencySymbol,
           introductoryPrice: introductoryPrice,
           hasIntroductoryPrice: introEligible && (introductoryPrice ?? 0) > 0,
-          offers: offers,
         ),
       );
     }
@@ -373,3 +364,7 @@ ExtraDurationUnit _extraDurationUnit(_ApiUnit unit) => switch (unit) {
   _ApiUnit.month => ExtraDurationUnit.month,
   _ApiUnit.year => ExtraDurationUnit.year,
 };
+
+class _NotActiveYet implements Exception {
+  const _NotActiveYet();
+}

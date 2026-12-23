@@ -130,7 +130,7 @@ Future<T?> _showMaterialBottomSheet<T>(
       ),
     ),
     builder: (BuildContext coxt) {
-      final screenHeight = MediaQuery.of(context).size.height;
+      final screenHeight = MediaQuery.sizeOf(context).height;
       return PopScope(
         canPop: isDismissible,
         child: SafeArea(

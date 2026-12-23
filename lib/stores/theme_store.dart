@@ -10,7 +10,6 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 part 'theme_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class ThemeStore = _ThemeStore with _$ThemeStore;
 
 abstract class _ThemeStore with Store {

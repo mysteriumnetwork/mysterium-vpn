@@ -5,7 +5,6 @@ import 'package:mysterium_vpn/services/services.dart';
 
 part 'latlng_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class LatLngStore = _LatLngStore with _$LatLngStore;
 
 abstract class _LatLngStore with Store {

@@ -18,7 +18,7 @@ class SettingsMobileView extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tabsStore = ref.watch(homeTabsStorePOD);
-    final subPage = useComputedValue(() => tabsStore.settingsSubPage);
+    final subPage = useComputedValue(() => tabsStore.settingsSubPage, [tabsStore]);
 
     final theme = Theme.of(context);
     final body = subPage == null

@@ -1,11 +1,9 @@
 import 'package:mobx/mobx.dart';
-import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'connection_display_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class ConnectionDisplayStore = _ConnectionDisplayStore with _$ConnectionDisplayStore;
 
 abstract class _ConnectionDisplayStore with Store {
@@ -90,18 +88,10 @@ abstract class _ConnectionDisplayStore with Store {
   @computed
   bool get isLoading => _vpnStore.isLoading;
 
-  /// Whether currently connected
-  @computed
-  bool get isConnected => _vpnStore.isConnected;
-
   /// The user intent for connecting (null for normal connection, bestSpeed for closest server)
   @computed
   UserIntent? get connectionIntent =>
       targetLocation == null && displayLocation != null ? UserIntent.bestSpeed : null;
-
-  /// The current connection rating
-  @computed
-  RateConnectionMode? get connectionRated => _vpnStore.connectionRated;
 
   /// Whether the user has selected a location that differs from the currently
   /// connected one — i.e. a "switch" scenario.

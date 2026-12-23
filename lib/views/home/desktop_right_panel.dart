@@ -6,7 +6,7 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/views/home/home_connection_view.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class HomeDesktopRightPanel extends HookConsumerWidget {
+class HomeDesktopRightPanel extends ConsumerWidget {
   const HomeDesktopRightPanel({super.key});
 
   @override

@@ -100,7 +100,7 @@ final vpnApiDioPOD = Provider<Dio>((ref) {
     // Ahead of the retries: re-types the aborts they would otherwise skip.
     TransportErrorsInterceptor(),
     RetryRequestInterceptor(dio: dio),
-    // Behind the retries: it rejects, which ends the chain before they run.
+    // After the retries, which would skip an error it had already mapped.
     ConnectionErrorsInterceptor(),
     if (kDebugMode || Env.flavor == Flavor.dev) DioNetworkLoggerInterceptor(),
     ApiErrorsInterceptor(),

@@ -26,11 +26,6 @@ extension StringExtensions on String {
     return split(RegExp(r'\s+')).map((word) => word.capitalize()).join(' ');
   }
 
-  bool get hasMultipleWords {
-    final words = split(RegExp(r'\s+'));
-    return words.length > 1;
-  }
-
   String truncate(int length) {
     if (length >= this.length) {
       return this;

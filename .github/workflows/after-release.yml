@@ -11,14 +11,16 @@ jobs:
     env:
       CONFIGCAT_API_USER: ${{ secrets.CONFIGCAT_API_USER }}
       CONFIGCAT_API_PASS: ${{ secrets.CONFIGCAT_API_PASS }}
+      ENVIRONMENT_ID: 08dcf9bb-7e45-4853-8b0e-0129d6009a4e
 
     steps:
+      - uses: actions/checkout@v5
+
       - name: Install ConfigCat CLI
         run: sudo snap install configcat
 
       - name: Reset "hideDeleteAccount" to defaults
-        run: |
-          positions=`configcat flag-v2 value show --flag-id 927243 --json | jq '.values[] | select(.environmentId=="08dcf9bb-7e45-4853-8b0e-0129d6009a4e") | .targetingRules | range(length) as $i | select(.[$i].conditions[].userCondition.comparisonAttribute == "version") | $i + 1'`
-          for position in $positions; do
-            configcat flag-v2 targeting rule rm --flag-id 927243 -e 08dcf9bb-7e45-4853-8b0e-0129d6009a4e --rule-position 1
-          done
+        run: bash .github/scripts/configcat-remove-review-rules.sh 927243 "$ENVIRONMENT_ID"
+
+      - name: Reset "pricingMonthly" to defaults
+        run: bash .github/scripts/configcat-remove-review-rules.sh 927244 "$ENVIRONMENT_ID"

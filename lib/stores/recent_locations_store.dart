@@ -11,7 +11,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'recent_locations_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class RecentLocationsStore = _RecentLocationsStore with _$RecentLocationsStore;
 
 abstract class _RecentLocationsStore with Store {

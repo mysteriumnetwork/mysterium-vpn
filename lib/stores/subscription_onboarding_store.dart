@@ -11,7 +11,6 @@ import 'package:mysterium_vpn/stores/subscription_store.dart';
 
 part 'subscription_onboarding_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SubscriptionOnboardingStore = _SubscriptionOnboardingStore with _$SubscriptionOnboardingStore;
 
 abstract class _SubscriptionOnboardingStore with Store {

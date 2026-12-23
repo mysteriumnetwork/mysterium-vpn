@@ -40,7 +40,7 @@ void main() {
       when(mockLocalDBService.refreshIpOnConnect()).thenThrow(Exception('fail'));
       final result = await store.getRefreshIPConnection();
       expect(result, isTrue);
-      verify(mockLogger.handle(any)).called(1);
+      verify(mockLogger.handle(any, any)).called(1);
     });
   });
 

@@ -3,7 +3,6 @@ import 'package:mysterium_vpn/repositories/repositories.dart';
 
 part 'device_id_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class DeviceIDStore = _DeviceIDStore with _$DeviceIDStore;
 
 abstract class _DeviceIDStore with Store {

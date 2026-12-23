@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:mobx/mobx.dart';
@@ -19,7 +18,6 @@ import 'package:talker/talker.dart';
 
 part 'subscription_purchase_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SubscriptionPurchaseStore = _SubscriptionPurchaseStore with _$SubscriptionPurchaseStore;
 
 abstract class _SubscriptionPurchaseStore with Store, Disposeable {
@@ -110,7 +108,6 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
           'error': e.toString(),
         },
       );
-      debugPrint(e.toString());
       _logger.handle(e, stack);
     }
   }
@@ -128,8 +125,7 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
           .presentCodeRedemptionSheet();
       _analyticsStore.logEvent(AnalyticsEvent.redeemCodeOpenSuccess);
     } catch (e, stack) {
-      debugPrint('Error presenting code redemption sheet: $e');
-      _logger.handle(e, stack);
+      _logger.handle(e, stack, 'Error presenting code redemption sheet');
       _analyticsStore.logEvent(
         AnalyticsEvent.redeemCodeOpenError,
         parameters: {'error': e.toString()},
@@ -207,8 +203,7 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
       if (e is PlatformException && e.code == 'storekit2_purchase_cancelled') {
         return;
       }
-      debugPrint('Error managing subscription: $e');
-      _logger.handle(e, stack);
+      _logger.handle(e, stack, 'Error managing subscription');
       rethrow;
     }
   }
@@ -220,12 +215,8 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
         await _purchaseStream?.cancel();
         _purchaseStream = null;
       },
-      onError: (error, stack) async {
-        debugPrint('Purchase stream error: $error');
-        if (error is Object) {
-          _logger.handle(error);
-        }
-      },
+      onError: (Object error, StackTrace stack) =>
+          _logger.handle(error, stack, 'Purchase stream error'),
     );
   }
 
@@ -235,8 +226,7 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
       try {
         await _handlePurchase(purchase);
       } catch (e, stack) {
-        debugPrint('Error handling purchase update: $e');
-        _logger.handle(e, stack);
+        _logger.handle(e, stack, 'Error handling purchase update');
       }
     }
   }
@@ -289,8 +279,7 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
     try {
       await _verifyAndSettle(purchaseDetails, product, products);
     } catch (e, stack) {
-      debugPrint('Error handling purchase details');
-      _logger.handle(e, stack);
+      _logger.handle(e, stack, 'Error handling purchase details');
     } finally {
       _lastPurchase = purchaseDetails;
     }
@@ -353,7 +342,6 @@ abstract class _SubscriptionPurchaseStore with Store, Disposeable {
       await _subscriptionStore.updateSubscription(
         () => _subscriptionService.verifyPurchase(
           serverVerificationData: purchaseDetails.verificationData.serverVerificationData,
-          planId: productId,
           transactionId: purchaseDetails.purchaseID ?? '',
         ),
       );

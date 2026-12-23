@@ -66,7 +66,7 @@ class _SubscriptionPlansModalPage extends HookConsumerWidget {
         Navigator.of(context).pop();
         subscriptionStore.refreshAll().ignore();
       }
-    });
+    }, keys: [purchaseStore, subscriptionStore]);
 
     Future<void> handlePurchasePressed() async {
       final product = selectedProduct.value;
@@ -283,7 +283,7 @@ class _SubscriptionPlansModalPage extends HookConsumerWidget {
   }
 }
 
-class _SubscriptionPlans extends HookWidget {
+class _SubscriptionPlans extends StatelessWidget {
   const _SubscriptionPlans({
     required this.products,
     required this.allProducts,

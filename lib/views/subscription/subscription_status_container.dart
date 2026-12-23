@@ -62,11 +62,16 @@ class SubscriptionStatusContainer extends HookConsumerWidget {
     // so a logout/login cycle while the container stays mounted (IndexedStack)
     // still re-runs the check. Guarded by hasShownExistingSubscriptionDialog.
     final authSessionStore = ref.watch(authSessionStorePOD);
-    useReaction<bool>(() => authSessionStore.isAuthenticated, (isAuthed) {
-      if (isAuthed) {
-        _checkForExistingSubscription(subscriptionStore, context, ref);
-      }
-    }, fireImmediately: true);
+    useReaction<bool>(
+      () => authSessionStore.isAuthenticated,
+      (isAuthed) {
+        if (isAuthed) {
+          _checkForExistingSubscription(subscriptionStore, context, ref);
+        }
+      },
+      fireImmediately: true,
+      keys: [subscriptionStore],
+    );
 
     return Observer(
       builder: (context) {

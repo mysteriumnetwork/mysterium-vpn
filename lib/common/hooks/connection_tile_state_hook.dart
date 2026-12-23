@@ -35,22 +35,39 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
 
   final hasDifferentSelection = useComputedValue(
     () => connectionDisplayStore.hasDifferentSelection,
+    [connectionDisplayStore],
   );
   final selectedLocation = useComputedValue(() => selectedLocationStore.value);
-  final connectedLocation = useComputedValue(() => vpnStore.location);
-  final isConnected = useComputedValue(() => vpnStore.isConnected);
-  final isLoading = useComputedValue(() => connectionDisplayStore.isLoading);
+  final connectedLocation = useComputedValue(() => vpnStore.location, [vpnStore]);
+  final isConnected = useComputedValue(() => vpnStore.isConnected, [vpnStore]);
+  final isLoading = useComputedValue(() => connectionDisplayStore.isLoading, [
+    connectionDisplayStore,
+  ]);
   // Gates the button without claiming "Connecting…": until the first
   // subscription load lands we cannot tell a connect from an upsell, which is
   // what the "getting plan information" banner is reporting alongside it.
-  final isSubscriptionLoading = useComputedValue(() => subscriptionStore.isSubscriptionLoading);
-  final ipInfo = useComputedValue(() => connectionDisplayStore.connectionIP);
-  final targetLocation = useComputedValue(() => connectionDisplayStore.targetLocation);
-  final intent = useComputedValue(() => connectionDisplayStore.connectionIntent);
-  final displayLocation = useComputedValue(() => connectionDisplayStore.displayLocation);
-  final parentLocation = useComputedValue(() => connectionDisplayStore.parentLocation);
-  final isLocationAvailable = useComputedValue(() => connectionDisplayStore.isLocationAvailable);
-  final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting);
+  final isSubscriptionLoading = useComputedValue(() => subscriptionStore.isSubscriptionLoading, [
+    subscriptionStore,
+  ]);
+  final ipInfo = useComputedValue(() => connectionDisplayStore.connectionIP, [
+    connectionDisplayStore,
+  ]);
+  final targetLocation = useComputedValue(() => connectionDisplayStore.targetLocation, [
+    connectionDisplayStore,
+  ]);
+  final intent = useComputedValue(() => connectionDisplayStore.connectionIntent, [
+    connectionDisplayStore,
+  ]);
+  final displayLocation = useComputedValue(() => connectionDisplayStore.displayLocation, [
+    connectionDisplayStore,
+  ]);
+  final parentLocation = useComputedValue(() => connectionDisplayStore.parentLocation, [
+    connectionDisplayStore,
+  ]);
+  final isLocationAvailable = useComputedValue(() => connectionDisplayStore.isLocationAvailable, [
+    connectionDisplayStore,
+  ]);
+  final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting, [vpnStore]);
   final needsUpgrade = useComputedValue(() {
     // Read directly from MobX stores so the Computed tracks these dependencies.
     // Capturing intermediate hook variables would be stale (closure is fixed at initHook).
@@ -80,7 +97,7 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
               isSubscriptionLoading: subscriptionStore.isSubscriptionLoading,
             ) ==
             LocationMode.unsupportedByPlan;
-  });
+  }, [connectionDisplayStore, vpnStore, unavailableLocationsStore, subscriptionStore]);
 
   final MainIpCardStatus status;
   var noConnectionTitle = S.current.connectBestServer;

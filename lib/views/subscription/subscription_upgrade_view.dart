@@ -61,7 +61,7 @@ class SubscriptionUpgradeView extends HookConsumerWidget {
         onPurchaseCompleteRef.value?.call();
         subscriptionStore.refreshAll().ignore();
       }
-    });
+    }, keys: [subscriptionStore, purchaseStore]);
 
     final screenType = ScreenType.of(context);
 

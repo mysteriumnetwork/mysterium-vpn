@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/common/ui/keys.dart';
 import 'package:mysterium_vpn/components/components.dart';
 import 'package:mysterium_vpn/views/home/home_banner.dart';
 import 'package:mysterium_vpn/views/home/home_map.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class HomeConnectionView extends HookConsumerWidget {
+class HomeConnectionView extends StatelessWidget {
   const HomeConnectionView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final screenType = ScreenType.of(context);
 
     return Column(

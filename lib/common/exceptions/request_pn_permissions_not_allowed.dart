@@ -1,1 +1,0 @@
-class RequestPushNotificationsPermissionsNotAllowed implements Exception {}
