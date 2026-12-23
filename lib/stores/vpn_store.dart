@@ -556,12 +556,19 @@ abstract class _VpnStore extends VpnGuard with Store {
       _engineStartDeadline,
       onTimeout: () => throw TimeoutException('$name did not start', _engineStartDeadline),
     );
-    // Cut short, it leaves no listener on the engine's status.
-    await _initTunnel(engine).timeout(
-      _engineStartDeadline,
-      onTimeout: () =>
-          throw TimeoutException('$name tunnel check did not return', _engineStartDeadline),
-    );
+    try {
+      await _initTunnel(engine).timeout(
+        _engineStartDeadline,
+        onTimeout: () =>
+            throw TimeoutException('$name tunnel check did not return', _engineStartDeadline),
+      );
+    } catch (e, stackTrace) {
+      if (!engine.listening) {
+        rethrow;
+      }
+      // The engine is up, and only the IP of a tunnel it already had is late.
+      _logger.warning('$name started without its connection details', e, stackTrace);
+    }
   }
 
   /// Waits out queued applies, then applies a pick that none of them did, and again if overtaken.
@@ -587,25 +594,25 @@ abstract class _VpnStore extends VpnGuard with Store {
     if (status == AuthStatus.authenticated) {
       final engine = _engine;
       await _repositoryOf(engine).init();
-      await _initTunnel(engine);
+      try {
+        await _initTunnel(engine);
+      } catch (e) {
+        _logger.handle(e);
+      }
     }
   }
 
   /// Stops at the first step that finds [engine] replaced, as the new one has its own check.
   @action
   Future<void> _initTunnel(_Engine engine) async {
-    try {
-      final isConfigured = await _repositoryOf(engine).isTunnelConfigured();
-      if (engine != _engine) {
-        return;
-      }
-      if (isConfigured) {
-        await _setupAndListenToConnectionStatus(engine);
-      } else if (Platform.isWindows) {
-        await setupTunnel();
-      }
-    } catch (e) {
-      _logger.handle(e);
+    final isConfigured = await _repositoryOf(engine).isTunnelConfigured();
+    if (engine != _engine) {
+      return;
+    }
+    if (isConfigured) {
+      await _setupAndListenToConnectionStatus(engine);
+    } else if (Platform.isWindows) {
+      await setupTunnel();
     }
   }
 
@@ -678,15 +685,13 @@ abstract class _VpnStore extends VpnGuard with Store {
       _tunnelRestored = _tunnel != null;
     }
     _connectionStatus = status;
+    // Ahead of the IP lookup, which a slow network can hold for longer than a start may take.
+    await _listenToConnectionStatusChanges(engine);
 
     await _recentLocationsStore.future;
 
     if (engine == _engine && _connectionStatus == VpnConnectionStatus.connected) {
       await _resolveExistingConnection(engine);
-    }
-
-    if (engine == _engine) {
-      await _listenToConnectionStatusChanges(engine);
     }
   }
 
@@ -747,7 +752,9 @@ abstract class _VpnStore extends VpnGuard with Store {
       }
       _connectionStatus = status;
     });
-    engine.startFailed = false;
+    engine
+      ..listening = true
+      ..startFailed = false;
   }
 
   void _clearConnectionData() {
@@ -1740,7 +1747,10 @@ class _Engine {
 
   final ProtocolType protocol;
 
-  /// Whether it still lacks a status listener after a failed start, so a connect starts it again.
+  /// Whether the store listens to its status; until then, a tunnel it brings up does not show.
+  bool listening = false;
+
+  /// Whether it still lacks that listener after a failed start, so a connect starts it again.
   bool startFailed = false;
 }
 
