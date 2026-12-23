@@ -2942,6 +2942,64 @@ void main() {
         expect(store.vpnConnection, isNull);
       });
 
+      for (final (session, start) in [
+        ('a new connection', () => connect()),
+        (
+          'a tunnel already up at launch',
+          () async {
+            platform = VpnConnectionStatus.connected;
+            when(mockConnectionDecision.potentialLocation).thenReturn(germany);
+            store = buildStore();
+            addTearDown(store.disposeStore);
+            await pumpEventQueue();
+          },
+        ),
+        (
+          'a switch that kept the tunnel',
+          () async {
+            await connect();
+            platform = VpnConnectionStatus.connected;
+            await report([VpnConnectionStatus.connected]);
+            await connect();
+            verifyNever(mockWireguardRepo.disconnect());
+          },
+        ),
+      ]) {
+        // Android OpenVPN goes back to `connecting` when the network is lost.
+        test('a drop after the network was lost ends $session', () async {
+          await start();
+          platform = VpnConnectionStatus.connected;
+          await report([VpnConnectionStatus.connected]);
+          store.connectionRated = RateConnectionMode.like;
+          platform = VpnConnectionStatus.connecting;
+          await report([VpnConnectionStatus.connecting]);
+          expect(store.vpnConnection, isNotNull);
+
+          platform = VpnConnectionStatus.disconnected;
+          await report([VpnConnectionStatus.disconnected]);
+
+          expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+          expect(store.vpnConnection, isNull);
+          expect(store.connectionRated, isNull);
+        });
+      }
+
+      test('a drop ends a connection whose predecessor was never seen going down', () async {
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        platform = VpnConnectionStatus.disconnected;
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.disconnected, VpnConnectionStatus.connected]);
+        expect(store.vpnConnection, isNotNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+
+        expect(store.vpnConnection, isNull);
+      });
+
       // Android OpenVPN says it once on exiting and again when the process is gone.
       test('the last tunnel repeating `disconnected` keeps the new connection', () async {
         duringConnect = [VpnConnectionStatus.connecting];
