@@ -2,32 +2,17 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
-typedef RetryEvaluator = FutureOr<bool> Function(DioException error, int attempt);
-
 /// An interceptor that will try to send failed request again
 class RetryRequestInterceptor extends Interceptor {
   RetryRequestInterceptor({
     required this.dio,
     this.retries = 3,
     this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 3), Duration(seconds: 5)],
-    this.ignoreRetryEvaluatorExceptions = false,
   });
 
   final Dio dio;
   final int retries;
-  final bool ignoreRetryEvaluatorExceptions;
   final List<Duration> retryDelays;
-
-  Future<bool> _shouldRetry(DioException error, int attempt) async {
-    try {
-      return evaluate(error, attempt);
-    } catch (e) {
-      if (!ignoreRetryEvaluatorExceptions) {
-        rethrow;
-      }
-    }
-    return true;
-  }
 
   @override
   Future<dynamic> onError(DioException err, ErrorInterceptorHandler handler) async {
@@ -37,7 +22,7 @@ class RetryRequestInterceptor extends Interceptor {
     bool isRequestCancelled() => err.requestOptions.cancelToken?.isCancelled ?? false;
 
     final attempt = err.requestOptions._attempt + 1;
-    final shouldRetry = attempt <= retries && await _shouldRetry(err, attempt);
+    final shouldRetry = attempt <= retries && evaluate(err, attempt);
 
     if (!shouldRetry) {
       return super.onError(err, handler);
