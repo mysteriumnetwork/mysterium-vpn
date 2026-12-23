@@ -24,7 +24,6 @@ enum _FeatureToggleKey {
   notSafeContentBlockerDnsAddress,
   mqttExperiment,
   locationsRefreshInterval,
-  sentryDsn,
   hideResetAppSetting,
   browseUnauthenticated,
   shouldCheckUdp,
@@ -188,14 +187,6 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
       }
     }
     return const Duration(minutes: 10);
-  }
-
-  @computed
-  String? get sentryDsn {
-    if (config.containsKey(_FeatureToggleKey.sentryDsn.name)) {
-      return config[_FeatureToggleKey.sentryDsn.name] as String;
-    }
-    return null;
   }
 
   @computed

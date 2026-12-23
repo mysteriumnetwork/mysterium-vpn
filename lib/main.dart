@@ -15,6 +15,7 @@ void main() async {
     (options) {
       options
         ..dsn = Env.sentryDsn
+        ..environment = Env.flavor.name.toLowerCase()
         ..sendClientReports = true
         ..maxRequestBodySize = MaxRequestBodySize.small
         ..beforeSend = _sentryBeforeSend;
