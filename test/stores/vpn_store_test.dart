@@ -2849,6 +2849,76 @@ void main() {
           });
         });
 
+        group('a pick made while a connect waits to fetch', () {
+          /// Picks VLESS once the connect is past its checks; its engine takes [check] to start.
+          VpnStore pickMidConnect(FakeAsync async, Duration check) {
+            stubFakeAsyncStatus();
+            final store = buildStore();
+            async.flushMicrotasks();
+            final notice = Completer<void>();
+            when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) => notice.future);
+            unawaited(store.disconnectTunnel(reason: VpnDisconnectReason.user));
+            async.flushMicrotasks();
+            when(mockConnectionDecision.potentialLocation).thenReturn(paris);
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+
+            when(mockVlessRepo.isTunnelConfigured())
+                .thenAnswer((_) => Future.delayed(check, () => true));
+            pickProtocol(ProtocolType.vless);
+            notice.complete();
+            async.flushMicrotasks();
+            verify(vlessFetch()).called(1);
+            return store;
+          }
+
+          Future<void> vlessConnect() =>
+              mockVlessRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1');
+
+          test('has its tunnel brought up only once the store listens to it', () {
+            FakeAsync().run((async) {
+              pickMidConnect(async, const Duration(seconds: 5));
+
+              async.elapse(const Duration(seconds: 6));
+
+              verifyInOrder([mockVlessRepo.statusStream(), vlessConnect()]);
+            });
+          });
+
+          test('fails the connect if its engine does not start in time', () {
+            FakeAsync().run((async) {
+              final store = pickMidConnect(async, const Duration(seconds: 11));
+
+              async.elapse(const Duration(seconds: 12));
+
+              verifyNever(vlessConnect());
+              expect(store.isLoading, false);
+              expect(store.connectionError?.type, VpnErrorType.failedToConnect);
+            });
+          });
+        });
+
+        test('a pick made while the config is fetched ends the connect', () async {
+          final store = buildStore();
+          await pumpEventQueue();
+          final fetch = Completer<VpnConfig>();
+          when(wireguardFetch()).thenAnswer((_) => fetch.future);
+
+          final attempt = store.manageConnection(location: paris);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          fetch.complete(
+            const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr'),
+          );
+          await attempt;
+
+          verifyNever(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'));
+          verifyNever(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'));
+          expect(store.connectionError, isNull);
+          await store.disposeStore();
+        });
+
         test('keeps WireGuard when the OpenVPN tunnel check throws', () async {
           final failure = PlatformException(code: 'NATIVE_ERR', message: 'lookup failed');
           final store = await connectedOverWireguard();

@@ -167,6 +167,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   @readonly
   VpnConfig? _vpnConfig;
 
+  /// The engine the last config was fetched for.
+  _Engine? _configEngine;
+
   @readonly
   VpnConnectionStatus _connectionStatus = VpnConnectionStatus.disconnected;
 
@@ -563,13 +566,17 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
   }
 
+  Future<void> _awaitQueuedApplies() async {
+    while (!_protocolApply.isCompleted) {
+      await _protocolApply.future;
+    }
+  }
+
   /// Waits out queued applies, then applies a pick that none of them did, and again if overtaken.
   Future<void> _catchUpWithPick() async {
     int? tried;
     while (true) {
-      while (!_protocolApply.isCompleted) {
-        await _protocolApply.future;
-      }
+      await _awaitQueuedApplies();
       final selected = _protocolStore.protocol;
       final caughtUp = selected == _engine.protocol && !_engine.startFailed;
       // Once per pick, or one that keeps failing would never end.
@@ -1341,6 +1348,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     _isDeviceLimitErrorShown = false;
 
     final askedForNewIp = refreshIP || _refreshIPStore.refreshIPConnection;
+    _configEngine = _engine;
     _fetchConfigFuture = ObservableFuture(
       _vpnRepository.fetchVpnConfig(
         countryOriginate: realIpInfo?.country,
@@ -1428,6 +1436,14 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> _connectToTunnel() async {
+    // A pick made since the checks swaps the engine, and may still be starting it.
+    await _awaitQueuedApplies();
+    if (_engine.startFailed) {
+      throw const TunnelCheckFailedException();
+    }
+    if (_engine != _configEngine) {
+      throw OperationCancelledException();
+    }
     final config = _vpnConfig!;
     final dnsAddress = _dnsStore.dnsAddress;
     // A connect can fail after the platform took the config, so the old one no longer holds.
