@@ -149,9 +149,10 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/logo/
-    - assets/logo/dev/
-    - assets/logo/prod/
+    - assets/logo/logo_stacked_dark.svg
+    - assets/logo/logo_stacked_light.svg
+    - assets/logo/dev/app_icon.ico
+    - assets/logo/prod/app_icon.ico
     - assets/icons/
     - assets/images/
     - assets/google_fonts/

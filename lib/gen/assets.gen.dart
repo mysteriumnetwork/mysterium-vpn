@@ -30,9 +30,6 @@ class $AssetsGoogleFontsGen {
   /// File path: assets/google_fonts/Inter-Bold.ttf
   String get interBold => 'assets/google_fonts/Inter-Bold.ttf';
 
-  /// File path: assets/google_fonts/Inter-ExtraBold.ttf
-  String get interExtraBold => 'assets/google_fonts/Inter-ExtraBold.ttf';
-
   /// File path: assets/google_fonts/Inter-Medium.ttf
   String get interMedium => 'assets/google_fonts/Inter-Medium.ttf';
 
@@ -43,7 +40,7 @@ class $AssetsGoogleFontsGen {
   String get interSemiBold => 'assets/google_fonts/Inter-SemiBold.ttf';
 
   /// List of all assets
-  List<String> get values => [interBold, interExtraBold, interMedium, interRegular, interSemiBold];
+  List<String> get values => [interBold, interMedium, interRegular, interSemiBold];
 }
 
 class $AssetsIconsGen {
@@ -155,26 +152,11 @@ class $AssetsLogoGen {
   SvgGenImage get logoStackedLight =>
       const SvgGenImage('assets/logo/logo_stacked_light.svg', size: Size(131.0, 66.0));
 
-  /// File path: assets/logo/native_splash_logo.png
-  AssetGenImage get nativeSplashLogo =>
-      const AssetGenImage('assets/logo/native_splash_logo.png', size: const Size(1280.0, 512.0));
-
-  /// File path: assets/logo/native_splash_logo_android12.png
-  AssetGenImage get nativeSplashLogoAndroid12 => const AssetGenImage(
-    'assets/logo/native_splash_logo_android12.png',
-    size: const Size(1152.0, 1152.0),
-  );
-
   /// Directory path: assets/logo/prod
   $AssetsLogoProdGen get prod => const $AssetsLogoProdGen();
 
   /// List of all assets
-  List<dynamic> get values => [
-    logoStackedDark,
-    logoStackedLight,
-    nativeSplashLogo,
-    nativeSplashLogoAndroid12,
-  ];
+  List<SvgGenImage> get values => [logoStackedDark, logoStackedLight];
 }
 
 class $AssetsMapTilesGen {
@@ -193,20 +175,8 @@ class $AssetsLogoDevGen {
   /// File path: assets/logo/dev/app_icon.ico
   String get appIcon => 'assets/logo/dev/app_icon.ico';
 
-  /// File path: assets/logo/dev/appstore.png
-  AssetGenImage get appstore =>
-      const AssetGenImage('assets/logo/dev/appstore.png', size: const Size(1024.0, 1024.0));
-
-  /// File path: assets/logo/dev/desktop.png
-  AssetGenImage get desktop =>
-      const AssetGenImage('assets/logo/dev/desktop.png', size: const Size(1024.0, 1024.0));
-
-  /// File path: assets/logo/dev/playstore.png
-  AssetGenImage get playstore =>
-      const AssetGenImage('assets/logo/dev/playstore.png', size: const Size(512.0, 512.0));
-
   /// List of all assets
-  List<dynamic> get values => [appIcon, appstore, desktop, playstore];
+  List<String> get values => [appIcon];
 }
 
 class $AssetsLogoProdGen {
@@ -215,20 +185,8 @@ class $AssetsLogoProdGen {
   /// File path: assets/logo/prod/app_icon.ico
   String get appIcon => 'assets/logo/prod/app_icon.ico';
 
-  /// File path: assets/logo/prod/appstore.png
-  AssetGenImage get appstore =>
-      const AssetGenImage('assets/logo/prod/appstore.png', size: const Size(1024.0, 1024.0));
-
-  /// File path: assets/logo/prod/desktop.png
-  AssetGenImage get desktop =>
-      const AssetGenImage('assets/logo/prod/desktop.png', size: const Size(1024.0, 1024.0));
-
-  /// File path: assets/logo/prod/playstore.png
-  AssetGenImage get playstore =>
-      const AssetGenImage('assets/logo/prod/playstore.png', size: const Size(512.0, 512.0));
-
   /// List of all assets
-  List<dynamic> get values => [appIcon, appstore, desktop, playstore];
+  List<String> get values => [appIcon];
 }
 
 class $AssetsMapTilesDarkGen {
