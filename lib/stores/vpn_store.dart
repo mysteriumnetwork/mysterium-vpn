@@ -580,8 +580,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       final checkStatus = await _vpnRepository.currentStatus();
       final tornDown =
           status == VpnConnectionStatus.disconnecting || status == VpnConnectionStatus.disconnected;
-      // Already starting again, as when a connect restarts a running service: that teardown
-      // is over, and acting on it would wipe the connection just made.
+      // Already starting again (a connect restarted the service): that teardown is stale.
       if (checkStatus == VpnConnectionStatus.connected ||
           (tornDown && checkStatus == VpnConnectionStatus.connecting)) {
         _connectionStatus = checkStatus;
@@ -594,6 +593,10 @@ abstract class _VpnStore extends VpnGuard with Store {
         if (_connectionStatus == VpnConnectionStatus.disconnected) {
           return;
         }
+      } else if (status == VpnConnectionStatus.disconnected &&
+          _connectionStatus == VpnConnectionStatus.connected) {
+        // Only from `connected`: Android OpenVPN repeats `disconnected` into the next connect.
+        _clearConnectionData();
       }
       _connectionStatus = status;
     });

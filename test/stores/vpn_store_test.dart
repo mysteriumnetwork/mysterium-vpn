@@ -2928,6 +2928,41 @@ void main() {
         expect(store.vpnStatus, VpnConnectionStatus.disconnected);
       });
 
+      test('a drop reported only as `disconnected` ends the connection', () async {
+        duringConnect = restart;
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        expect(store.vpnConnection, isNotNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      // Android OpenVPN says it once on exiting and again when the process is gone.
+      test('the last tunnel repeating `disconnected` keeps the new connection', () async {
+        duringConnect = [VpnConnectionStatus.connecting];
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        fetchedConfig = 'cfg-another-gateway';
+        await connect();
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+        platform = VpnConnectionStatus.connecting;
+        await report([VpnConnectionStatus.connecting]);
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+
+        verify(mockWireguardRepo.disconnect()).called(1);
+        expect(store.isConnected, isTrue);
+        expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+      });
+
       for (final from in [VpnConnectionStatus.connecting, VpnConnectionStatus.connected]) {
         test('a user disconnect while ${from.name} clears the connection', () async {
           duringConnect = restart;
