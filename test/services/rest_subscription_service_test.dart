@@ -7,6 +7,7 @@ import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/subscription/rest_subscription_repository.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
@@ -14,6 +15,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' as api;
 
+import 'discovery/discovery_fakes.dart';
 import 'rest_subscription_service_test.mocks.dart';
 
 @GenerateNiceMocks([
@@ -320,6 +322,32 @@ void main() {
 
         expect(sub?.active, isTrue);
       });
+    });
+
+    // Fails a request through the real retry interceptor, answering [statuses] in turn.
+    Future<DioException> throughRetries(List<int> statuses) {
+      final dio = adapterClient(
+        DiscoveryTestAdapter(
+          (_, _) async =>
+              jsonResponse('{}', statuses.length > 1 ? statuses.removeAt(0) : statuses[0]),
+        ),
+      );
+      dio.interceptors.add(RetryRequestInterceptor(dio: dio, retryDelays: const []));
+      return dio
+          .get<void>('https://api.test/')
+          .then<DioException>(
+            (_) => fail('expected a failure'),
+            onError: (Object e) => e as DioException,
+          );
+    }
+
+    test('a request Dio already retried reaches the caller, fetched once', () async {
+      final retried = await throughRetries([504, 500]);
+      when(apiSubscription.subscriptionStatus()).thenThrow(retried);
+
+      await expectLater(service.fetchActiveSubscription(), throwsA(retried));
+
+      verify(apiSubscription.subscriptionStatus()).called(1);
     });
 
     test('still inactive after polling returns what the server sent', () {

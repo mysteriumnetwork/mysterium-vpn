@@ -13,6 +13,7 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/subscription/subscription_repository.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
@@ -101,9 +102,10 @@ class RestSubscriptionRepository extends SubscriptionRepository {
     }
   }
 
-  // Dio already retried transport failures; server errors and a missing body are polled.
+  // A request Dio already retried has spent its retries; polling it again would stack them.
   static bool _worthPolling(Exception e) => switch (e) {
-    DioException(:final response) => (response?.statusCode ?? 0) >= 500,
+    DioException(:final requestOptions, :final response) =>
+      requestOptions.attempt == 0 && (response?.statusCode ?? 0) >= 500,
     _ => true,
   };
 
