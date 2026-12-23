@@ -2128,7 +2128,7 @@ packages:
     description:
       path: "."
       ref: "0.4.5"
-      resolved-ref: "42912722531962460116e3cbdddd647ef9ee4e1c"
+      resolved-ref: "7dbf298ed2568140593f0b0e4883a5300c062215"
       url: "https://github.com/mysteriumnetwork/vless_dart.git"
     source: git
     version: "0.4.5"
