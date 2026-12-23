@@ -2286,7 +2286,7 @@ void main() {
       late StreamController<VpnConnectionStatus> ovpnStatus;
       late StreamController<VpnConnectionStatus> vlessStatus;
 
-      /// What the protocol store holds. Observable, so a store built here reacts to it.
+      /// The stored pick, observable so that a store built here reacts to it.
       late Observable<ProtocolType> storedProtocol;
 
       /// A pick in the settings picker, which reaches the engine through the reaction.
@@ -2429,6 +2429,19 @@ void main() {
         dnsAddress: anyNamed('dnsAddress'),
         targetIp: anyNamed('targetIp'),
       );
+
+      /// The errors of the failed picks logged so far.
+      List<dynamic> pickFailures() =>
+          verify(mockLogger.warning(argThat(startsWith('Switching to')), captureAny, any)).captured;
+
+      /// A broadcast stream's cancel completes in the root zone, which FakeAsync never runs.
+      void stubFakeAsyncStatus() {
+        for (final repo in <VpnRepository>[mockWireguardRepo, mockOpenVpnRepo, mockVlessRepo]) {
+          when(
+            repo.statusStream(),
+          ).thenAnswer((_) => StreamController<VpnConnectionStatus>(onCancel: () async {}).stream);
+        }
+      }
 
       /// The protocol label of every connect_success logged so far.
       List<dynamic> successLabels() => verify(
@@ -2719,13 +2732,11 @@ void main() {
         });
 
         test('keeps WireGuard when OpenVPN fails to start, and connects over it next', () async {
-          // Windows without the TAP driver: the switch used to leave the OpenVPN
-          // engine in place under a WireGuard pick until the app restarted.
+          // Windows without the TAP driver.
           final failure = Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED');
           final store = await connectedOverWireguard();
           when(mockOpenVpnRepo.init()).thenThrow(failure);
 
-          // Rethrown as before: the caller reports it as dpi_protocol_fallback_failed.
           await expectLater(
             store.switchProtocolAndReconnect(ProtocolType.openvpn),
             throwsA(failure),
@@ -2748,7 +2759,6 @@ void main() {
         });
 
         test('gives up on an OpenVPN start that never returns, and keeps WireGuard', () {
-          // Unbounded, it held the home dialog queue and every later pick for the session.
           FakeAsync().run((async) {
             when(mockOpenVpnRepo.init()).thenAnswer((_) => Completer<void>().future);
             final store = buildStore();
@@ -2787,7 +2797,6 @@ void main() {
             ProtocolSwitchOutcome.superseded,
           );
 
-          // Reconnected rather than left down with nothing said.
           verify(wireguardFetch()).called(1);
           verifyNever(openVpnFetch());
           expect(store.connectionError, isNull);
@@ -2818,10 +2827,9 @@ void main() {
           final store = await connectedOverWireguard();
           when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
 
-          final uncaught = <Object>[];
-          runZonedGuarded(() => pickProtocol(ProtocolType.openvpn), (e, _) => uncaught.add(e));
+          pickProtocol(ProtocolType.openvpn);
           await pumpEventQueue();
-          expect(uncaught, [isA<PlatformException>()]);
+          expect(pickFailures(), [isA<PlatformException>()]);
           verifyNever(mockOpenVpnRepo.init());
 
           when(mockWireguardRepo.disconnect()).thenAnswer((_) async => true);
@@ -2836,16 +2844,45 @@ void main() {
           await store.disposeStore();
         });
 
-        test('a pick that fails to start escapes uncaught, and picking back works', () async {
+        test('the next connect applies such a pick even if its teardown fails too', () async {
+          final store = await connectedOverWireguard();
+          when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          clearInteractions(mockWireguardRepo);
+
+          await store.manageConnection(location: paris);
+
+          verify(mockWireguardRepo.disconnect()).called(1);
+          verify(openVpnFetch()).called(1);
+          verifyNever(wireguardFetch());
+          await store.disposeStore();
+        });
+
+        test('the next connect tears nothing down once that tunnel is gone', () async {
+          final store = await connectedOverWireguard();
+          when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          wgStatus.add(VpnConnectionStatus.disconnected);
+          await pumpEventQueue();
+          clearInteractions(mockWireguardRepo);
+
+          await store.manageConnection(location: paris);
+
+          verifyNever(mockWireguardRepo.disconnect());
+          verify(openVpnFetch()).called(1);
+          await store.disposeStore();
+        });
+
+        test('a pick that fails to start is logged, and picking back works', () async {
           final failure = Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED');
           final store = await connectedOverWireguard();
           when(mockOpenVpnRepo.init()).thenThrow(failure);
 
-          // Left to the global error handlers, as before.
-          final uncaught = <Object>[];
-          runZonedGuarded(() => pickProtocol(ProtocolType.openvpn), (e, _) => uncaught.add(e));
+          pickProtocol(ProtocolType.openvpn);
           await pumpEventQueue();
-          expect(uncaught, [failure]);
+          expect(pickFailures(), [failure]);
 
           pickProtocol(ProtocolType.wireguard);
           await pumpEventQueue();
@@ -2876,6 +2913,24 @@ void main() {
           await store.disposeStore();
         });
 
+        test('a connect tapped during the fallback switch waits for it', () async {
+          final store = await connectedOverWireguard();
+          final starting = Completer<void>();
+          when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
+          clearInteractions(mockWireguardRepo);
+
+          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+          await pumpEventQueue();
+          final tapped = store.manageConnection(location: paris);
+          await pumpEventQueue();
+          starting.complete();
+          await Future.wait([switched, tapped]);
+
+          verify(openVpnFetch()).called(1);
+          verifyNever(wireguardFetch());
+          await store.disposeStore();
+        });
+
         test('a pick made during the fallback switch wins over it', () async {
           final store = await connectedOverWireguard();
           final teardown = Completer<bool>();
@@ -2898,22 +2953,18 @@ void main() {
         });
 
         test('an engine that never starts does not hold the picks after it', () {
-          // A broadcast stream's cancel completes in the root zone, which FakeAsync never runs.
-          when(
-            mockWireguardRepo.statusStream(),
-          ).thenAnswer((_) => StreamController<VpnConnectionStatus>(onCancel: () async {}).stream);
+          stubFakeAsyncStatus();
           FakeAsync().run((async) {
             when(mockOpenVpnRepo.init()).thenAnswer((_) => Completer<void>().future);
             final store = buildStore();
             async.flushMicrotasks();
 
-            final uncaught = <Object>[];
-            runZonedGuarded(() => pickProtocol(ProtocolType.openvpn), (e, _) => uncaught.add(e));
+            pickProtocol(ProtocolType.openvpn);
             async.flushMicrotasks();
             pickProtocol(ProtocolType.vless);
             pickProtocol(ProtocolType.wireguard);
             async.elapse(const Duration(seconds: 11));
-            expect(uncaught, [isA<TimeoutException>()]);
+            expect(pickFailures(), [isA<TimeoutException>()]);
             verifyNever(mockVlessRepo.init());
 
             unawaited(store.manageConnection(location: paris));
@@ -2923,6 +2974,106 @@ void main() {
             expect(successLabels(), [ProtocolType.wireguard]);
             unawaited(store.disposeStore());
             async.flushMicrotasks();
+          });
+        });
+
+        group('a tunnel check that outlives its limit', () {
+          setUp(() {
+            stubFakeAsyncStatus();
+            when(mockConnectionDecision.potentialLocation).thenReturn(paris);
+          });
+
+          /// Picks each of [picks] once the check of the one before is past its limit.
+          VpnStore pickPastTheLimit(FakeAsync async, List<ProtocolType> picks) {
+            final store = buildStore();
+            async.flushMicrotasks();
+            for (final protocol in picks) {
+              pickProtocol(protocol);
+              async.elapse(const Duration(seconds: 11));
+            }
+            return store;
+          }
+
+          test('does not set up the engine picked after it', () {
+            FakeAsync().run((async) {
+              final check = Completer<bool>();
+              when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => check.future);
+              pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+              verify(mockVlessRepo.statusStream()).called(1);
+
+              check.complete(true);
+              async.flushMicrotasks();
+
+              verifyNever(mockVlessRepo.statusStream());
+              verifyNever(mockOpenVpnRepo.statusStream());
+            });
+          });
+
+          test('leaves one listener when its protocol is picked again', () {
+            FakeAsync().run((async) {
+              // One check for both starts, as the repository collapses concurrent ones.
+              final check = Completer<bool>();
+              when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => check.future);
+              pickPastTheLimit(async, [
+                ProtocolType.openvpn,
+                ProtocolType.wireguard,
+                ProtocolType.openvpn,
+              ]);
+
+              check.complete(true);
+              async.flushMicrotasks();
+
+              verify(mockOpenVpnRepo.statusStream()).called(1);
+            });
+          });
+
+          test('does not report its status as that of the engine picked after it', () {
+            FakeAsync().run((async) {
+              final status = Completer<VpnConnectionStatus>();
+              when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) => status.future);
+              final store = pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+
+              status.complete(VpnConnectionStatus.connected);
+              async.flushMicrotasks();
+
+              expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+            });
+          });
+
+          /// An OpenVPN tunnel already up when picked, whose IP lookup hangs.
+          Completer<String?> hangingLookup() {
+            final lookup = Completer<String?>();
+            when(mockOpenVpnRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
+            return lookup;
+          }
+
+          test('does not put its IP on the connection made after it', () {
+            FakeAsync().run((async) {
+              final lookup = hangingLookup();
+              final store = pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              lookup.complete('9.9.9.9');
+              async.flushMicrotasks();
+
+              expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+            });
+          });
+
+          test('does not tear down the engine picked after it', () {
+            FakeAsync().run((async) {
+              final lookup = hangingLookup();
+              pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+              verify(mockOpenVpnRepo.disconnect()).called(1);
+
+              lookup.completeError(Exception('no answer'));
+              async.flushMicrotasks();
+
+              verifyNever(mockVlessRepo.disconnect());
+            });
           });
         });
 
