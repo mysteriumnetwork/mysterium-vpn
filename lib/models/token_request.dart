@@ -6,7 +6,7 @@ part 'token_request.freezed.dart';
 
 part 'token_request.g.dart';
 
-@freezed
+@Freezed(fromJson: false, toJson: true)
 abstract class TokenRequest with _$TokenRequest {
   factory TokenRequest({
     @JsonKey(name: 'grant_type', toJson: grantTypeToJson) required GrantType grantType,
@@ -16,11 +16,8 @@ abstract class TokenRequest with _$TokenRequest {
     @JsonKey(name: 'code_verifier') String? codeVerifier,
     String? code,
     @JsonKey(name: 'google_id_token') String? googleIdToken,
-    @JsonKey(name: 'id_token', includeToJson: false) String? idToken,
     @JsonKey(name: 'authorization', toJson: authorizationToJson) String? authorization,
   }) = _TokenRequest;
-
-  factory TokenRequest.fromJson(Map<String, dynamic> json) => _$TokenRequestFromJson(json);
 }
 
 String grantTypeToJson(GrantType grantType) => grantType.value;
