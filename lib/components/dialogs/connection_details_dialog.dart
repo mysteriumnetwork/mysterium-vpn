@@ -40,17 +40,24 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
     final ipRefreshExhaustionStore = ref.watch(ipRefreshExhaustionStorePOD);
     final ipRefreshCooldownStore = ref.watch(ipRefreshCooldownStorePOD);
 
-    final vpnStatus = useComputedValue(() => vpnStore.vpnStatus);
-    final isFetchingConfig = useComputedValue(() => vpnStore.isFetchingConfig);
-    final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting);
-    final isLoading = useComputedValue(() => connectionDisplayStore.isLoading);
-    final connectionIP = useComputedValue(() => connectionDisplayStore.connectionIP);
+    final vpnStatus = useComputedValue(() => vpnStore.vpnStatus, [vpnStore]);
+    final isFetchingConfig = useComputedValue(() => vpnStore.isFetchingConfig, [vpnStore]);
+    final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting, [vpnStore]);
+    final isLoading = useComputedValue(() => connectionDisplayStore.isLoading, [
+      connectionDisplayStore,
+    ]);
+    final connectionIP = useComputedValue(() => connectionDisplayStore.connectionIP, [
+      connectionDisplayStore,
+    ]);
     // The dialog describes the CURRENT connection — a pending selection of a
     // different country/city must not change what is shown here.
     final currentLocation = useComputedValue(
       () => connectionDisplayStore.connectedOrDisplayLocation,
+      [connectionDisplayStore],
     );
-    final parentLocation = useComputedValue(() => connectionDisplayStore.connectedParentLocation);
+    final parentLocation = useComputedValue(() => connectionDisplayStore.connectedParentLocation, [
+      connectionDisplayStore,
+    ]);
     // connectedIpPoolCount tracks the REQUESTED location (e.g. the country),
     // so it stays stable through a refresh — mid-refresh the connecting
     // location is the specific city, whose pool must not flash here. Only
@@ -61,8 +68,8 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
       return connectedPool > 0
           ? connectedPool
           : connectionDisplayStore.connectedOrDisplayLocation?.nodeCount ?? 0;
-    });
-    final connectedAt = useComputedValue(() => vpnStore.connectedAt);
+    }, [vpnStore, connectionDisplayStore]);
+    final connectedAt = useComputedValue(() => vpnStore.connectedAt, [vpnStore]);
     final protocol = useComputedValue(() => protocolStore.protocol);
     final handleToggleConnection = useHandleToggleConnection();
 
@@ -104,6 +111,7 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
     useReaction(
       () => ipRefreshCooldownStore.limitNoticeEpoch,
       (int _) => showSnackbarContent(IpRefreshLimitSnackbar(store: ipRefreshCooldownStore)),
+      keys: [ipRefreshCooldownStore],
     );
 
     final theme = Theme.of(context);

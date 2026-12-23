@@ -28,7 +28,7 @@ class HomeDesktopScaffold extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(homeTabsStorePOD);
-    final selected = useComputedValue(() => store.selected);
+    final selected = useComputedValue(() => store.selected, [store]);
 
     final tabs = HomeTab.desktopTabs();
 
