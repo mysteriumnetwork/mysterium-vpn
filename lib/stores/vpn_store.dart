@@ -556,19 +556,11 @@ abstract class _VpnStore extends VpnGuard with Store {
       _engineStartDeadline,
       onTimeout: () => throw TimeoutException('$name did not start', _engineStartDeadline),
     );
-    try {
-      await _initTunnel(engine).timeout(
-        _engineStartDeadline,
-        onTimeout: () =>
-            throw TimeoutException('$name tunnel check did not return', _engineStartDeadline),
-      );
-    } catch (e, stackTrace) {
-      if (!engine.listening) {
-        rethrow;
-      }
-      // The engine is up, and only the IP of a tunnel it already had is late.
-      _logger.warning('$name started without its connection details', e, stackTrace);
-    }
+    await _initTunnel(engine).timeout(
+      _engineStartDeadline,
+      onTimeout: () =>
+          throw TimeoutException('$name tunnel check did not return', _engineStartDeadline),
+    );
   }
 
   /// Waits out queued applies, then applies a pick that none of them did, and again if overtaken.
@@ -685,13 +677,19 @@ abstract class _VpnStore extends VpnGuard with Store {
       _tunnelRestored = _tunnel != null;
     }
     _connectionStatus = status;
-    // Ahead of the IP lookup, which a slow network can hold for longer than a start may take.
     await _listenToConnectionStatusChanges(engine);
 
     await _recentLocationsStore.future;
 
-    if (engine == _engine && _connectionStatus == VpnConnectionStatus.connected) {
-      await _resolveExistingConnection(engine);
+    // A tunnel found up may have begun to reconnect since.
+    final up =
+        _connectionStatus == VpnConnectionStatus.connected ||
+        (status == VpnConnectionStatus.connected &&
+            _connectionStatus == VpnConnectionStatus.connecting);
+    if (engine == _engine && up) {
+      // Not awaited: a slow network can hold the lookup for longer than a start may take.
+      final lookup = _resolveExistingConnection(engine);
+      unawaited(lookup.catchError((Object e) => _logger.warning('IP lookup failed: $e')));
     }
   }
 
@@ -702,18 +700,15 @@ abstract class _VpnStore extends VpnGuard with Store {
     try {
       _resolveConnectionLocationFuture = ObservableFuture(
         _checkConnectionQuality(
-          checkLocation: () => _resolveIPAddress(location),
+          checkLocation: () => _resolveIPAddress(location, existing: true),
           location: location!,
           hash: _vpnConfig?.hash ?? '',
         ),
       );
-      await _resolveConnectionLocationFuture;
-      if (engine != _engine) {
-        return;
-      }
       // Tunnel was already up when the app launched: seed the exhaustion store
       // so refresh-IP presses are tracked this session (no fresh connect fired).
       _ipRefreshExhaustionStore.onConnected(location);
+      await _resolveConnectionLocationFuture;
     } catch (e) {
       if (engine == _engine) {
         await disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
@@ -752,9 +747,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       }
       _connectionStatus = status;
     });
-    engine
-      ..listening = true
-      ..startFailed = false;
+    engine.startFailed = false;
   }
 
   void _clearConnectionData() {
@@ -1509,16 +1502,20 @@ abstract class _VpnStore extends VpnGuard with Store {
     await checkLocation();
   }
 
-  Future<void> _resolveIPAddress(VPNLocation? location) async {
+  /// The lookup for an [existing] tunnel can overlap a connect, which it must not tear down.
+  Future<void> _resolveIPAddress(VPNLocation? location, {bool existing = false}) async {
     final engine = _engine;
+    final session = _connectionSession;
     final ipAddress = await _externalApiService.getIPAddress();
-    if (engine != _engine) {
+    if (engine != _engine || session != _connectionSession) {
       return;
     }
 
     if (ipAddress != null && ipAddress.isNotEmpty) {
       _vpnConnection = _vpnConnection?.copyWith(connectionIP: ipAddress);
-    } else if ((_vpnConnection?.connectionIP.isEmpty ?? true) && _connectingLocation == location) {
+    } else if (!(existing && _inFlightAction != null) &&
+        (_vpnConnection?.connectionIP.isEmpty ?? true) &&
+        _connectingLocation == location) {
       await disconnectTunnel(reason: VpnDisconnectReason.user);
       _vpnConnection = null;
     }
@@ -1750,10 +1747,7 @@ class _Engine {
 
   final ProtocolType protocol;
 
-  /// Whether the store listens to its status; until then, a tunnel it brings up does not show.
-  bool listening = false;
-
-  /// Whether it still lacks that listener after a failed start, so a connect starts it again.
+  /// Whether nothing listens to its status after a failed start, so a connect starts it again.
   bool startFailed = false;
 }
 

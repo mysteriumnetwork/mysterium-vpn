@@ -3114,12 +3114,14 @@ void main() {
           tearDown(() => unawaited(events.close()));
 
           /// As at launch, where the stored pick loads after the store is built.
-          VpnStore pickTunnelUp(FakeAsync async) {
+          VpnStore pickTunnelUp(
+            FakeAsync async, {
+            VpnConnectionStatus found = VpnConnectionStatus.connected,
+          }) {
             stubFakeAsyncStatus();
             events = StreamController<VpnConnectionStatus>();
             when(mockOpenVpnRepo.statusStream()).thenAnswer((_) => events.stream);
-            when(mockOpenVpnRepo.currentStatus())
-                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) async => found);
             when(mockConnectionDecision.potentialLocation).thenReturn(paris);
             lookup = Completer<String?>();
             when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
@@ -3174,6 +3176,128 @@ void main() {
               verify(mockOpenVpnRepo.init()).called(1);
             });
           });
+
+          test('does not hold a connect tapped during the lookup', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              verify(openVpnFetch()).called(1);
+            });
+          });
+
+          test('is not ended by a lookup that finds nothing while the next connect runs', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              drop(async);
+              final connecting = Completer<void>();
+              when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                  .thenAnswer((_) => connecting.future);
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              lookup.complete(null);
+              async.flushMicrotasks();
+              connecting.complete();
+              async.flushMicrotasks();
+
+              verifyNever(mockOpenVpnRepo.disconnect());
+              expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+            });
+          });
+
+          for (final ip in ['9.9.9.9', null]) {
+            test('leaves the next connection alone when its lookup ends after it with $ip', () {
+              const berlin = VPNLocation(
+                id: 'berlin',
+                ipType: IPType.datacenter,
+                translations: {},
+                countryCode: 'de',
+              );
+              FakeAsync().run((async) {
+                final store = pickTunnelUp(async);
+                drop(async);
+                unawaited(store.manageConnection(location: berlin));
+                async.flushMicrotasks();
+
+                lookup.complete(ip);
+                async.flushMicrotasks();
+
+                verifyNever(mockOpenVpnRepo.disconnect());
+                expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+                exhaustionStore.registerRefresh(2);
+                expect(exhaustionStore.exhaustionNotice, berlin);
+              });
+            });
+          }
+
+          test('still shows the IP that comes during a switch the backend refuses', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              final fetch = Completer<VpnConfig>();
+              when(openVpnFetch()).thenAnswer((_) => fetch.future);
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              lookup.complete('9.9.9.9');
+              async.flushMicrotasks();
+              fetch.completeError(Exception('refused'));
+              async.flushMicrotasks();
+
+              expect(store.isConnected, true);
+              expect(store.vpnConnection?.connectionIP, '9.9.9.9');
+            });
+          });
+
+          test('is still ended by a lookup that finds nothing', () {
+            FakeAsync().run((async) {
+              pickTunnelUp(async);
+
+              lookup.complete(null);
+              async.flushMicrotasks();
+
+              verify(mockOpenVpnRepo.disconnect()).called(1);
+            });
+          });
+
+          test('only logs a teardown that fails after a lookup that finds nothing', () {
+            FakeAsync().run((async) {
+              pickTunnelUp(async);
+              when(mockOpenVpnRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+
+              lookup.complete(null);
+              async.flushMicrotasks();
+
+              verify(mockLogger.warning(argThat(startsWith('IP lookup failed')))).called(1);
+            });
+          });
+
+          for (final (found, since, ip) in [
+            (VpnConnectionStatus.connected, VpnConnectionStatus.connecting, '9.9.9.9'),
+            (VpnConnectionStatus.connecting, VpnConnectionStatus.connected, '9.9.9.9'),
+            (VpnConnectionStatus.connected, VpnConnectionStatus.disconnected, null),
+          ]) {
+            test('found ${found.name}, but ${since.name} once the recent locations load', () {
+              FakeAsync().run((async) {
+                final recents = Completer<List<VPNLocation>>();
+                when(mockRecentLocations.future)
+                    .thenAnswer((_) => ObservableFuture(recents.future));
+                final store = pickTunnelUp(async, found: found);
+                when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) async => since);
+                events.add(since);
+                async.flushMicrotasks();
+
+                recents.complete([paris]);
+                lookup.complete('9.9.9.9');
+                async.flushMicrotasks();
+
+                expect(store.vpnStatus, since);
+                expect(store.vpnConnection?.connectionIP, ip);
+              });
+            });
+          }
         });
 
         test('picks made during a teardown leave the engine on the last one', () async {
