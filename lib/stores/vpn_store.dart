@@ -544,14 +544,22 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
   }
 
-  /// Waits out queued applies, then applies a pick that none of them did.
+  /// Waits out queued applies, then applies a pick that none of them did, and again if overtaken.
   Future<void> _catchUpWithPick() async {
-    while (!_protocolApply.isCompleted) {
-      await _protocolApply.future;
-    }
-    final selected = _protocolStore.protocol;
-    if (selected != _engine.protocol || _engine.startFailed) {
-      await _followPick(selected, beforeConnect: true);
+    int? tried;
+    while (true) {
+      while (!_protocolApply.isCompleted) {
+        await _protocolApply.future;
+      }
+      final selected = _protocolStore.protocol;
+      final caughtUp = selected == _engine.protocol && !_engine.startFailed;
+      // Once per pick, or one that keeps failing would never end.
+      if (caughtUp || tried == _protocolPicks) {
+        return;
+      }
+      final followed = _followPick(selected, beforeConnect: true);
+      tried = _protocolPicks;
+      await followed;
     }
   }
 

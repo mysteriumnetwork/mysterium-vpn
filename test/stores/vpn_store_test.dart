@@ -2922,6 +2922,55 @@ void main() {
           await store.disposeStore();
         });
 
+        group('a pick made while the next connect applies such a pick', () {
+          late Completer<bool> teardown;
+          late VpnStore store;
+          late Future<void> connected;
+
+          setUp(() async {
+            store = await connectedOverWireguard();
+            when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+            pickProtocol(ProtocolType.openvpn);
+            await pumpEventQueue();
+            clearInteractions(mockWireguardRepo);
+
+            teardown = Completer<bool>();
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) => teardown.future);
+            connected = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            pickProtocol(ProtocolType.vless);
+            await pumpEventQueue();
+          });
+
+          tearDown(() => store.disposeStore());
+
+          test('is waited for until its engine is up', () async {
+            final starting = Completer<void>();
+            when(mockVlessRepo.init()).thenAnswer((_) => starting.future);
+            teardown.complete(true);
+            await pumpEventQueue();
+            verify(mockVlessRepo.init()).called(1);
+            verifyNever(vlessFetch());
+
+            starting.complete();
+            await connected;
+
+            verify(vlessFetch()).called(1);
+            verifyNever(wireguardFetch());
+            verifyNever(openVpnFetch());
+          });
+
+          test('is applied by the connect if its own teardown fails too', () async {
+            when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+            teardown.completeError(PlatformException(code: 'DISCONNECT'));
+            await connected;
+
+            verify(vlessFetch()).called(1);
+            verifyNever(wireguardFetch());
+            verifyNever(mockOpenVpnRepo.init());
+          });
+        });
+
         test('the next connect tears nothing down once that tunnel is gone', () async {
           final store = await connectedOverWireguard();
           when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
