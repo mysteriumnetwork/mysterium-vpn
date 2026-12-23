@@ -3015,6 +3015,63 @@ void main() {
           });
         });
 
+        test('a pick made while signing in leaves one listener, on its engine', () async {
+          final signingIn = Completer<void>();
+          when(mockWireguardRepo.init()).thenAnswer((_) => signingIn.future);
+          final store = buildStore();
+          pickProtocol(ProtocolType.vless);
+          await pumpEventQueue();
+
+          signingIn.complete();
+          await pumpEventQueue();
+
+          verify(mockVlessRepo.statusStream()).called(1);
+          verifyNever(mockWireguardRepo.statusStream());
+          await store.disposeStore();
+        });
+
+        group('a tunnel setup that ends after a later pick', () {
+          late Completer<void> settingUp;
+          late VpnStore store;
+          late Future<void> setup;
+
+          setUp(() async {
+            settingUp = Completer<void>();
+            when(mockWireguardRepo.setupTunnel()).thenAnswer((_) => settingUp.future);
+            store = buildStore();
+            await pumpEventQueue();
+            setup = store.setupTunnel();
+            pickProtocol(ProtocolType.vless);
+            await pumpEventQueue();
+          });
+
+          tearDown(() => store.disposeStore());
+
+          test('keeps the location of the connect made over it', () async {
+            final connecting = Completer<void>();
+            when(mockVlessRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                .thenAnswer((_) => connecting.future);
+            final connected = store.manageConnection(location: paris);
+            await pumpEventQueue();
+
+            settingUp.complete();
+            await setup;
+
+            expect(store.connectingLocation, paris);
+            verifyNever(mockAnalytics.logTunnelSetupSucceeded(trigger: anyNamed('trigger')));
+            connecting.complete();
+            await connected;
+          });
+
+          test('does not show its error', () async {
+            final failure = Exception('no permission');
+            settingUp.completeError(failure);
+
+            await expectLater(setup, throwsA(failure));
+            expect(store.connectionError, isNull);
+          });
+        });
+
         group('a tunnel check that outlives its limit', () {
           setUp(() {
             stubFakeAsyncStatus();

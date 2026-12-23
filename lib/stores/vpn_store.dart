@@ -593,6 +593,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     final engine = _engine;
     try {
       await _repositoryOf(engine).setupTunnel();
+      if (engine != _engine) {
+        return;
+      }
       await _setupAndListenToConnectionStatus(engine);
       _analyticsStore.logTunnelSetupSucceeded(trigger: trigger).ignore();
     } catch (e) {
