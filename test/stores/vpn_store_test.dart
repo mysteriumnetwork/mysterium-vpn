@@ -2943,7 +2943,7 @@ void main() {
       });
 
       for (final (session, start) in [
-        ('a new connection', () => connect()),
+        ('a new connection', connect),
         (
           'a tunnel already up at launch',
           () async {
