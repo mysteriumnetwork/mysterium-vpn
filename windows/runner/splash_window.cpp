@@ -13,7 +13,10 @@ using Microsoft::WRL::ComPtr;
 namespace {
 
 constexpr wchar_t kClassName[] = L"MYSTERIUM_SPLASH_WINDOW";
-constexpr COLORREF kBackground = RGB(0x2D, 0x2A, 0x49);
+// The brand colour, in the BGR order of the logo's pixels.
+constexpr BYTE kBackgroundBgr[3] = {0x49, 0x2A, 0x2D};
+constexpr COLORREF kBackground =
+    RGB(kBackgroundBgr[2], kBackgroundBgr[1], kBackgroundBgr[0]);
 
 }  // namespace
 
@@ -124,13 +127,11 @@ void SplashWindow::LoadLogo(UINT dpi) {
     return;
   }
   // Premultiplied: over the background, each channel gains bg * (1 - alpha).
-  const UINT background[3] = {GetBValue(kBackground), GetGValue(kBackground),
-                              GetRValue(kBackground)};
   for (size_t i = 0; i < pixels.size(); i += 4) {
     const UINT inverse = 255u - pixels[i + 3];
     for (size_t c = 0; c < 3; ++c) {
       pixels[i + c] = static_cast<BYTE>(
-          pixels[i + c] + (background[c] * inverse + 127u) / 255u);
+          pixels[i + c] + (kBackgroundBgr[c] * inverse + 127u) / 255u);
     }
     pixels[i + 3] = 255;
   }
