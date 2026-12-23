@@ -2680,6 +2680,28 @@ void main() {
           await store.disposeStore();
         });
 
+        test(
+          'reports a reconnect stopped by a later pick that did not start as superseded',
+          () async {
+            final store = await connectedOverWireguard();
+            final checking = Completer<bool>();
+            final checks = [Future.value(true), checking.future];
+            when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => checks.removeAt(0));
+            when(mockVlessRepo.init()).thenThrow(Exception('not ready'));
+
+            final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            await pumpEventQueue();
+            expect(checks, isEmpty, reason: 'the reconnect must be under way');
+            pickProtocol(ProtocolType.vless);
+            await pumpEventQueue();
+            checking.complete(true);
+
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            expect(store.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+            await store.disposeStore();
+          },
+        );
+
         test('reports a reconnect that landed after a later pick as superseded', () async {
           final store = await connectedOverWireguard();
           final connecting = Completer<void>();
@@ -3453,11 +3475,26 @@ void main() {
           });
 
           test('the later pick wins when OpenVPN fails to start', () async {
-            final failure = Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED');
-            starting.completeError(failure);
+            starting.completeError(Exception('not ready'));
 
-            await expectLater(switched, throwsA(failure));
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            udpBlockedSuggestionStore.onUdpBlocked('timeout');
+            expect(udpBlockedSuggestionStore.suggestionEpoch, 1);
             await expectEndsOnVless();
+          });
+
+          test('a missing TAP driver still ends the offers, and logs no outcome', () async {
+            starting.completeError(Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED'));
+
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            udpBlockedSuggestionStore.onUdpBlocked('timeout');
+            expect(udpBlockedSuggestionStore.suggestionEpoch, 0);
+            verifyNever(
+              mockAnalytics.logEvent(
+                AnalyticsEvent.dpiProtocolFallbackFailed,
+                parameters: anyNamed('parameters'),
+              ),
+            );
           });
         });
       });

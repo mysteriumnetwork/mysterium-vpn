@@ -88,10 +88,15 @@ abstract class _UdpBlockedSuggestionStore with Store {
   }
 
   void onFallbackError(Object error) {
+    onOpenVpnError(error);
+    _logOutcome(reconnected: false, error: error);
+  }
+
+  /// Enough on its own for a fallback that a later pick overtook, which has no outcome to log.
+  void onOpenVpnError(Object error) {
     if (error.toString().contains(_tapDriverMissing)) {
       _openVpnUnusable = true;
     }
-    _logOutcome(reconnected: false, error: error);
   }
 
   void _logOutcome({required bool reconnected, Object? error}) => _analyticsStore.logEvent(

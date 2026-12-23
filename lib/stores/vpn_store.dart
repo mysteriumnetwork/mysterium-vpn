@@ -470,7 +470,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// user had: same location, intent and target IP.
   ///
   /// A failed reconnect surfaces through `connectionError` like any other connect failure.
-  /// Throws if [protocol] fails to start, leaving the previous one selected.
+  /// Throws if [protocol] fails to start, leaving the previous one selected, unless overtaken.
   @action
   Future<ProtocolSwitchOutcome> switchProtocolAndReconnect(ProtocolType protocol) async {
     // Captured up front — the teardown inside _applyProtocol clears all three.
@@ -484,12 +484,20 @@ abstract class _VpnStore extends VpnGuard with Store {
     // _vpnConnection still holds the previous session after a failed attempt.
     Future<bool> reconnect() async {
       final epochBefore = _userConnectEpoch;
-      await manageConnection(
-        location: location,
-        intent: intent,
-        targetIp: targetIp,
-        isSessionRestore: true,
-      );
+      try {
+        await manageConnection(
+          location: location,
+          intent: intent,
+          targetIp: targetIp,
+          isSessionRestore: true,
+        );
+      } catch (e, stackTrace) {
+        // With another protocol picked by now, it says nothing about this one.
+        if (_protocolStore.protocol == protocol) {
+          rethrow;
+        }
+        _logger.warning('Reconnect after a protocol switch failed', e, stackTrace);
+      }
       // A connect the user tapped makes that call a no-op, and stands in for it.
       await asyncWhen((_) => _inFlightAction == null);
       return _userConnectEpoch > epochBefore;
@@ -499,11 +507,23 @@ abstract class _VpnStore extends VpnGuard with Store {
     // that setProtocol then fires hits its idempotent guard instead of racing.
     // App-initiated, not user: ReviewPromptStore treats a `user` teardown as a
     // completed session and would ask for a review right after a failed network.
-    final applied = await _applyProtocol(
-      protocol,
-      reason: VpnDisconnectReason.appInitiated,
-      stored: false,
-    );
+    final picks = _protocolPicks;
+    final bool applied;
+    try {
+      applied = await _applyProtocol(
+        protocol,
+        reason: VpnDisconnectReason.appInitiated,
+        stored: false,
+      );
+    } catch (e, stackTrace) {
+      if (picks == _protocolPicks) {
+        rethrow;
+      }
+      // Overtaken, so it only matters if it rules out later offers.
+      _logger.warning('Switching to ${protocol.name} failed after a later pick', e, stackTrace);
+      _udpBlockedSuggestionStore.onOpenVpnError(e);
+      return ProtocolSwitchOutcome.superseded;
+    }
     if (!applied) {
       return ProtocolSwitchOutcome.superseded;
     }
