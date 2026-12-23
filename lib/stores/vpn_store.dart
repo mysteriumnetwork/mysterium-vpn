@@ -36,7 +36,7 @@ const String tunnelSetupTriggerPermissionFlow = 'permission_flow';
 const _teardownPollInterval = Duration(milliseconds: 50);
 const _teardownDeadline = Duration(seconds: 10);
 
-/// How long later picks wait on a new engine to start.
+/// The limit on each step of an engine's start, and on the tunnel check before a connect.
 const _engineStartDeadline = Duration(seconds: 10);
 
 // ignore: library_private_types_in_public_api
@@ -407,7 +407,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         return false;
       }
       final previous = _engine;
-      if (protocol == previous.protocol) {
+      if (protocol == previous.protocol && !previous.startFailed) {
         _logger.info('Protocol is already set to: ${protocol.name}, no change needed');
         return true;
       }
@@ -437,9 +437,13 @@ abstract class _VpnStore extends VpnGuard with Store {
       try {
         await _startEngine(engine);
       } catch (_) {
-        // The store still names the previous one.
-        if (!stored) {
+        if (stored) {
+          // A new one, so that what is left of this start ends.
+          _engine = _Engine(protocol)..startFailed = true;
+        } else {
+          // The store still names the previous one, and its tunnel is down.
           _engine = previous;
+          _connectionStatus = VpnConnectionStatus.disconnected;
         }
         rethrow;
       }
@@ -532,10 +536,11 @@ abstract class _VpnStore extends VpnGuard with Store {
       _engineStartDeadline,
       onTimeout: () => throw TimeoutException('$name did not start', _engineStartDeadline),
     );
-    // Its own failures are only logged, so one that never returns is too.
+    // Cut short, it leaves no listener on the engine's status.
     await _initTunnel(engine).timeout(
       _engineStartDeadline,
-      onTimeout: () => _logger.warning('$name tunnel check did not return in time'),
+      onTimeout: () =>
+          throw TimeoutException('$name tunnel check did not return', _engineStartDeadline),
     );
   }
 
@@ -545,7 +550,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       await _protocolApply.future;
     }
     final selected = _protocolStore.protocol;
-    if (selected != _engine.protocol) {
+    if (selected != _engine.protocol || _engine.startFailed) {
       await _followPick(selected, beforeConnect: true);
     }
   }
@@ -714,6 +719,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       }
       _connectionStatus = status;
     });
+    engine.startFailed = false;
   }
 
   void _clearConnectionData() {
@@ -880,7 +886,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
     final bool isConfigured;
     try {
-      isConfigured = await _vpnRepository.isTunnelConfigured();
+      isConfigured = await _vpnRepository.isTunnelConfigured().timeout(_engineStartDeadline);
     } catch (e, stackTrace) {
       // A check that failed is not a missing configuration. Treating the two
       // alike is what asked users to re-grant permission they already had.
@@ -896,6 +902,11 @@ abstract class _VpnStore extends VpnGuard with Store {
       } else {
         throw const TunnelSetupRequiredException();
       }
+    }
+    // Nothing listens to its status, so a tunnel it brought up would not show.
+    if (_engine.startFailed) {
+      _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
+      throw const TunnelCheckFailedException();
     }
   }
 
@@ -1700,6 +1711,9 @@ class _Engine {
   _Engine(this.protocol);
 
   final ProtocolType protocol;
+
+  /// Whether it still lacks a status listener after a failed start, so a connect starts it again.
+  bool startFailed = false;
 }
 
 /// A switch that began on a live tunnel: what it did, and whether the old session survived.
