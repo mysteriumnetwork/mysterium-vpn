@@ -21,7 +21,6 @@ import 'package:vpn_api/vpn_api.dart' as api;
 // Include generated file
 part 'subscription_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SubscriptionStore = _SubscriptionStore with _$SubscriptionStore;
 
 abstract class _SubscriptionStore with Store {

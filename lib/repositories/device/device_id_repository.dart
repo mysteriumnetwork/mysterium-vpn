@@ -10,7 +10,6 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Single source of truth for this installation's device id: a truncated
 /// SHA-256 digest, derived once from the platform and then persisted.
-// ignore: one_member_abstracts
 abstract class DeviceIdRepository {
   /// The stored device id, deriving and persisting one if none is valid yet.
   Future<String> getDeviceId();

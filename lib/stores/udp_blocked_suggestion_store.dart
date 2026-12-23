@@ -7,7 +7,6 @@ import 'package:mysterium_vpn/stores/vpn_protocol_store.dart';
 
 part 'udp_blocked_suggestion_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class UdpBlockedSuggestionStore = _UdpBlockedSuggestionStore with _$UdpBlockedSuggestionStore;
 
 /// Decides whether a blocked-UDP result is worth acting on, raises a one-shot

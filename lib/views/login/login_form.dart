@@ -28,7 +28,7 @@ class SignInForm extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final analyticsStore = ref.watch(analyticsStorePOD);
     final store = ref.watch(authStorePOD);
-    final signInForm = useMemoized(singIn);
+    final signInForm = useMemoized(signIn);
 
     useEffect(() {
       Future.microtask(() async {

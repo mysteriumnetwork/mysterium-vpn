@@ -19,7 +19,6 @@ part 'tunnel_health_store.g.dart';
 const _statsTimeout = Duration(seconds: 3);
 const _aliveRxFloor = 512;
 
-// ignore: library_private_types_in_public_api
 class TunnelHealthStore = _TunnelHealthStore with _$TunnelHealthStore;
 
 /// Checks on resume whether the tunnel is degraded relative to a path that

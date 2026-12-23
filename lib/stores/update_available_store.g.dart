@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'update_availabe_store.dart';
+part of 'update_available_store.dart';
 
 // **************************************************************************
 // StoreGenerator

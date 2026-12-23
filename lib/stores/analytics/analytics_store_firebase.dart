@@ -16,7 +16,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'analytics_store_firebase.g.dart';
 
-// ignore: library_private_types_in_public_api
 class AnalyticsStoreFirebase = _AnalyticsStoreFirebase with _$AnalyticsStoreFirebase;
 
 abstract class _AnalyticsStoreFirebase with AnalyticsStore, Store {

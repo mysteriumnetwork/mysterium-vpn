@@ -6,7 +6,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'locations_query_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class LocationsQueryStore = _LocationsQueryStore with _$LocationsQueryStore;
 
 abstract class _LocationsQueryStore with Store, Disposeable {

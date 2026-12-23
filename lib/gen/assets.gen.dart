@@ -27,20 +27,11 @@ class $AssetsDataGen {
 class $AssetsGoogleFontsGen {
   const $AssetsGoogleFontsGen();
 
-  /// File path: assets/google_fonts/Inter-Black.ttf
-  String get interBlack => 'assets/google_fonts/Inter-Black.ttf';
-
   /// File path: assets/google_fonts/Inter-Bold.ttf
   String get interBold => 'assets/google_fonts/Inter-Bold.ttf';
 
   /// File path: assets/google_fonts/Inter-ExtraBold.ttf
   String get interExtraBold => 'assets/google_fonts/Inter-ExtraBold.ttf';
-
-  /// File path: assets/google_fonts/Inter-ExtraLight.ttf
-  String get interExtraLight => 'assets/google_fonts/Inter-ExtraLight.ttf';
-
-  /// File path: assets/google_fonts/Inter-Light.ttf
-  String get interLight => 'assets/google_fonts/Inter-Light.ttf';
 
   /// File path: assets/google_fonts/Inter-Medium.ttf
   String get interMedium => 'assets/google_fonts/Inter-Medium.ttf';
@@ -51,49 +42,8 @@ class $AssetsGoogleFontsGen {
   /// File path: assets/google_fonts/Inter-SemiBold.ttf
   String get interSemiBold => 'assets/google_fonts/Inter-SemiBold.ttf';
 
-  /// File path: assets/google_fonts/Inter-Thin.ttf
-  String get interThin => 'assets/google_fonts/Inter-Thin.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-Black.ttf
-  String get montserratBlack => 'assets/google_fonts/Montserrat-Black.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-Bold.ttf
-  String get montserratBold => 'assets/google_fonts/Montserrat-Bold.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-ExtraBold.ttf
-  String get montserratExtraBold => 'assets/google_fonts/Montserrat-ExtraBold.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-Light.ttf
-  String get montserratLight => 'assets/google_fonts/Montserrat-Light.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-Medium.ttf
-  String get montserratMedium => 'assets/google_fonts/Montserrat-Medium.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-Regular.ttf
-  String get montserratRegular => 'assets/google_fonts/Montserrat-Regular.ttf';
-
-  /// File path: assets/google_fonts/Montserrat-SemiBold.ttf
-  String get montserratSemiBold => 'assets/google_fonts/Montserrat-SemiBold.ttf';
-
   /// List of all assets
-  List<String> get values => [
-    interBlack,
-    interBold,
-    interExtraBold,
-    interExtraLight,
-    interLight,
-    interMedium,
-    interRegular,
-    interSemiBold,
-    interThin,
-    montserratBlack,
-    montserratBold,
-    montserratExtraBold,
-    montserratLight,
-    montserratMedium,
-    montserratRegular,
-    montserratSemiBold,
-  ];
+  List<String> get values => [interBold, interExtraBold, interMedium, interRegular, interSemiBold];
 }
 
 class $AssetsIconsGen {

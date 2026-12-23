@@ -40,12 +40,6 @@ class RestApiService extends ApiService {
   }
 
   @override
-  Future<void> disconnectAllDevices() async {
-    await _apiConnection.disconnectAll();
-    _logger.info('All devices disconnected');
-  }
-
-  @override
   Future<void> udpBlockedCheck() async {
     const domain = 'echo.mysterium.network'; // domain name to resolve
     const serverPort = 3478; // Default STUN port
@@ -104,12 +98,6 @@ class RestApiService extends ApiService {
       _logger.info('Error resolving domain: $e');
       rethrow;
     }
-  }
-
-  @override
-  Future<void> rateConnection({required RateConnectionRequest request}) async {
-    await _apiConnection.rateConnection(rateConnectionRequest: request);
-    _logger.info('Connection rated successfully');
   }
 
   @override
