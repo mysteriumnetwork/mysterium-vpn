@@ -3488,6 +3488,23 @@ void main() {
             });
           });
 
+          test('fails a connect in time when its status hangs since launch', () {
+            FakeAsync().run((async) {
+              when(mockWireguardRepo.currentStatus())
+                  .thenAnswer((_) => Completer<VpnConnectionStatus>().future);
+              final store = pickPastTheLimit(async, []);
+
+              unawaited(store.manageConnection(location: paris));
+              async.elapse(const Duration(seconds: 9));
+              expect(store.isLoading, true);
+              async.elapse(const Duration(seconds: 2));
+
+              expect(store.isLoading, false);
+              expect(store.connectionError?.type, VpnErrorType.connectionTimeout);
+              verifyNever(wireguardFetch());
+            });
+          });
+
           test('does not report its status as that of the engine picked after it', () {
             FakeAsync().run((async) {
               final status = Completer<VpnConnectionStatus>();

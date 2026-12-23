@@ -36,7 +36,7 @@ const String tunnelSetupTriggerPermissionFlow = 'permission_flow';
 const _teardownPollInterval = Duration(milliseconds: 50);
 const _teardownDeadline = Duration(seconds: 10);
 
-/// The limit on each step of an engine's start, and on the tunnel check before a connect.
+/// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
 const _engineStartDeadline = Duration(seconds: 10);
 
 // ignore: library_private_types_in_public_api
@@ -768,7 +768,10 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   Future<VpnConnectionStatus> checkTunnelStatus() async {
     try {
-      return await _vpnRepository.currentStatus();
+      return await _vpnRepository.currentStatus().timeout(_engineStartDeadline);
+    } on TimeoutException {
+      // Not `unknown`, which a connect goes on from.
+      rethrow;
     } catch (e, stackTrace) {
       // Polled during teardown, where reporting inline is what pins the main thread.
       _logger.warning('Tunnel status check failed', e, stackTrace);
