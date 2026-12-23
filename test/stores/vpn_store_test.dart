@@ -3111,6 +3111,8 @@ void main() {
           late StreamController<VpnConnectionStatus> events;
           late Completer<String?> lookup;
 
+          tearDown(() => unawaited(events.close()));
+
           /// As at launch, where the stored pick loads after the store is built.
           VpnStore pickTunnelUp(FakeAsync async) {
             stubFakeAsyncStatus();
