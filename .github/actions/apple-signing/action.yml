@@ -1,0 +1,71 @@
+name: Apple signing
+description: >-
+  Fetches signing files from App Store Connect into a new keychain and applies them to an Xcode
+  project. The caller deletes the keychain afterwards (keychain delete; keychain use-login).
+
+inputs:
+  profiles:
+    description: One "<bundle id> <platform> <profile type>" per line, e.g. "com.example IOS IOS_APP_STORE".
+    required: true
+  project:
+    description: The Xcode project, e.g. ios/Runner.xcodeproj.
+    required: true
+  export-options-plist:
+    description: Where to write the export options, e.g. ios/export_options.plist.
+    required: true
+  issuer-id:
+    description: App Store Connect API issuer id.
+    required: true
+  key-id:
+    description: App Store Connect API key id.
+    required: true
+  private-key:
+    description: App Store Connect API private key.
+    required: true
+  certificate-key:
+    description: Private key of the signing certificate.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install Codemagic CLI tools
+      shell: bash
+      run: |
+        python -m pip install codemagic-cli-tools
+        codemagic-cli-tools version
+
+    - name: Set up keychain
+      shell: bash
+      run: |
+        keychain initialize
+        keychain get-default
+
+    - name: Fetch signing files
+      shell: bash
+      env:
+        APP_STORE_CONNECT_ISSUER_ID: ${{ inputs.issuer-id }}
+        APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ inputs.key-id }}
+        APP_STORE_CONNECT_PRIVATE_KEY: ${{ inputs.private-key }}
+        CERTIFICATE_KEY: ${{ inputs.certificate-key }}
+        PROFILES: ${{ inputs.profiles }}
+      run: |
+        set -euo pipefail
+        while read -r bundle_id platform type; do
+          [ -n "$bundle_id" ] || continue
+          app-store-connect fetch-signing-files "$bundle_id" --platform "$platform" --type "$type" \
+            --certificate-key "$CERTIFICATE_KEY" --create
+        done <<< "$PROFILES"
+        keychain add-certificates
+
+    - name: Set up signing preferences on the Xcode project
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        EXPORT_OPTIONS_PLIST: ${{ inputs.export-options-plist }}
+      run: |
+        keychain list-certificates
+        xcode-project use-profiles --project "$PROJECT" --export-options-plist "$EXPORT_OPTIONS_PLIST"
+        git status
+        git diff
+        cat "$EXPORT_OPTIONS_PLIST"

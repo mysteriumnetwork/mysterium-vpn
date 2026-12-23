@@ -1,0 +1,60 @@
+name: Set up Flutter
+description: Installs FVM and the Flutter version in .fvmrc, with the pub cache restored. Needs a checkout.
+
+inputs:
+  cache-sdk:
+    description: Also cache the Flutter SDK. About 1 GB per OS, more on macOS; the repo's cache holds 10 GB.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Pin the FVM and pub cache paths
+      shell: bash
+      run: |
+        echo "FVM_CACHE_PATH=$RUNNER_TEMP/fvm" >> "$GITHUB_ENV"
+        echo "PUB_CACHE=$RUNNER_TEMP/pub-cache" >> "$GITHUB_ENV"
+        echo "$RUNNER_TEMP/pub-cache/bin" >> "$GITHUB_PATH"
+
+    - name: Restore the pub cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/pub-cache
+        key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+        restore-keys: pub-${{ runner.os }}-
+
+    - name: Restore the Flutter SDK
+      if: inputs.cache-sdk == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/fvm
+        key: flutter-${{ runner.os }}-${{ hashFiles('.fvmrc') }}
+
+    - name: Install FVM
+      if: runner.os != 'Windows'
+      uses: flutter-actions/setup-fvm@v1.0 # v1.0 is a tag, v1 a branch
+      with:
+        version: 4.0.5
+
+    # setup-fvm supports only Linux and macOS.
+    - name: Set up Dart for FVM
+      if: runner.os == 'Windows'
+      uses: dart-lang/setup-dart@v1
+
+    - name: Install FVM
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: dart pub global activate fvm 4.0.5
+
+    # Also puts the SDK on PATH, for tools such as Patrol that call flutter directly.
+    - name: Install Flutter
+      shell: pwsh
+      run: |
+        echo yes | fvm use
+        $version = (Get-Content .fvmrc | ConvertFrom-Json).flutter
+        "$env:FVM_CACHE_PATH/versions/$version/bin" >> $env:GITHUB_PATH
+
+    - name: Print Flutter SDK version
+      shell: pwsh
+      run: fvm flutter --version
