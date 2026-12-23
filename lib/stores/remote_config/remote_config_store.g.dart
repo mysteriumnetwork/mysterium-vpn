@@ -103,13 +103,6 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
         () => super.locationsRefreshInterval,
         name: 'RemoteConfigStoreBase.locationsRefreshInterval',
       )).value;
-  Computed<String?>? _$sentryDsnComputed;
-
-  @override
-  String? get sentryDsn => (_$sentryDsnComputed ??= Computed<String?>(
-    () => super.sentryDsn,
-    name: 'RemoteConfigStoreBase.sentryDsn',
-  )).value;
   Computed<bool>? _$hideResetAppSettingComputed;
 
   @override
@@ -473,7 +466,6 @@ malwareBlockerDnsAddress: ${malwareBlockerDnsAddress},
 notSafeContentBlockerDnsAddress: ${notSafeContentBlockerDnsAddress},
 mqttExperiment: ${mqttExperiment},
 locationsRefreshInterval: ${locationsRefreshInterval},
-sentryDsn: ${sentryDsn},
 hideResetAppSetting: ${hideResetAppSetting},
 browseUnauthenticated: ${browseUnauthenticated},
 shouldCheckUdp: ${shouldCheckUdp},
