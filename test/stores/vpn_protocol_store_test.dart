@@ -1,19 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'vpn_protocol_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<ConnectionSettingsRepository>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AuthSessionStore>(),
-])
 void main() {
   late MockConnectionSettingsRepository mockLocalDBService;
   late MockAnalyticsStore mockAnalyticsStore;

@@ -1,22 +1,13 @@
 import 'package:configcat_client/configcat_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'remote_config_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<ConfigCatClient>(),
-  MockSpec<Talker>(unsupportedMembers: {#configure}),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<ConfigCatUser>(),
-])
 void main() {
   late RemoteConfigStore store;
   late MockConfigCatClient client;

@@ -3,23 +3,12 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/smart_refresh_store.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'smart_refresh_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<LocationsStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<TermsConditionsStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late MockLocationsStore locations;
   late MockSubscriptionStore subscriptions;

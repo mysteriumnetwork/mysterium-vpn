@@ -3,14 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/views/news_center/components/news_center_loading_view.dart';
 import 'package:mysterium_vpn/views/news_center/news_center_strings.dart';
 import 'package:mysterium_vpn/views/news_center/news_center_view.dart';
@@ -18,11 +15,10 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talker/talker.dart';
 
+import '../../support/mocks.dart';
 import '../../support/news_fixtures.dart';
 import '../../support/test_localizations.dart';
-import 'news_center_view_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<NewsCenterRepository>(), MockSpec<AnalyticsStore>()])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

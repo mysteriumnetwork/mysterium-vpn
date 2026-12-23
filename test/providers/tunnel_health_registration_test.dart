@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
@@ -10,17 +9,8 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'tunnel_health_registration_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<TunnelHealthProbe>(),
-  MockSpec<TunnelHealthReporter>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<VpnStore>(),
-  MockSpec<VpnProtocolStore>(),
-  MockSpec<AuthSessionStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

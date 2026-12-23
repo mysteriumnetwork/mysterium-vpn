@@ -2,20 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/terms_conditions.dart';
 import 'package:mysterium_vpn/pages/static/ft_checkers/terms_conditions_checker.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/terms_conditions_store.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../support/mocks.dart';
 import '../support/test_localizations.dart';
-import 'terms_conditions_checker_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<TermsConditionsStore>()])
 void main() {
   late MockTermsConditionsStore store;
 

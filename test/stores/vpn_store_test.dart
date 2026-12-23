@@ -6,49 +6,20 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' show ConnectionRegion;
 
 import '../support/haptics_recorder.dart';
+import '../support/mocks.dart';
 import '../support/test_prefs.dart';
-
-@GenerateNiceMocks([
-  MockSpec<LocalDBService>(),
-  MockSpec<WireguardRepository>(),
-  MockSpec<OpenVpnRepository>(),
-  MockSpec<VlessRepository>(),
-  MockSpec<ExternalApiService>(),
-  MockSpec<MQTTService>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<RecentLocationsStore>(),
-  MockSpec<LocationsQueryStore>(),
-  MockSpec<UnavailableLocationsStore>(),
-  MockSpec<UserIntentsStore>(),
-  MockSpec<ConnectionsLimitStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<DNSStore>(),
-  MockSpec<RefreshIPStore>(),
-  MockSpec<ConnectionDecisionStore>(),
-  MockSpec<LocationsService>(),
-  MockSpec<Talker>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<VpnProtocolStore>(),
-])
-import 'vpn_store_test.mocks.dart';
 
 void main() {
   late SharedPreferenceService prefsService;

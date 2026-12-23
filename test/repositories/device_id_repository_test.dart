@@ -1,24 +1,13 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
 
-import 'device_id_repository_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SecureStorageService>(),
-  MockSpec<DeviceInfoPlugin>(),
-  MockSpec<AndroidDeviceInfo>(),
-  MockSpec<IosDeviceInfo>(),
-  MockSpec<MacOsDeviceInfo>(),
-  MockSpec<WindowsDeviceInfo>(),
-])
 void main() {
   late MockSecureStorageService mockStorage;
   late MockDeviceInfoPlugin mockDeviceInfoPlugin;

@@ -1,16 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:vpn_api/vpn_api.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_prefs.dart';
-import 'rest_news_center_repository_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<Newscenter>()])
 void main() {
   late SharedPreferenceService prefsService;
 

@@ -1,19 +1,11 @@
 import 'package:configcat_client/configcat_client.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'ab_testing_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<ConfigCatClient>(),
-  MockSpec<Talker>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RefreshResult>(),
-])
 void main() {
   late MockConfigCatClient client;
   late MockTalker logger;

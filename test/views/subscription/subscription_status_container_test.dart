@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
@@ -10,15 +9,13 @@ import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/pages/subscription_plans_modal_page.dart';
 import 'package:mysterium_vpn/pages/subscription_upgrade_modal_page.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
 import 'package:mysterium_vpn/views/subscription/subscription_status_container.dart';
 import 'package:mysterium_vpn/views/subscription/subscription_upgrade_view.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'subscription_status_container_test.mocks.dart';
 
 /// A purchase store whose status a test can drive; the generated mock's getter is not observable.
 class _DrivablePurchaseStore extends Fake implements SubscriptionPurchaseStore {
@@ -40,14 +37,6 @@ class _DrivablePurchaseStore extends Fake implements SubscriptionPurchaseStore {
   Future<void> retryVerificationProcess() async => retries++;
 }
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionStore>(),
-  MockSpec<SubscriptionPlansStore>(),
-  MockSpec<SubscriptionPurchaseStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<PurchasableProduct>(),
-])
 void main() {
   late MockSubscriptionStore subscriptionStore;
   late MockSubscriptionPlansStore plansStore;

@@ -3,23 +3,15 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/services/api/rest_api_service.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 
-import 'rest_api_service_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnApi>(),
-  MockSpec<Connection>(),
-  MockSpec<EmailMarketing>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late MockVpnApi api;
   late MockConnection connection;

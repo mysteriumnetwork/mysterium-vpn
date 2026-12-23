@@ -3,20 +3,15 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/repositories/vpn/openvpn_repository.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:openvpn_dart/openvpn_dart.dart';
 import 'package:openvpn_dart/vpn_statistics.dart';
 import 'package:openvpn_dart/vpn_status.dart';
-import 'package:talker/talker.dart';
 
-import 'openvpn_repository_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<OpenVPNDart>(), MockSpec<ApiService>(), MockSpec<Talker>()])
 void main() {
   late MockOpenVPNDart service;
   late MockApiService api;

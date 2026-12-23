@@ -1,14 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/l10n/ota_translations.dart';
-import 'package:talker/talker.dart';
 
-import 'ota_translations_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<Talker>()])
 void main() {
   late MockTalker logger;
 

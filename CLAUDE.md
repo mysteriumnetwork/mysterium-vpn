@@ -80,4 +80,4 @@ UI widgets come from the `mysterium_vpn_design` package, pinned to a git ref in 
 - **Formatting:** `dart format` with `--line-length 100` (also set as `formatter.page_width` in `analysis_options.yaml`). Generated files (`*.g.dart`, `*.freezed.dart`, `*.mocks.dart`), `lib/gen/` and `lib/generated/` are excluded from analysis.
 - **Lints:** strict — `flutter_lints` plus a large custom rule set (`strict-casts`, `strict-raw-types`, `always_use_package_imports`, `always_declare_return_types`, etc.). Run `fvm flutter analyze` before finishing.
 - **Comments:** terse. Default to none; if a comment is needed, keep it to one short line.
-- **Tests** mirror `lib/` under `test/` (`test/stores`, `test/views`, `test/services`, …); `test/support/` holds fakes and helpers, `flutter_test_config.dart` is the shared harness config.
+- **Tests** mirror `lib/` under `test/` (`test/stores`, `test/views`, `test/services`, …); `test/support/` holds fakes and helpers, `test/support/mocks.dart` is the one `@GenerateNiceMocks` list (add new mocks there, not in test files), `flutter_test_config.dart` is the shared harness config.

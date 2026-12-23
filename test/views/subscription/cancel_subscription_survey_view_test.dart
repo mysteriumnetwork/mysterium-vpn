@@ -3,25 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/components/dialogs/dialogs.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_cancellation_store.dart';
 import 'package:mysterium_vpn/views/subscription/cancel_subscription_survey_view.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'cancel_subscription_survey_view_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionCancellationStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

@@ -4,18 +4,14 @@ import 'dart:async';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_config_store.dart';
 import 'package:vpn_api/vpn_api.dart' as vpn_api;
 
-import 'subscription_store_test.mocks.dart';
+import '../support/mocks.dart';
 
 IosDeviceInfo _mockIosDeviceInfo({String systemVersion = '17.0'}) => IosDeviceInfo.fromMap({
   'name': 'Test iPhone',
@@ -49,16 +45,6 @@ Future<void> _initEnvWithIosVersion(
   await Env.initDeviceInfo(mockPlugin);
 }
 
-@GenerateNiceMocks([
-  MockSpec<SecureStorageService>(),
-  MockSpec<vpn_api.VpnApi>(),
-  MockSpec<SubscriptionRepository>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<DeviceInfoPlugin>(),
-  MockSpec<SubscriptionConfigStore>(),
-])
 void main() {
   late SubscriptionStore subscriptionStore;
   late MockVpnApi mockVpnApi;

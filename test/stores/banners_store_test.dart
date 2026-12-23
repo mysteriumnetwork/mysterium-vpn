@@ -1,22 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'banners_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionStore>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<PromptsRepository>(),
-  MockSpec<ConnectionsLimitStore>(),
-  MockSpec<UpdateAvailableStore>(),
-])
 void main() {
   group('BannersStore', () {
     late BannersStore bannersStore;

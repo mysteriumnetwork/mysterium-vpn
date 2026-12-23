@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
@@ -12,12 +11,10 @@ import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'handle_toggle_connection_hook_test.mocks.dart';
 
 const _location = VPNLocation(
   id: 'de',
@@ -26,14 +23,6 @@ const _location = VPNLocation(
   countryCode: 'de',
 );
 
-@GenerateNiceMocks([
-  MockSpec<VpnStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<SubscriptionPurchaseStore>(),
-  MockSpec<RemoteConfigStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

@@ -6,35 +6,23 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/url_launcher.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
 import 'package:mysterium_vpn/views/settings/account_settings.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/fake_url_launcher.dart';
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'account_settings_test.mocks.dart';
 
 /// Colour of the status run — the design paints the status instead of badging it.
 Color? statusColour(WidgetTester tester, String text) =>
     tester.widget<Text>(find.textContaining(text)).style?.color;
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<AuthStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<VpnStore>(),
-  MockSpec<SubscriptionPurchaseStore>(),
-])
 void main() {
   late MockSubscriptionStore subscriptionStore;
   late MockAuthSessionStore authSessionStore;

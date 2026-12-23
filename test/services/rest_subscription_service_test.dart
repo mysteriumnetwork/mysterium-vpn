@@ -4,37 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/subscription/rest_subscription_repository.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' as api;
 
+import '../support/mocks.dart';
 import 'discovery/discovery_fakes.dart';
-import 'rest_subscription_service_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SecureStorageService>(),
-  MockSpec<api.VpnApi>(),
-  MockSpec<api.Subscription>(),
-  MockSpec<InAppPurchase>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late MockVpnApi vpnApi;
-  late MockSubscription apiSubscription;
+  late MockApiSubscription apiSubscription;
   late MockInAppPurchase inAppPurchase;
   late MockTalker logger;
   late RestSubscriptionRepository service;
 
   setUp(() {
     vpnApi = MockVpnApi();
-    apiSubscription = MockSubscription();
+    apiSubscription = MockApiSubscription();
     inAppPurchase = MockInAppPurchase();
     logger = MockTalker();
 

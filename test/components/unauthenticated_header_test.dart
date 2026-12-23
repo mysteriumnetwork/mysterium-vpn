@@ -2,18 +2,15 @@ import 'package:beamer/beamer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/components/components.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../support/mocks.dart';
 import '../support/test_localizations.dart';
-import 'unauthenticated_header_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<AuthSessionStore>(), MockSpec<AnalyticsStore>()])
 void main() {
   late MockAuthSessionStore authSession;
   late MockAnalyticsStore analytics;
