@@ -42,7 +42,7 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
   /// is void rather than merely failed — and a resume must not accept it.
   bool _attemptVoided = false;
 
-  /// The client only auto-reconnects after a first success, so a failed connect is retried here.
+  /// Retries a failed connect, and watches the client's own reconnect, which can end silently.
   Timer? _retry;
   Duration _retryDelay = _firstRetry;
 
@@ -144,7 +144,16 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
     }
     final delay = _retryDelay;
     _retryDelay = delay * 2 > _maxRetry ? _maxRetry : delay * 2;
-    _retry = Timer(delay, () => unawaited(connect()));
+    _retry = Timer(delay, _onRetryDue);
+  }
+
+  void _onRetryDue() {
+    // Still reconnecting by itself: check again later rather than race it.
+    if (_mqtt.isOpen && !_connected) {
+      _scheduleRetry();
+    } else {
+      unawaited(connect());
+    }
   }
 
   @visibleForTesting
@@ -173,8 +182,11 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
       _unwantedDrops++;
     }
     _connected = connected;
-    // A broker DISCONNECT ends auto-reconnect, so recovery falls to the retry timer.
-    if (!connected && !_mqtt.isOpen) {
+    if (connected) {
+      _retry?.cancel();
+      _retryDelay = _firstRetry;
+    } else {
+      // A broker DISCONNECT or a rejected reconnect ends the client's recovery without a callback.
       _scheduleRetry();
     }
   }

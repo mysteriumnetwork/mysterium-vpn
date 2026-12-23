@@ -353,11 +353,47 @@ void main() {
         async.elapse(const Duration(minutes: 10));
         verifyNever(mqtt.start());
 
-        // Nor did it spend the backoff: a later real close is still retried after 5 s.
+        // Its success resets the backoff: a later real close is retried after 5 s.
+        store.handleConnectionChanged(connected: true);
         open = false;
         store.handleConnectionChanged(connected: false);
         async.elapse(const Duration(seconds: 5));
         verify(mqtt.start()).called(1);
+      }),
+    );
+
+    // A rejected reconnect ends the client's recovery without a callback.
+    test(
+      'is retried once the client gives up silently',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        store.handleConnectionChanged(connected: false);
+        async.elapse(const Duration(seconds: 5));
+        verifyNever(mqtt.start());
+
+        open = false;
+        async.elapse(const Duration(seconds: 10));
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    test(
+      'stops being watched once the client recovers',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        store
+          ..handleConnectionChanged(connected: false)
+          ..handleConnectionChanged(connected: true);
+        open = false;
+        async.elapse(const Duration(minutes: 10));
+
+        verifyNever(mqtt.start());
       }),
     );
   });
