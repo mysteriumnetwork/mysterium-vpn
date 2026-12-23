@@ -38,7 +38,7 @@ runs:
       run: |
         make generate-code
         if [ -n "$(git status --porcelain)" ]; then
-          echo "Uncommitted changes detected! Please run `fvm dart run build_runner build --delete-conflicting-outputs` and commit the changes."
+          echo 'Uncommitted changes detected! Please run `make generate` and commit the changes.'
           git status
           exit 1
         else
