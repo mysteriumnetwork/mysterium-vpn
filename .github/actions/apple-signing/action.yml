@@ -1,17 +1,14 @@
 name: Apple signing
 description: >-
-  Fetches signing files from App Store Connect into a new keychain and applies them to an Xcode
-  project. The caller deletes the keychain afterwards (keychain delete; keychain use-login).
+  Fetches signing files from App Store Connect into a new keychain and applies them to
+  <directory>/Runner.xcodeproj. Leaves the Codemagic CLI installed; later publish steps use it.
 
 inputs:
   profiles:
     description: One "<bundle id> <platform> <profile type>" per line, e.g. "com.example IOS IOS_APP_STORE".
     required: true
-  project:
-    description: The Xcode project, e.g. ios/Runner.xcodeproj.
-    required: true
-  export-options-plist:
-    description: Where to write the export options, e.g. ios/export_options.plist.
+  directory:
+    description: The Flutter platform directory, ios or macos.
     required: true
   issuer-id:
     description: App Store Connect API issuer id.
@@ -61,11 +58,11 @@ runs:
     - name: Set up signing preferences on the Xcode project
       shell: bash
       env:
-        PROJECT: ${{ inputs.project }}
-        EXPORT_OPTIONS_PLIST: ${{ inputs.export-options-plist }}
+        DIR: ${{ inputs.directory }}
       run: |
         keychain list-certificates
-        xcode-project use-profiles --project "$PROJECT" --export-options-plist "$EXPORT_OPTIONS_PLIST"
+        xcode-project use-profiles --project "$DIR/Runner.xcodeproj" \
+          --export-options-plist "$DIR/export_options.plist"
         git status
         git diff
-        cat "$EXPORT_OPTIONS_PLIST"
+        cat "$DIR/export_options.plist"

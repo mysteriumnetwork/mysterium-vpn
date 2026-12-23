@@ -10,11 +10,6 @@ inputs:
 runs:
   using: composite
   steps:
-    # setup-fvm supports only Linux and macOS. setup-dart sets PUB_CACHE, so it runs first.
-    - name: Set up Dart for FVM
-      if: runner.os == 'Windows'
-      uses: dart-lang/setup-dart@v1
-
     - name: Pin the FVM and pub cache paths
       shell: bash
       run: |
@@ -37,26 +32,29 @@ runs:
         key: flutter-${{ runner.os }}-${{ hashFiles('.fvmrc') }}
 
     - name: Install FVM
-      if: runner.os != 'Windows'
-      uses: flutter-actions/setup-fvm@v1.0 # v1.0 is a tag, v1 a branch
-      with:
-        version: 4.0.5
-
-    - name: Install FVM
-      if: runner.os == 'Windows'
-      shell: pwsh
-      run: dart pub global activate fvm 4.0.5
+      shell: bash
+      env:
+        FVM_VERSION: 4.0.5
+      run: |
+        os=$(tr '[:upper:]' '[:lower:]' <<< "$RUNNER_OS")
+        arch=$(tr '[:upper:]' '[:lower:]' <<< "$RUNNER_ARCH")
+        ext=tar.gz
+        [ "$os" = windows ] && ext=zip
+        archive="$RUNNER_TEMP/fvm-cli.$ext"
+        curl -fsSL -o "$archive" \
+          "https://github.com/leoafarias/fvm/releases/download/$FVM_VERSION/fvm-$FVM_VERSION-$os-$arch.$ext"
+        mkdir -p "$RUNNER_TEMP/fvm-cli"
+        if [ "$ext" = zip ]; then
+          7z x -y -o"$RUNNER_TEMP/fvm-cli" "$archive" > /dev/null
+        else
+          tar -xzf "$archive" -C "$RUNNER_TEMP/fvm-cli"
+        fi
+        echo "$RUNNER_TEMP/fvm-cli/fvm" >> "$GITHUB_PATH"
 
     - name: Install Flutter
-      shell: pwsh
-      run: echo yes | fvm use
-
-    # For tools such as Patrol that call flutter directly. Not on Windows, where fvm runs on setup-dart's Dart.
-    - name: Put the Flutter SDK on PATH
-      if: runner.os != 'Windows'
       shell: bash
-      run: echo "$FVM_CACHE_PATH/versions/$(jq -r .flutter .fvmrc)/bin" >> "$GITHUB_PATH"
-
-    - name: Print Flutter SDK version
-      shell: pwsh
-      run: fvm flutter --version
+      run: |
+        echo yes | fvm use --skip-pub-get
+        # pub-global tools such as patrol run dart from PATH.
+        echo "$FVM_CACHE_PATH/versions/$(jq -r .flutter .fvmrc)/bin" >> "$GITHUB_PATH"
+        fvm flutter --version

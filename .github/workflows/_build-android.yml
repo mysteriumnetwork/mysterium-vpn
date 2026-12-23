@@ -56,14 +56,21 @@ jobs:
 
       - name: Set up Flutter
         uses: ./.github/actions/setup-flutter
+        with:
+          cache-sdk: "true" # Quality Checks saves this cache
 
+      # Secrets come in through env and are never printed.
       - name: Setup keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEYSTORE_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_KEY_PASSWORD }}
           ANDROID_KEYSTORE_KEY_ALIAS: ${{ secrets.ANDROID_KEYSTORE_KEY_ALIAS }}
-        run: bash .github/scripts/write-android-keystore.sh
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+          printf '%s\n' "storeFile=keystore.jks" "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+            "keyPassword=$ANDROID_KEYSTORE_KEY_PASSWORD" "keyAlias=$ANDROID_KEYSTORE_KEY_ALIAS" \
+            > android/key.properties
 
       - name: Install dependencies
         run: make init

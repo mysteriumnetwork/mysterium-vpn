@@ -47,8 +47,7 @@ jobs:
         uses: ./.github/actions/apple-signing
         with:
           profiles: ${{ inputs.bundle_id }} IOS IOS_APP_STORE
-          project: ios/Runner.xcodeproj
-          export-options-plist: ios/export_options.plist
+          directory: ios
           issuer-id: ${{ vars.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
           key-id: ${{ vars.APPLE_APP_STORE_CONNECT_KEY_IDENTIFIER }}
           private-key: ${{ secrets.APPLE_APP_STORE_CONNECT_PRIVATE_KEY }}
