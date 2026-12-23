@@ -486,6 +486,8 @@ abstract class _VpnStore extends VpnGuard with Store {
         targetIp: targetIp,
         isSessionRestore: true,
       );
+      // A connect the user tapped makes that call a no-op, and stands in for it.
+      await asyncWhen((_) => _inFlightAction == null);
       return _userConnectEpoch > epochBefore;
     }
 
@@ -512,13 +514,12 @@ abstract class _VpnStore extends VpnGuard with Store {
       return ProtocolSwitchOutcome.superseded;
     }
 
-    if (!wasConnected || await reconnect()) {
-      return ProtocolSwitchOutcome.switched;
+    final reconnected = !wasConnected || await reconnect();
+    // A pick made during the reconnect took over, whether or not the connect landed.
+    if (_protocolStore.protocol != protocol) {
+      return ProtocolSwitchOutcome.superseded;
     }
-    // A pick made during the reconnect ended it, not the network.
-    return _protocolStore.protocol == protocol
-        ? ProtocolSwitchOutcome.notReconnected
-        : ProtocolSwitchOutcome.superseded;
+    return reconnected ? ProtocolSwitchOutcome.switched : ProtocolSwitchOutcome.notReconnected;
   }
 
   /// Starts [engine] within a limit, as later picks wait on it.

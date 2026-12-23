@@ -2680,6 +2680,22 @@ void main() {
           await store.disposeStore();
         });
 
+        test('reports a reconnect that landed after a later pick as superseded', () async {
+          final store = await connectedOverWireguard();
+          final connecting = Completer<void>();
+          when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) => connecting.future);
+
+          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.vless);
+          connecting.complete();
+
+          expect(await switched, ProtocolSwitchOutcome.superseded);
+          expect(successLabels(), contains(ProtocolType.openvpn));
+          await store.disposeStore();
+        });
+
         test('rethrows when persisting the protocol fails', () async {
           final store = await connectedOverWireguard();
           when(mockVpnProtocolStore.setProtocol(any)).thenThrow(Exception('db write failed'));
@@ -2913,22 +2929,44 @@ void main() {
           await store.disposeStore();
         });
 
-        test('a connect tapped during the fallback switch waits for it', () async {
-          final store = await connectedOverWireguard();
-          final starting = Completer<void>();
-          when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
-          clearInteractions(mockWireguardRepo);
+        group('a connect tapped during the fallback switch', () {
+          late Completer<void> starting;
+          late VpnStore store;
+          late Future<ProtocolSwitchOutcome> switched;
 
-          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
-          await pumpEventQueue();
-          final tapped = store.manageConnection(location: paris);
-          await pumpEventQueue();
-          starting.complete();
-          await Future.wait([switched, tapped]);
+          setUp(() async {
+            store = await connectedOverWireguard();
+            starting = Completer<void>();
+            when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
+            clearInteractions(mockWireguardRepo);
+            switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            await pumpEventQueue();
+          });
 
-          verify(openVpnFetch()).called(1);
-          verifyNever(wireguardFetch());
-          await store.disposeStore();
+          tearDown(() => store.disposeStore());
+
+          test('waits for it, and counts as its reconnect', () async {
+            final tapped = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            starting.complete();
+
+            expect(await switched, ProtocolSwitchOutcome.switched);
+            await tapped;
+            verify(openVpnFetch()).called(1);
+            verifyNever(wireguardFetch());
+          });
+
+          test('counts as a failed reconnect when it fails', () async {
+            when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                .thenThrow(VpnConnectException('OpenVPN failed to start'));
+            final tapped = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            starting.complete();
+
+            expect(await switched, ProtocolSwitchOutcome.notReconnected);
+            await tapped;
+            verify(openVpnFetch()).called(1);
+          });
         });
 
         test('a pick made during the fallback switch wins over it', () async {
