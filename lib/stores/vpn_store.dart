@@ -578,7 +578,12 @@ abstract class _VpnStore extends VpnGuard with Store {
       // stream). Poll the real status and short-circuit so we don't clobber
       // the connected state with a delayed transitional event.
       final checkStatus = await _vpnRepository.currentStatus();
-      if (checkStatus == VpnConnectionStatus.connected) {
+      final tornDown =
+          status == VpnConnectionStatus.disconnecting || status == VpnConnectionStatus.disconnected;
+      // Already starting again, as when a connect restarts a running service: that teardown
+      // is over, and acting on it would wipe the connection just made.
+      if (checkStatus == VpnConnectionStatus.connected ||
+          (tornDown && checkStatus == VpnConnectionStatus.connecting)) {
         _connectionStatus = checkStatus;
         return;
       }
@@ -1328,6 +1333,8 @@ abstract class _VpnStore extends VpnGuard with Store {
       sessionId: _vpnConfig?.sessionId,
       hash: hash,
     );
+    // The last connection's teardown may have been ignored as stale.
+    connectionRated = null;
     await checkLocation();
   }
 
