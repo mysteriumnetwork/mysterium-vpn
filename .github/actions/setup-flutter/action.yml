@@ -10,6 +10,11 @@ inputs:
 runs:
   using: composite
   steps:
+    # setup-fvm supports only Linux and macOS. setup-dart sets PUB_CACHE, so it runs first.
+    - name: Set up Dart for FVM
+      if: runner.os == 'Windows'
+      uses: dart-lang/setup-dart@v1
+
     - name: Pin the FVM and pub cache paths
       shell: bash
       run: |
@@ -37,23 +42,20 @@ runs:
       with:
         version: 4.0.5
 
-    # setup-fvm supports only Linux and macOS.
-    - name: Set up Dart for FVM
-      if: runner.os == 'Windows'
-      uses: dart-lang/setup-dart@v1
-
     - name: Install FVM
       if: runner.os == 'Windows'
       shell: pwsh
       run: dart pub global activate fvm 4.0.5
 
-    # Also puts the SDK on PATH, for tools such as Patrol that call flutter directly.
     - name: Install Flutter
       shell: pwsh
-      run: |
-        echo yes | fvm use
-        $version = (Get-Content .fvmrc | ConvertFrom-Json).flutter
-        "$env:FVM_CACHE_PATH/versions/$version/bin" >> $env:GITHUB_PATH
+      run: echo yes | fvm use
+
+    # For tools such as Patrol that call flutter directly. Not on Windows, where fvm runs on setup-dart's Dart.
+    - name: Put the Flutter SDK on PATH
+      if: runner.os != 'Windows'
+      shell: bash
+      run: echo "$FVM_CACHE_PATH/versions/$(jq -r .flutter .fvmrc)/bin" >> "$GITHUB_PATH"
 
     - name: Print Flutter SDK version
       shell: pwsh

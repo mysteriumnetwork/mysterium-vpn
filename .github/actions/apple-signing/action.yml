@@ -54,7 +54,7 @@ runs:
         while read -r bundle_id platform type; do
           [ -n "$bundle_id" ] || continue
           app-store-connect fetch-signing-files "$bundle_id" --platform "$platform" --type "$type" \
-            --certificate-key "$CERTIFICATE_KEY" --create
+            --certificate-key "$CERTIFICATE_KEY" --create < /dev/null
         done <<< "$PROFILES"
         keychain add-certificates
 

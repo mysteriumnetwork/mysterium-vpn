@@ -70,10 +70,7 @@ jobs:
       - name: Set up XCode
         run: sudo xcode-select --switch /Applications/Xcode_26.3.app
 
-      # iOS signing (distribution cert + provisioning profiles) comes entirely from App Store
-      # Connect. The XCUITest runner is a separate bundle id, so `use-profiles` needs its own
-      # profile to map onto that target, and it must be a DEVELOPMENT profile: Xcode injects the
-      # get-task-allow entitlement into UI-test bundles, which only development profiles carry.
+      # RunnerUITests needs its own DEVELOPMENT profile: UI-test bundles get get-task-allow.
       - name: Set up signing
         uses: ./.github/actions/apple-signing
         with:
@@ -134,3 +131,9 @@ jobs:
 
       - name: 'Run Android tests'
         run: make run-android-testlab
+
+      - name: Clean up keychain
+        if: always()
+        run: |
+          keychain delete
+          keychain use-login
