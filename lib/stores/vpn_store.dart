@@ -740,6 +740,10 @@ abstract class _VpnStore extends VpnGuard with Store {
       // stream). Poll the real status and short-circuit so we don't clobber
       // the connected state with a delayed transitional event.
       final checkStatus = await _repositoryOf(engine).currentStatus();
+      // The one picked since may have a session of its own, which this says nothing about.
+      if (engine != _engine && _engine.listening) {
+        return;
+      }
       if (checkStatus == VpnConnectionStatus.connected) {
         _connectionStatus = checkStatus;
         return;
@@ -754,7 +758,9 @@ abstract class _VpnStore extends VpnGuard with Store {
       }
       _connectionStatus = status;
     });
-    engine.startFailed = false;
+    engine
+      ..listening = true
+      ..startFailed = false;
   }
 
   void _clearConnectionData() {
@@ -1763,7 +1769,10 @@ class _Engine {
 
   final ProtocolType protocol;
 
-  /// Whether nothing listens to its status after a failed start, so a connect starts it again.
+  /// Whether the store listens to its status; until then, a tunnel it brings up does not show.
+  bool listening = false;
+
+  /// Whether it still lacks that listener after a failed start, so a connect starts it again.
   bool startFailed = false;
 }
 

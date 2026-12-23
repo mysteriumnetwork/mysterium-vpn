@@ -2885,6 +2885,48 @@ void main() {
           });
         });
 
+        test(
+          'keeps the session made after a switch when the WireGuard status answers late',
+          () async {
+            final store = await connectedOverWireguard();
+            final status = Completer<VpnConnectionStatus>();
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+              when(mockWireguardRepo.currentStatus()).thenAnswer((_) => status.future);
+              wgStatus.add(VpnConnectionStatus.disconnected);
+              return true;
+            });
+
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            when(mockOpenVpnRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            ovpnStatus.add(VpnConnectionStatus.connected);
+            await pumpEventQueue();
+            expect(store.isConnected, true);
+
+            status.complete(VpnConnectionStatus.disconnected);
+            await pumpEventQueue();
+
+            expect(store.isConnected, true);
+            await store.disposeStore();
+          },
+        );
+
+        test('drops the session of a teardown reported while the next engine starts', () async {
+          final store = await connectedOverWireguard();
+          final starting = Completer<void>();
+          when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          expect(store.vpnConnection, isNotNull);
+
+          wgStatus.add(VpnConnectionStatus.disconnecting);
+          await pumpEventQueue();
+
+          expect(store.vpnConnection, isNull);
+          starting.complete();
+          await store.disposeStore();
+        });
+
         group('a pick made while a connect waits to fetch', () {
           /// Picks VLESS once the connect is past its checks; its engine takes [check] to start.
           VpnStore pickMidConnect(FakeAsync async, Duration check) {
