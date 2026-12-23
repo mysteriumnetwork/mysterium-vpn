@@ -2942,8 +2942,14 @@ void main() {
         expect(store.vpnConnection, isNull);
       });
 
+      Future<void> comeUp() async {
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+      }
+
       for (final (session, start) in [
-        ('a new connection', connect),
+        ('a new connection', comeUp),
         (
           'a tunnel already up at launch',
           () async {
@@ -2957,19 +2963,31 @@ void main() {
         (
           'a switch that kept the tunnel',
           () async {
-            await connect();
-            platform = VpnConnectionStatus.connected;
-            await report([VpnConnectionStatus.connected]);
+            await comeUp();
             await connect();
             verifyNever(mockWireguardRepo.disconnect());
           },
         ),
+        for (final (event, answer) in [
+          (VpnConnectionStatus.connected, VpnConnectionStatus.connecting),
+          (VpnConnectionStatus.connecting, VpnConnectionStatus.connected),
+        ])
+          (
+            'a connection after a missed drop, up by ${event.name} answered ${answer.name}',
+            () async {
+              await comeUp();
+              platform = VpnConnectionStatus.disconnected;
+              await connect();
+              platform = answer;
+              await report([event]);
+              expect(seen, [VpnConnectionStatus.connected]);
+            },
+          ),
       ]) {
         // Android OpenVPN goes back to `connecting` when the network is lost.
         test('a drop after the network was lost ends $session', () async {
           await start();
-          platform = VpnConnectionStatus.connected;
-          await report([VpnConnectionStatus.connected]);
+          expect(store.isConnected, isTrue);
           store.connectionRated = RateConnectionMode.like;
           platform = VpnConnectionStatus.connecting;
           await report([VpnConnectionStatus.connecting]);
@@ -2984,19 +3002,19 @@ void main() {
         });
       }
 
-      test('a drop ends a connection whose predecessor was never seen going down', () async {
-        await connect();
-        platform = VpnConnectionStatus.connected;
-        await report([VpnConnectionStatus.connected]);
+      test('a drop first seen during a connect that fails ends the old connection', () async {
+        await comeUp();
         platform = VpnConnectionStatus.disconnected;
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenAnswer((_) async {
+          await report([VpnConnectionStatus.disconnected]);
+          throw Exception('connect failed');
+        });
+
         await connect();
-        platform = VpnConnectionStatus.connected;
-        await report([VpnConnectionStatus.disconnected, VpnConnectionStatus.connected]);
-        expect(store.vpnConnection, isNotNull);
 
-        platform = VpnConnectionStatus.disconnected;
-        await report([VpnConnectionStatus.disconnected]);
-
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
         expect(store.vpnConnection, isNull);
       });
 
