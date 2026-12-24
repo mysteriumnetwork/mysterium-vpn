@@ -14,6 +14,7 @@ export 'locations_tab.dart';
 export 'news_category.dart';
 export 'news_filter.dart';
 export 'products_screen_variant.dart';
+export 'protocol_switch_outcome.dart';
 export 'protocol_type.dart';
 export 'redirect_source.dart';
 export 'review_destination.dart';
