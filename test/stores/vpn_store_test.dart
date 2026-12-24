@@ -2765,6 +2765,279 @@ void main() {
       });
     });
 
+    group('status events around a connect', () {
+      const germany = VPNLocation(
+        id: 'de',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'de',
+      );
+
+      const teardown = [VpnConnectionStatus.disconnecting, VpnConnectionStatus.disconnected];
+
+      /// What a connect reports when it restarts a tunnel service that is still running.
+      const restart = [...teardown, VpnConnectionStatus.connecting];
+
+      late StreamController<VpnConnectionStatus> statuses;
+      late VpnConnectionStatus platform;
+      late VpnStore store;
+
+      /// Every status the store went through.
+      late List<VpnConnectionStatus> seen;
+
+      /// Events the platform queues while it connects.
+      late List<VpnConnectionStatus> duringConnect;
+
+      Future<void> report(List<VpnConnectionStatus> events) {
+        events.forEach(statuses.add);
+        return pumpEventQueue();
+      }
+
+      Future<void> connect() async {
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+        await store.manageConnection(location: germany);
+        await pumpEventQueue();
+      }
+
+      setUp(() async {
+        stubConnectFlow();
+        statuses = StreamController<VpnConnectionStatus>.broadcast();
+        addTearDown(statuses.close);
+        platform = VpnConnectionStatus.disconnected;
+        duringConnect = [];
+        when(mockAuthSession.status).thenReturn(AuthStatus.authenticated);
+        when(mockWireguardRepo.init()).thenAnswer((_) async {});
+        when(mockWireguardRepo.statusStream()).thenAnswer((_) => statuses.stream);
+        // A channel round trip, so an event's check is answered after the connect returned.
+        when(mockWireguardRepo.currentStatus())
+            .thenAnswer((_) => Future.delayed(Duration.zero, () => platform));
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenAnswer((_) async {
+          platform = VpnConnectionStatus.connecting;
+          duringConnect.forEach(statuses.add);
+        });
+        when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+          platform = VpnConnectionStatus.disconnected;
+          teardown.forEach(statuses.add);
+          return true;
+        });
+
+        store = buildStore();
+        addTearDown(store.disposeStore);
+        await pumpEventQueue();
+        seen = [];
+        addTearDown(reaction((_) => store.connectionStatus, seen.add).call);
+      });
+
+      for (final (order, before, after) in [
+        ('before the connect returns', restart, <VpnConnectionStatus>[]),
+        ('after the connect returned', <VpnConnectionStatus>[], restart),
+        ('on both sides of the return', restart.sublist(0, 1), restart.sublist(1)),
+      ]) {
+        test('a service restart reported $order keeps the new connection', () async {
+          duringConnect = before;
+          await connect();
+          await report(after);
+
+          expect(store.vpnConnection?.location.countryCode, 'de');
+          expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+
+          platform = VpnConnectionStatus.connected;
+          await report([VpnConnectionStatus.connected]);
+
+          expect(store.isConnected, isTrue);
+          expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+          expect(seen, [VpnConnectionStatus.connecting, VpnConnectionStatus.connected]);
+        });
+      }
+
+      test('a tunnel that dies while the connect is finishing is not kept', () async {
+        final ip = Completer<String?>();
+        when(mockExternalApi.getIPAddress()).thenAnswer((_) => ip.future);
+        when(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: anyNamed('countryOriginate'),
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).thenAnswer(
+          (_) async => const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'de'),
+        );
+        duringConnect = restart;
+        final connecting = connect();
+        await pumpEventQueue();
+        expect(store.vpnConnection, isNotNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report(teardown);
+        ip.complete('3.3.3.3');
+        await connecting;
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+        expect(store.isLoading, isFalse);
+      });
+
+      test('a restarted service that dies at once is not kept', () async {
+        await connect();
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([...restart, ...teardown]);
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      test('a drop right after a restart ends the connection', () async {
+        duringConnect = restart;
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+
+        platform = VpnConnectionStatus.disconnecting;
+        await report([VpnConnectionStatus.disconnecting]);
+        expect(store.isConnected, isFalse);
+        expect(store.vpnConnection, isNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+      });
+
+      test('a drop reported only as `disconnected` ends the connection', () async {
+        duringConnect = restart;
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        expect(store.vpnConnection, isNotNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      Future<void> comeUp() async {
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+      }
+
+      for (final (session, start) in [
+        ('a new connection', comeUp),
+        (
+          'a tunnel already up at launch',
+          () async {
+            platform = VpnConnectionStatus.connected;
+            when(mockConnectionDecision.potentialLocation).thenReturn(germany);
+            store = buildStore();
+            addTearDown(store.disposeStore);
+            await pumpEventQueue();
+          },
+        ),
+        (
+          'a switch that kept the tunnel',
+          () async {
+            await comeUp();
+            await connect();
+            verifyNever(mockWireguardRepo.disconnect());
+          },
+        ),
+        for (final (event, answer) in [
+          (VpnConnectionStatus.connected, VpnConnectionStatus.connecting),
+          (VpnConnectionStatus.connecting, VpnConnectionStatus.connected),
+        ])
+          (
+            'a connection after a missed drop, up by ${event.name} answered ${answer.name}',
+            () async {
+              await comeUp();
+              platform = VpnConnectionStatus.disconnected;
+              await connect();
+              platform = answer;
+              await report([event]);
+              expect(seen, [VpnConnectionStatus.connected]);
+            },
+          ),
+      ]) {
+        // Android OpenVPN goes back to `connecting` when the network is lost.
+        test('a drop after the network was lost ends $session', () async {
+          await start();
+          expect(store.isConnected, isTrue);
+          platform = VpnConnectionStatus.connecting;
+          await report([VpnConnectionStatus.connecting]);
+          expect(store.vpnConnection, isNotNull);
+
+          platform = VpnConnectionStatus.disconnected;
+          await report([VpnConnectionStatus.disconnected]);
+
+          expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+          expect(store.vpnConnection, isNull);
+        });
+      }
+
+      test('a drop first seen during a connect that fails ends the old connection', () async {
+        await comeUp();
+        platform = VpnConnectionStatus.disconnected;
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenAnswer((_) async {
+          await report([VpnConnectionStatus.disconnected]);
+          throw Exception('connect failed');
+        });
+
+        await connect();
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      // Android OpenVPN says it once on exiting and again when the process is gone.
+      test('the last tunnel repeating `disconnected` keeps the new connection', () async {
+        duringConnect = [VpnConnectionStatus.connecting];
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        fetchedConfig = 'cfg-another-gateway';
+        await connect();
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+        platform = VpnConnectionStatus.connecting;
+        await report([VpnConnectionStatus.connecting]);
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+
+        verify(mockWireguardRepo.disconnect()).called(1);
+        expect(store.isConnected, isTrue);
+        expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+      });
+
+      for (final from in [VpnConnectionStatus.connecting, VpnConnectionStatus.connected]) {
+        test('a user disconnect while ${from.name} clears the connection', () async {
+          duringConnect = restart;
+          await connect();
+          platform = from;
+          await report([from]);
+          expect(store.vpnConnection, isNotNull);
+
+          when(anyToggleAction()).thenReturn(ConnectionAction.disconnect);
+          await store.manageConnection();
+          await pumpEventQueue();
+
+          expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+          expect(store.vpnConnection, isNull);
+          expect(store.isLoading, isFalse);
+        });
+      }
+    });
+
     group('switching while connected', () {
       const france = VPNLocation(
         id: 'fr',

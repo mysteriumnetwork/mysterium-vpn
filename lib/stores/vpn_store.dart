@@ -198,6 +198,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// Whether [_tunnel] was read back from a previous run.
   bool _tunnelRestored = false;
 
+  /// Whether the tunnel has been up since the last connect began; it may be `connecting` again.
+  bool _tunnelWasUp = false;
+
   /// The switch in flight, when it began on a live tunnel.
   _TunnelSwitch? _switch;
 
@@ -339,6 +342,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       _settings.clearConnectedAt().ignore();
       return;
     }
+    _tunnelWasUp = true;
     _disconnectReason = VpnDisconnectReason.user;
     // A stamp persisted by a previous run means this session was already up
     // before launch — keep its original start time so the clock survives
@@ -566,6 +570,18 @@ abstract class _VpnStore extends VpnGuard with Store {
       // the connected state with a delayed transitional event.
       final checkStatus = await _vpnRepository.currentStatus();
       if (checkStatus == VpnConnectionStatus.connected) {
+        // The reaction misses it if the status is still `connected` from the last tunnel.
+        _tunnelWasUp = true;
+        _connectionStatus = checkStatus;
+        return;
+      }
+      if (status == VpnConnectionStatus.connected) {
+        _tunnelWasUp = true;
+      }
+      final tornDown =
+          status == VpnConnectionStatus.disconnecting || status == VpnConnectionStatus.disconnected;
+      // Already starting again (a connect restarted the service): that teardown is stale.
+      if (tornDown && checkStatus == VpnConnectionStatus.connecting) {
         _connectionStatus = checkStatus;
         return;
       }
@@ -576,6 +592,10 @@ abstract class _VpnStore extends VpnGuard with Store {
         if (_connectionStatus == VpnConnectionStatus.disconnected) {
           return;
         }
+      } else if (status == VpnConnectionStatus.disconnected &&
+          (_tunnelWasUp || _connectionStatus == VpnConnectionStatus.connected)) {
+        // Not before it was up: Android OpenVPN repeats `disconnected` into the next connect.
+        _vpnConnection = null;
       }
       _connectionStatus = status;
     });
@@ -1243,6 +1263,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     final dnsAddress = _dnsStore.dnsAddress;
     // A connect can fail after the platform took the config, so the old one no longer holds.
     _forgetTunnel();
+    _tunnelWasUp = false;
     Future<void> connect() => _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
     // Only a switch that began on a live tunnel can be faulted.
     await (_switch == null
