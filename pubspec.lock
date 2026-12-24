@@ -1425,8 +1425,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.1.8"
-      resolved-ref: "8efd370b873c0bf881fea1bd541810e399d57cd1"
+      ref: "0.1.9"
+      resolved-ref: fdd81b29e40aa0f6f379288ff0f501626f04d3ca
       url: "https://github.com/mysteriumnetwork/openvpn_dart.git"
     source: git
     version: "0.0.1"
