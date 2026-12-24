@@ -42,40 +42,18 @@ jobs:
       - name: Set up Xcode
         run: sudo xcode-select --switch /Applications/Xcode_26.3.app
 
-      - name: Setup Flutter Version Management CLI
-        uses: flutter-actions/setup-fvm@v1.0
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Set up signing
+        uses: ./.github/actions/apple-signing
         with:
-          version: 4.0.5
-
-      - name: Install Flutter SDK
-        run: echo yes | fvm use
-
-      - name: Print Flutter SDK version
-        run: fvm flutter --version
-
-      - name: Install Codemagic CLI tools
-        run: |
-          python -m pip install codemagic-cli-tools
-          codemagic-cli-tools version
-          codemagic-cli-tools installed-tools
-
-      - name: Set up keychain
-        run: |
-          keychain initialize
-          keychain get-default
-
-      - name: Fetch App Store signing files
-        env:
-          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ vars.APPLE_APP_STORE_CONNECT_KEY_IDENTIFIER }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APPLE_APP_STORE_CONNECT_PRIVATE_KEY }}
-        run: |
-          app-store-connect fetch-signing-files "${{ inputs.bundle_id }}" \
-            --platform MAC_OS \
-            --type MAC_APP_STORE \
-            --certificate-key "${{ secrets.APPLE_CERTIFICATE_PRIVATE_KEY }}" \
-            --create
-          keychain add-certificates
+          profiles: ${{ inputs.bundle_id }} MAC_OS MAC_APP_STORE
+          directory: macos
+          issuer-id: ${{ vars.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
+          key-id: ${{ vars.APPLE_APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          private-key: ${{ secrets.APPLE_APP_STORE_CONNECT_PRIVATE_KEY }}
+          certificate-key: ${{ secrets.APPLE_CERTIFICATE_PRIVATE_KEY }}
 
       - name: Fetch or create Installer Distribution certificate
         env:
@@ -107,13 +85,6 @@ jobs:
           keychain add-certificates
           echo "Installed certificates in keychain:"
           keychain list-certificates
-
-      - name: Set up signing preferences on Xcode project
-        run: |
-          keychain list-certificates
-          xcode-project use-profiles --project macos/Runner.xcodeproj --export-options-plist macos/export_options.plist
-          git status
-          git diff
 
       - name: Install dependencies
         run: make init
