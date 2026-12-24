@@ -9,7 +9,6 @@ import 'package:talker/talker.dart';
 
 part 'news_center_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class NewsCenterStore = _NewsCenterStore with _$NewsCenterStore;
 
 /// Holds the News Center feed and its derived UI state.

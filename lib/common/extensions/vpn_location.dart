@@ -65,8 +65,6 @@ extension VPNLocationExtensions on VPNLocation {
 
     return null;
   }
-
-  String get shortString => '${{id, countryCode}.join('-')} ($nodeCount)';
 }
 
 /// Country/city display names for a location and its optional parent: with a

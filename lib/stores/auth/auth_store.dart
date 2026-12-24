@@ -22,7 +22,6 @@ import 'package:talker/talker.dart';
 
 part 'auth_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class AuthStore = _AuthStore with _$AuthStore;
 
 abstract class _AuthStore with Store {
@@ -81,12 +80,7 @@ abstract class _AuthStore with Store {
   void consumeAuthError() => _authError = null;
 
   @observable
-  bool marketingConsent = false;
-
-  @observable
   ObservableFuture<String?> signInFeature = ObservableFuture.value(null);
-  @observable
-  ObservableFuture<void> logoutFeature = ObservableFuture.value(null);
   @observable
   ObservableFuture<void> deleteAccountFeature = ObservableFuture.value(null);
   @observable
@@ -109,7 +103,6 @@ abstract class _AuthStore with Store {
 
           await verifyMagicLinkAndAuthenticate(appLink);
         } else {
-          Sentry.captureException(TokenAlreadyUsedException());
           _emitError(const AuthError(AuthErrorType.tokenAlreadyUsed));
         }
       });
@@ -238,9 +231,7 @@ abstract class _AuthStore with Store {
 
   @action
   Future<void> logout({bool invalidateRemotely = true}) async {
-    logoutFeature = ObservableFuture(_authService.logout(invalidateRemotely: invalidateRemotely));
-
-    await logoutFeature;
+    await _authService.logout(invalidateRemotely: invalidateRemotely);
   }
 
   @action
@@ -365,8 +356,8 @@ abstract class _AuthStore with Store {
       deleteAccountFeature = ObservableFuture(_authService.deleteAccount());
 
       await deleteAccountFeature;
-    } catch (e) {
-      debugPrint(e.toString());
+    } catch (e, stack) {
+      _logger.handle(e, stack, 'Account deletion failed');
     }
   }
 

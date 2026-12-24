@@ -117,13 +117,16 @@ class _Body extends HookConsumerWidget {
     final userIntentsStore = ref.watch(userIntentsStorePOD);
     final locationsQueryStore = ref.watch(locationsQueryStorePOD);
     final isAuthenticated = useIsAuthenticated();
-    final recentsFutureStatus = useComputedValue(() => recentLocationsStore.future.status);
+    final recentsFutureStatus = useComputedValue(() => recentLocationsStore.future.status, [
+      recentLocationsStore,
+    ]);
     final isSearching = useComputedValue(() => locationsQueryStore.searchTrimmed.isNotEmpty);
     final showUserIntents = useComputedValue(
       () =>
           remoteConfigStore.showUserIntents &&
           (userIntentsStore.intents.isNotEmpty ||
               userIntentsStore.intentsFuture.status == FutureStatus.pending),
+      [userIntentsStore],
     );
     final theme = Theme.of(context);
     final horizontalPadding = ScreenType.of(context) >= ScreenType.tablet ? theme.spacing.xl3 : 0.0;
@@ -205,7 +208,7 @@ class _Body extends HookConsumerWidget {
       children: [
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 260),
-          child: RetryWdiget(
+          child: RetryWidget(
             asset: Asset.icons.globe,
             onRetry: locationsStore.refresh,
             error: future.error,
@@ -224,15 +227,18 @@ class _UserIntent extends HookConsumerWidget {
     final vpnStore = ref.watch(vpnStorePOD);
     final userIntentsStore = ref.watch(userIntentsStorePOD);
     final locationsStore = ref.watch(locationsStorePOD);
-    final locationsEmpty = useComputedValue(() => locationsStore.isEmpty);
+    final locationsEmpty = useComputedValue(() => locationsStore.isEmpty, [locationsStore]);
     final isLoading = useComputedValue(
       () =>
           vpnStore.connectionStatus == VpnConnectionStatus.connecting ||
           vpnStore.connectionStatus == VpnConnectionStatus.disconnecting,
+      [vpnStore],
     );
 
-    final intents = useComputedValue(() => userIntentsStore.intentsFuture.value);
-    final selected = useComputedValue(() => userIntentsStore.userIntent);
+    final intents = useComputedValue(() => userIntentsStore.intentsFuture.value, [
+      userIntentsStore,
+    ]);
+    final selected = useComputedValue(() => userIntentsStore.userIntent, [userIntentsStore]);
     final handleToggleConnection = useHandleToggleConnection();
     final theme = Theme.of(context);
     return MultiSliver(
@@ -320,7 +326,7 @@ class _Locations extends HookConsumerWidget {
     final typeSwitcherKey = ref.watch(homeStateProvider.select((it) => it.typeSwitcherKey));
     final locationsKey = ref.watch(homeStateProvider.select((it) => it.locationsKey));
     final searchKeyword = useComputedValue(() => locationsQueryStore.searchTrimmed);
-    final isEmpty = useComputedValue(() => locationsStore.isEmpty);
+    final isEmpty = useComputedValue(() => locationsStore.isEmpty, [locationsStore]);
     final isAuthenticated = useIsAuthenticated();
     final showFavoritesTab =
         useComputedValue(() => remoteConfigStore.favoriteLocationsEnabled) && isAuthenticated;

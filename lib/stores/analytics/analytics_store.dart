@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
@@ -132,30 +131,12 @@ mixin AnalyticsStore {
 
   Future<void> setConsents();
 
-  Future<void> logProductSelected(String productId, List<String> productIds) async {
-    AnalyticsEvent? event;
-    if (productId == kAnnualPlan) {
-      event = AnalyticsEvent.click1YearPlan;
-    } else if (productId == kMonthlyPlan) {
-      event = AnalyticsEvent.click1MonthPlan;
-    } else if (productId == ksemiAnnualPlan) {
-      event = AnalyticsEvent.click6MonthsPlan;
-    }
-    if (event != null) {
-      logEvent(event, parameters: {'item_ids': productIds});
-    }
-  }
-
   Future<void> logBannerClose(BannerType banner) async {
     await logEvent(AnalyticsEvent.bannerClose, parameters: {'banner': banner.name});
   }
 
   Future<void> logBannerClick(BannerType banner) async {
     logEvent(AnalyticsEvent.bannerClick, parameters: {'banner': banner.name});
-  }
-
-  Future<void> logLocationTabOpen(IPType locationType) async {
-    logEvent(AnalyticsEvent.locationsTabOpen, parameters: {'ip_type': locationType.name});
   }
 
   Future<void> logConnect(
@@ -391,14 +372,6 @@ mixin AnalyticsStore {
 
   Future<void> setDeviceInfo() async {}
 
-  Future<void> logRateConnnectionClicked(RateConnectionMode mode) async {
-    logEvent(AnalyticsEvent.rateConnectionClicked, parameters: {'mode': mode.name});
-  }
-
-  Future<void> logRateConnectionCancel(RateConnectionMode mode) async {
-    logEvent(AnalyticsEvent.rateConnectionCancel, parameters: {'mode': mode.name});
-  }
-
   Future<void> logPaymentSuccess({
     required String productId,
     required String price,
@@ -461,26 +434,6 @@ mixin AnalyticsStore {
       AnalyticsEvent.mapPointClick,
       parameters: {'location': id, 'point': point.toShortString()},
     );
-  }
-
-  Future<void> logSubscriptionUpgradeBannerClick() async {
-    await logEvent(AnalyticsEvent.subUpgradeBannerClick);
-  }
-
-  Future<void> logSubscriptionUpgradePopupShow() async {
-    await logEvent(AnalyticsEvent.subUpgradePopupShow);
-  }
-
-  Future<void> logSubscriptionUpgradePopupClose() async {
-    await logEvent(AnalyticsEvent.subUpgradePopupClose);
-  }
-
-  Future<void> logSubscriptionUpgradePopupConfirm() async {
-    await logEvent(AnalyticsEvent.subUpgradePopupConfirm);
-  }
-
-  Future<void> logSubscriptionUpgradeInfoClick(String url) async {
-    await logEvent(AnalyticsEvent.subUpgradeInfoClick, parameters: {'url': url});
   }
 
   Future<void> logPushNotificationsPermissionsChanged({required bool permissionsGranted}) async {

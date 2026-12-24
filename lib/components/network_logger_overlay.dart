@@ -39,8 +39,8 @@ class _NetworkLoggerOverlayViewState extends ConsumerState<NetworkLoggerOverlayV
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _xPosition = MediaQuery.of(context).size.width - 64;
-    _yPosition = MediaQuery.of(context).size.height - 128;
+    _xPosition = MediaQuery.sizeOf(context).width - 64;
+    _yPosition = MediaQuery.sizeOf(context).height - 128;
   }
 
   void _setLoggerOpen({required bool open}) {

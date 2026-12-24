@@ -8,7 +8,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'real_ip_info_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class RealIPInfoStore = _RealIPInfoStore with _$RealIPInfoStore;
 
 abstract class _RealIPInfoStore with Store {

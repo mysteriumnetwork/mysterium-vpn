@@ -6,7 +6,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'home_tabs_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class HomeTabsStore = _HomeTabsStore with _$HomeTabsStore;
 
 abstract class _HomeTabsStore with Store {

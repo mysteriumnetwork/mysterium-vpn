@@ -13,7 +13,6 @@ import 'package:vpn_api/vpn_api.dart' hide Subscription;
 
 part 'subscription_plans_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SubscriptionPlansStore = _SubscriptionPlansStore with _$SubscriptionPlansStore;
 
 abstract class _SubscriptionPlansStore with Store, Disposeable {

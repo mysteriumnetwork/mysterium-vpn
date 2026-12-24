@@ -4,7 +4,6 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 part 'haptics_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class HapticsStore = _HapticsStore with _$HapticsStore;
 
 /// Applies the persisted haptics preference to the design system.

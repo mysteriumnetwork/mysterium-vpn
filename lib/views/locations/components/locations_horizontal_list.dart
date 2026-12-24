@@ -68,7 +68,7 @@ class LocationsHorizontalList extends HookWidget {
   }
 }
 
-class _Container extends HookWidget {
+class _Container extends StatelessWidget {
   const _Container({
     required this.title,
     required this.constraints,

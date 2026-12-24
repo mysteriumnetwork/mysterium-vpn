@@ -5,6 +5,11 @@ ANDROID_DEVICE_MODEL = MediumPhone.arm
 ANDROID_DEVICE_VERSION = 34
 FIREBASE_PROJECT_ID = new-mysterium-vpn
 
+.PHONY: init run-dev clean generate generate-code localizely-fetch localizely-upload \
+	localizely-generate localizely-sync update-tile-assets-declaration check-layering run-unit-tests \
+	debug-integration-tests run-integration-tests build-ios-integration-test \
+	build-android-integration-test run-ios-testlab run-android-testlab
+
 # Apple targets are SPM-only; enabled here so every machine builds the same way.
 # Non-obvious constraints, each invisible until it breaks:
 # - OVpnExtension links SystemConfiguration (+UIKit on iOS) explicitly, because
@@ -27,7 +32,7 @@ clean:
 generate: generate-code
 
 generate-code:
-	fvm dart run build_runner build --verbose --delete-conflicting-outputs ;\
+	fvm dart run build_runner build --verbose --delete-conflicting-outputs && \
 	fvm dart format --line-length 100 .
 
 # ─── Localizely (translations) ───────────────────────────────────────────────
@@ -80,8 +85,8 @@ localizely-upload:
 # `make generate` regenerates the bridge too via the tr_bridge builder, and the
 # drift-guard test keeps the two in sync.
 localizely-generate:
-	fvm dart run intl_utils:generate ;\
-	fvm dart run tool/tr_bridge_generator.dart ;\
+	fvm dart run intl_utils:generate && \
+	fvm dart run tool/tr_bridge_generator.dart && \
 	fvm dart format --line-length 100 lib/generated lib/l10n
 
 # Pull the latest translations and regenerate in one step.
@@ -110,13 +115,6 @@ build-ios-integration-test:
 build-android-integration-test:
 	patrol build android --flavor dev --dart-define-from-file "integration_test/.env" --flutter-command="fvm flutter" --verbose $(flags)
 
-build-android-dev-debug:
-	fvm flutter build apk --debug --flavor dev --dart-define-from-file ".env.dev"
-
-build-android-dev-release:
-	fvm flutter build apk --release --flavor dev --dart-define-from-file ".env.dev"
-	
-	
 run-ios-testlab:
 	cd build/ios_integ/Build/Products && \
     rm -f ios_tests.zip && \

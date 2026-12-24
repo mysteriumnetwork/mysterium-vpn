@@ -42,13 +42,13 @@ class AccountSettings extends HookConsumerWidget {
   }
 }
 
-class _Unauthenticated extends HookConsumerWidget {
+class _Unauthenticated extends StatelessWidget {
   const _Unauthenticated({this.asSliver = false});
 
   final bool asSliver;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
     final spacing = theme.spacing;

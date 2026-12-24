@@ -12,7 +12,7 @@ class HomeBanner extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bannersStore = ref.watch(bannersStorePOD);
-    final banner = useComputedValue(() => bannersStore.mainBanner);
+    final banner = useComputedValue(() => bannersStore.mainBanner, [bannersStore]);
     final maxWidth = ScreenType.of(context) == ScreenType.desktop ? 432.0 : double.infinity;
 
     if (banner == null) {

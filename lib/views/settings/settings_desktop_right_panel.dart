@@ -22,6 +22,7 @@ class SettingsDesktopRightPanel extends HookConsumerWidget {
     final tabsStore = ref.watch(homeTabsStorePOD);
     final settingCategory = useComputedValue(
       () => tabsStore.settingsSubPage ?? _defaultDesktopCategory,
+      [tabsStore],
     );
     final theme = Theme.of(context);
 

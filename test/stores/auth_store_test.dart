@@ -307,10 +307,13 @@ void main() {
       verify(authService.deleteAccount()).called(1);
     });
 
-    test('swallows errors silently', () async {
-      when(authService.deleteAccount()).thenThrow(Exception('server fail'));
+    test('swallows errors but reports them', () async {
+      final error = Exception('server fail');
+      when(authService.deleteAccount()).thenThrow(error);
 
       await expectLater(store.deleteAccount(), completes);
+
+      verify(logger.handle(error, any, any)).called(1);
     });
   });
 

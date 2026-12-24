@@ -56,6 +56,7 @@ class UserData {
   @HiveField(4)
   String? subscriptionPlan;
 
+  @Deprecated('Removed')
   @HiveField(5)
   String? subscriptionPurchaseId;
 
@@ -139,7 +140,6 @@ class UserData {
 UserData : 
 userId: $userId,
 subscriptionPlan: $subscriptionPlan,
-subscriptionPurchaseId: $subscriptionPurchaseId
 resetConnection: $refreshIPConnection
 malwareBlocker: $malwareContentBlocker
 notSafeContentBlocker: $notSafeContentBlocker,

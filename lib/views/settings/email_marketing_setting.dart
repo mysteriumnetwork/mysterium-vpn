@@ -8,7 +8,7 @@ import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class EmailMarketingSetting extends HookConsumerWidget {
+class EmailMarketingSetting extends ConsumerWidget {
   const EmailMarketingSetting({required this.position, super.key});
 
   final SettingsCardPosition position;

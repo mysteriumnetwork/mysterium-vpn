@@ -24,7 +24,6 @@ enum _FeatureToggleKey {
   notSafeContentBlockerDnsAddress,
   mqttExperiment,
   locationsRefreshInterval,
-  sentryDsn,
   hideResetAppSetting,
   browseUnauthenticated,
   shouldCheckUdp,
@@ -40,8 +39,6 @@ enum _FeatureToggleKey {
   userIntentsRefreshInterval,
   recentLocationsLimit,
   mapConfig,
-  limitedTimeOfferExpiryDate,
-  limitedTimeOfferId,
   isProtocolPickerAvailable,
   vlessEnabled,
   planFeatures,
@@ -188,14 +185,6 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
       }
     }
     return const Duration(minutes: 10);
-  }
-
-  @computed
-  String? get sentryDsn {
-    if (config.containsKey(_FeatureToggleKey.sentryDsn.name)) {
-      return config[_FeatureToggleKey.sentryDsn.name] as String;
-    }
-    return null;
   }
 
   @computed
@@ -493,28 +482,6 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
     }
 
     return const MapConfig();
-  }
-
-  @computed
-  String? get limitedTimeOfferId {
-    if (config.containsKey(_FeatureToggleKey.limitedTimeOfferId.name)) {
-      final raw = config[_FeatureToggleKey.limitedTimeOfferId.name];
-      return raw.toString();
-    }
-    return null;
-  }
-
-  @computed
-  DateTime? get limitedTimeOfferExpiryDate {
-    if (config.containsKey(_FeatureToggleKey.limitedTimeOfferExpiryDate.name)) {
-      final raw = config[_FeatureToggleKey.limitedTimeOfferExpiryDate.name];
-      try {
-        return DateTime.parse(raw.toString());
-      } catch (e, stack) {
-        logger.handle(e, stack);
-      }
-    }
-    return null;
   }
 
   @computed

@@ -95,11 +95,7 @@ class WireguardKeyRepository {
       Sentry.captureException(
         e,
         stackTrace: s,
-        hint: Hint.withMap({
-          'publicKey': publicKey,
-          'privateKey': privateKey,
-          'message': 'Failed to save Wireguard keys',
-        }),
+        hint: Hint.withMap({'message': 'Failed to save Wireguard keys'}),
       );
     }
   }

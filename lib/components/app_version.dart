@@ -18,8 +18,8 @@ class AppVersion extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final remoteConfig = ref.watch(remoteConfigStorePOD);
-    final apiStore = ref.watch(apiStorePOD);
-    useAutorun(apiStore.initStore);
+    final mqttStore = ref.watch(mqttStorePOD);
+    useAutorun(mqttStore.initStore);
 
     final theme = Theme.of(context);
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
@@ -38,8 +38,8 @@ class AppVersion extends HookConsumerWidget {
           spacing: theme.spacing.sm,
           children: [
             AppBadge(text: _versionLabel),
-            if (remoteConfig.showApiVersion && apiStore.lastHealthcheck != null)
-              AppBadge(text: '${apiStore.lastHealthcheck?.version}'),
+            if (remoteConfig.showApiVersion && mqttStore.lastHealthcheck != null)
+              AppBadge(text: '${mqttStore.lastHealthcheck?.version}'),
           ],
         ),
       ),

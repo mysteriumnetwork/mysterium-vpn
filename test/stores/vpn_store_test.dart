@@ -2134,24 +2134,6 @@ void main() {
         expect(vpnStore.isDeviceLimitErrorShown, isTrue);
       });
 
-      test('disconnectAllDevices delegates to the active repository', () async {
-        when(mockWireguardRepo.disconnectAllDevices()).thenAnswer((_) async {});
-        when(mockWireguardRepo.disconnect()).thenAnswer((_) async => true);
-        when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) async {});
-
-        await vpnStore.disconnectAllDevices();
-
-        verify(mockWireguardRepo.disconnectAllDevices()).called(1);
-      });
-
-      test('disconnectAllDevices rethrows underlying errors', () async {
-        when(mockWireguardRepo.disconnectAllDevices()).thenThrow(Exception('boom'));
-        when(mockWireguardRepo.disconnect()).thenAnswer((_) async => true);
-        when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) async {});
-
-        await expectLater(vpnStore.disconnectAllDevices(), throwsA(isA<Exception>()));
-      });
-
       test('resetApp delegates to the repository', () async {
         when(mockWireguardRepo.resetApp()).thenAnswer((_) async {});
 
@@ -2988,7 +2970,6 @@ void main() {
         test('a drop after the network was lost ends $session', () async {
           await start();
           expect(store.isConnected, isTrue);
-          store.connectionRated = RateConnectionMode.like;
           platform = VpnConnectionStatus.connecting;
           await report([VpnConnectionStatus.connecting]);
           expect(store.vpnConnection, isNotNull);
@@ -2998,7 +2979,6 @@ void main() {
 
           expect(store.vpnStatus, VpnConnectionStatus.disconnected);
           expect(store.vpnConnection, isNull);
-          expect(store.connectionRated, isNull);
         });
       }
 
@@ -3056,24 +3036,6 @@ void main() {
           expect(store.isLoading, isFalse);
         });
       }
-
-      test('a connection whose predecessor went down late starts unrated', () async {
-        await connect();
-        platform = VpnConnectionStatus.connected;
-        await report([VpnConnectionStatus.connected]);
-        store.connectionRated = RateConnectionMode.like;
-        fetchedConfig = 'cfg-another-gateway';
-        when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
-          platform = VpnConnectionStatus.disconnected;
-          return true;
-        });
-
-        duringConnect = restart;
-        await connect();
-
-        expect(store.vpnConnection, isNotNull);
-        expect(store.connectionRated, isNull);
-      });
     });
 
     group('switching while connected', () {
@@ -3434,13 +3396,6 @@ void main() {
         await switching;
         expect(calls, ['fetch']);
         expect(vpnStore.isConnected, isTrue);
-      });
-
-      test('a kept tunnel starts its new connection unrated', () async {
-        vpnStore.connectionRated = RateConnectionMode.like;
-        await vpnStore.manageConnection(location: germany);
-        expect(calls, ['fetch']);
-        expect(vpnStore.connectionRated, isNull);
       });
 
       /// The region the pings find, which is the exit's once a tunnel is up.

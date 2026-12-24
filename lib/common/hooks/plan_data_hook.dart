@@ -68,5 +68,5 @@ PlanData usePlanData({
       perMonth: S.current.perMonth,
       periodLabel: periodLabel,
     );
-  }, [store, product, otherProduct]);
+  }, [store, product, otherProduct, remoteConfigStore, subscriptionStore]);
 }

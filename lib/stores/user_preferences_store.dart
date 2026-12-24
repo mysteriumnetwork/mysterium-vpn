@@ -18,7 +18,6 @@ enum UserPromptType {
   pushNotifications,
 }
 
-// ignore: library_private_types_in_public_api
 class UserPreferencesStore = _UserPreferencesStore with _$UserPreferencesStore;
 
 abstract class _UserPreferencesStore with Store, Disposeable {

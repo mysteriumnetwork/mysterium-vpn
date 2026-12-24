@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-// ignore: depend_on_referenced_packages
-import 'package:hooks_riverpod/legacy.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/common/enums/subscription_onboarding_step.dart';
 
-class _HomeState extends ChangeNotifier {
-  _HomeState();
-
+class _HomeState {
   final typeSwitcherKey = GlobalKey();
   final locationsKey = GlobalKey();
 
@@ -27,5 +24,4 @@ class _HomeState extends ChangeNotifier {
   String? lastScrolledCountryCode;
 }
 
-// ignore: deprecated_member_use
-final homeStateProvider = ChangeNotifierProvider.autoDispose((ref) => _HomeState());
+final homeStateProvider = Provider.autoDispose((ref) => _HomeState());

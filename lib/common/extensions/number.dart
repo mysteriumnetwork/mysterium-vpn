@@ -15,9 +15,6 @@ extension NumberExtensions on double {
 
   String price({required String currencySymbol, required String currencyCode}) =>
       '${currencySymbol.isEmpty ? currencyCode : currencySymbol}${toStringAsFixed(2)}';
-
-  String toPriceString({required String currency}) =>
-      price(currencySymbol: currency, currencyCode: currency);
 }
 
 extension NullableDoubleExtensions on double? {

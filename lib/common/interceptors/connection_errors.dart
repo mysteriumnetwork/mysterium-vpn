@@ -28,7 +28,7 @@ class ConnectionErrorsInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.type == DioExceptionType.connectionError) {
       final endpoint = err.requestOptions.path;
-      return handler.reject(
+      return handler.next(
         ApiException(
           err.requestOptions,
           'Unable to connect to the server. Please check your internet connection and try again.',

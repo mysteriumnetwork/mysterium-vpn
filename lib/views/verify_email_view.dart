@@ -15,7 +15,7 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class VerifyEmailView extends HookConsumerWidget {
+class VerifyEmailView extends ConsumerWidget {
   const VerifyEmailView({super.key});
 
   static const double _maxContentWidth = 360;

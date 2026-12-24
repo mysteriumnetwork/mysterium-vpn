@@ -10,7 +10,6 @@ import 'package:talker/talker.dart';
 
 part 'smart_refresh_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SmartRefreshStore = _SmartRefreshStore with _$SmartRefreshStore;
 
 abstract class _SmartRefreshStore

@@ -253,8 +253,19 @@ void useHomeAutorun() {
         await controller.close();
       };
     },
-    // Empty dependency array - disposers are only set up once
-    // MobX reactions handle their own reactivity without needing widget rebuild
-    [],
+    // Logout rebuilds some of these; the reactions must follow the new instances.
+    [
+      vpnStore,
+      userPreferencesStore,
+      authSessionStore,
+      pushNotificationsStore,
+      reviewPromptStore,
+      subscriptionOnboardingStore,
+      udpBlockedSuggestionStore,
+      tunnelHealthStore,
+      analyticsStore,
+      connectionDisplayStore,
+      selectedLocationStore,
+    ],
   );
 }

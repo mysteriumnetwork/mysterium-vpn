@@ -88,7 +88,7 @@ class SecureStorageService {
   Future<String> read(String key) async {
     final result = await readOrNull(key);
     if (result == null) {
-      throw KeyDoesntExistsException();
+      throw KeyDoesNotExistException();
     }
     return result;
   }
@@ -273,7 +273,7 @@ class SecureStorageService {
       final a = jsonDecode(subscriptionPaymentInfo) as Map<String, dynamic>;
       return (a['email']! as String, DateTime.parse(a['activeUntil']! as String));
     } catch (e) {
-      throw KeyDoesntExistsException();
+      throw KeyDoesNotExistException();
     }
   }
 

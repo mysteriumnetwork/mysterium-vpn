@@ -6,7 +6,6 @@ import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 
 part 'subscription_upgrade_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SubscriptionUpgradeStore = _SubscriptionUpgradeStore with _$SubscriptionUpgradeStore;
 
 abstract class _SubscriptionUpgradeStore with Store {
@@ -36,57 +35,6 @@ abstract class _SubscriptionUpgradeStore with Store {
     }
 
     return plans.firstWhereOrNull((it) => it.id == subscription.planId);
-  }
-
-  @computed
-  PurchasableProduct? get upgradeProduct {
-    final currentProduct = this.currentProduct;
-    final plans = purchasableProducts;
-    final bestValueProducts = _plansStore.bestValueProducts;
-
-    // If no current product, return best value product for new users
-    if (currentProduct == null) {
-      final bestProduct = bestValueProducts.lastOrNull;
-      return bestProduct;
-    }
-
-    // First priority: if user is on monthly, try to get yearly version of same tier
-    final currentConfig = _plansStore.findConfig(currentProduct);
-    final sameYearlyPlan = plans.firstWhereOrNull(
-      (p) =>
-          _plansStore.findConfig(p).name == currentConfig.name &&
-          p.duration == 12 &&
-          p.id != currentProduct.id,
-    );
-
-    if (sameYearlyPlan != null) {
-      return sameYearlyPlan;
-    }
-
-    // Second priority: return the best value product if different from current
-    final bestProduct = bestValueProducts.lastOrNull;
-    if (bestProduct != null && bestProduct.id != currentProduct.id) {
-      return bestProduct;
-    }
-
-    return null;
-  }
-
-  @computed
-  int? get upgradeDiscountPercent {
-    final current = currentProduct;
-    final upgrade = upgradeProduct;
-    if (current == null || upgrade == null) {
-      return null;
-    }
-
-    return current.periodDiscountPercentage(upgrade);
-  }
-
-  @computed
-  bool get isEligibleForUpgrade {
-    final discount = upgradeDiscountPercent;
-    return discount != null && discount > 0;
   }
 
   /// Get comparison product for a given plan
