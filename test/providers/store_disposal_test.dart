@@ -1,31 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/repository_providers.dart';
 import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'store_disposal_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<ApiService>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<PromptsRepository>(),
-  MockSpec<PushNotificationsStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<SubscriptionOnboardingStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<ConnectionSettingsRepository>(),
-])
 void main() {
   late MockApiService api;
   late MockAuthSessionStore auth;

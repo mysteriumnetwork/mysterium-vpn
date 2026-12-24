@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart' as dio;
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -18,20 +16,9 @@ import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/local/adapters/adapters.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'auth_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AuthRepository>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<AppLinks>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<Talker>(),
-  MockSpec<ABTestingStore>(),
-  MockSpec<DeviceIDStore>(),
-  MockSpec<SecureStorageService>(),
-])
 void main() {
   late AuthStore store;
   late MockAuthRepository authService;

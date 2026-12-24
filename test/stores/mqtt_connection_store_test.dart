@@ -3,16 +3,12 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'mqtt_connection_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<MQTTService>(), MockSpec<AnalyticsStore>(), MockSpec<Talker>()])
 void main() {
   late MockMQTTService mqtt;
   late MockAnalyticsStore analytics;

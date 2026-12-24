@@ -1,24 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/debug/qa_toolbox.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-import 'qa_toolbox_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnStore>(),
-  MockSpec<BannersStore>(),
-  MockSpec<RecentLocationsStore>(),
-  MockSpec<ConnectionsLimitStore>(),
-  MockSpec<UserPreferencesStore>(),
-  MockSpec<LocationsStore>(),
-])
 void main() {
   late MockVpnStore vpnStore;
 

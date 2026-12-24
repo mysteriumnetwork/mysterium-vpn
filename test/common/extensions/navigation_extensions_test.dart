@@ -2,16 +2,13 @@ import 'package:beamer/beamer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/extensions/navigation_extensions.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 
 import '../../support/fake_url_launcher.dart';
-import 'navigation_extensions_test.mocks.dart';
+import '../../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<RemoteConfigStore>()])
 void main() {
   late MockRemoteConfigStore remoteConfig;
 

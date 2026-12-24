@@ -4,20 +4,12 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'user_intents_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<ApiService>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<RemoteConfigStore>(),
-])
 void main() {
   late MockApiService mockApi;
   late MockRealIPInfoStore mockRealIPInfo;

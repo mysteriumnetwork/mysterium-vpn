@@ -1,18 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
+import '../support/mocks.dart';
 import '../support/news_fixtures.dart';
-import 'news_center_store_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<NewsCenterRepository>(), MockSpec<Talker>()])
 void main() {
   late MockNewsCenterRepository service;
   late MockTalker logger;

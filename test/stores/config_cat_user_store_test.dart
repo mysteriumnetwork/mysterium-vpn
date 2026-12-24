@@ -1,22 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/remote_config/config_cat_user_store.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:talker/talker.dart';
 
-import 'config_cat_user_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AuthSessionStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late MockAuthSessionStore session;
   late MockRealIPInfoStore ipInfo;

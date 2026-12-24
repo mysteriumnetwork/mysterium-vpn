@@ -1,17 +1,14 @@
 import 'package:configcat_client/configcat_client.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/stores/remote_config/config_cat_store.dart';
-import 'package:talker/talker.dart';
 
-import 'config_cat_store_test.mocks.dart';
+import '../support/mocks.dart';
 
 class _TestConfigCatStore extends ConfigCatStore {
   _TestConfigCatStore(super.client, super.logger);
 }
 
-@GenerateNiceMocks([MockSpec<ConfigCatClient>(), MockSpec<Talker>(), MockSpec<RefreshResult>()])
 void main() {
   late MockConfigCatClient client;
   late MockTalker logger;

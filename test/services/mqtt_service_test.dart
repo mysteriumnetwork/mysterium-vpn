@@ -1,15 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mqtt5_client/mqtt5_client.dart';
 import 'package:mqtt5_client/mqtt5_server_client.dart';
 import 'package:mysterium_vpn/services/services.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'mqtt_service_test.mocks.dart';
+import '../support/mocks.dart';
 
 class FakeMqttClient extends MqttServerClient {
   FakeMqttClient() : super('wss://broker.test:443', 'test-client');
@@ -69,7 +66,6 @@ class FakeMqttClient extends MqttServerClient {
   }
 }
 
-@GenerateNiceMocks([MockSpec<RemoteConfigStore>(), MockSpec<Talker>()])
 void main() {
   late FakeMqttClient client;
   late MockRemoteConfigStore remoteConfig;

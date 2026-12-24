@@ -19,6 +19,9 @@ targets:
         generate_for:
           - lib/stores/**
           - lib/models/**
+      mockito:mockBuilder:
+        generate_for:
+          - test/support/mocks.dart
       flutter_gen_runner: # or flutter_gen
         options:
           output: lib/gen/ # Optional

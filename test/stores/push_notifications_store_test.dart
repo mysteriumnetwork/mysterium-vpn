@@ -1,24 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'push_notifications_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<NotificationsRepository>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<Talker>(),
-  MockSpec<PromptsRepository>(),
-  MockSpec<RemoteConfigStore>(),
-])
 void main() {
   late PushNotificationsStore store;
   late MockNotificationsRepository repository;

@@ -3,18 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/components/components.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'delete_account_dialog_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<AuthStore>(), MockSpec<VpnStore>(), MockSpec<AnalyticsStore>()])
 void main() {
   late MockAuthStore authStore;
   late MockVpnStore vpnStore;

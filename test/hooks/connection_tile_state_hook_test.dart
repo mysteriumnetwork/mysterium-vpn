@@ -4,29 +4,16 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/hooks/connection_tile_state_hook.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../support/mocks.dart';
 import '../support/test_localizations.dart';
-import 'connection_tile_state_hook_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnStore>(),
-  MockSpec<ConnectionDisplayStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<SelectedLocationStore>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<UnavailableLocationsStore>(),
-  MockSpec<ABTestingStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<AuthSessionStore>(),
-])
 void main() {
   // ---------------------------------------------------------------------------
   // Helpers

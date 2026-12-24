@@ -1,20 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 
-import 'subscription_upgrade_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionStore>(),
-  MockSpec<SubscriptionPlansStore>(),
-  MockSpec<PurchasableProduct>(),
-  MockSpec<Subscription>(),
-  MockSpec<SubscriptionPlanFeatures>(),
-])
 void main() {
   late MockSubscriptionStore mockSubscriptionStore;
   late MockSubscriptionPlansStore mockSubscriptionPlansStore;

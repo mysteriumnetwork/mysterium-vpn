@@ -1,27 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 
-import 'rest_auth_repository_test.mocks.dart';
+import '../../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnApi>(),
-  MockSpec<Authentication>(),
-  MockSpec<NetworkService>(),
-  MockSpec<AuthSessionGateway>(),
-  MockSpec<SecureStorageService>(),
-  MockSpec<LocalDBService>(),
-])
 void main() {
   late MockVpnApi api;
   late MockAuthentication auth;

@@ -1,26 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 import 'package:vpn_api/vpn_api.dart' hide Subscription;
 
-import 'subscription_plans_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionRepository>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<PurchasableProduct>(),
-  MockSpec<SubscriptionPlanFeatures>(),
-  MockSpec<InAppPurchase>(),
-])
 void main() {
   late MockSubscriptionRepository mockService;
   late MockSubscriptionStore mockSubscriptionStore;

@@ -1,18 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'home_tabs_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AuthSessionStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<LocationsQueryStore>(),
-])
 void main() {
   late HomeTabsStore store;
   late MockAuthSessionStore authSessionStore;

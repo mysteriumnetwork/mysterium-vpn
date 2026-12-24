@@ -3,22 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/terms_conditions.dart';
 import 'package:mysterium_vpn/repositories/terms_conditions/terms_conditions_repository.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
+import '../support/mocks.dart';
 import '../support/test_prefs.dart';
 import '../support/test_repositories.dart';
-import 'terms_conditions_store_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AuthSessionStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AnalyticsStore>(),
-])
 class _TermsRepository implements TermsConditionsRepository {
   String? acceptedVersion;
   TermsAndConditions? latest = const TermsAndConditions(content: '<p>terms</p>', version: '2');

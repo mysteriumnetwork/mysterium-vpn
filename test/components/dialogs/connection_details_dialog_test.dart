@@ -4,7 +4,6 @@ import 'package:beamer/beamer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
@@ -14,18 +13,9 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'connection_details_dialog_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnStore>(),
-  MockSpec<ConnectionDisplayStore>(),
-  MockSpec<VpnProtocolStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<SelectedLocationStore>(),
-  MockSpec<IpRefreshExhaustionStore>(),
-  MockSpec<NetworkStatisticsStore>(),
-])
 void main() {
   const germany = VPNLocation(
     id: 'DE',

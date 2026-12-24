@@ -1,12 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'news_center_refresh_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<NewsCenterStore>(), MockSpec<RemoteConfigStore>()])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
