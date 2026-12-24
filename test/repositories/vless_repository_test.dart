@@ -6,20 +6,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/repositories/vpn/vless_repository.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:talker/talker.dart';
-import 'package:vless_dart/vless_dart.dart';
 import 'package:vless_dart/vpn_statistics.dart';
 import 'package:vless_dart/vpn_status.dart';
 import 'package:vpn_api/vpn_api.dart';
 
-import 'vless_repository_test.mocks.dart';
+import '../support/mocks.dart';
 
 const _vlessUri =
     'vless://f7422437-7044-4599-8165-5f7ae7311fc4@supervpn-testnet-01.mysterium.network:443'
@@ -36,7 +32,6 @@ VlessConnectResponse _response() => VlessConnectResponse(
   city: 'georgia',
 );
 
-@GenerateNiceMocks([MockSpec<VlessDart>(), MockSpec<ApiService>(), MockSpec<Talker>()])
 void main() {
   late MockVlessDart service;
   late MockApiService api;

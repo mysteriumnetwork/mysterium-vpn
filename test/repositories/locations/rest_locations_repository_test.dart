@@ -1,23 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:vpn_api/vpn_api.dart';
 
-import 'rest_locations_repository_test.mocks.dart';
+import '../../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<Connection>(),
-  MockSpec<LocalDBService>(),
-  MockSpec<AuthSessionGateway>(),
-])
 void main() {
   late MockConnection connection;
   late MockLocalDBService db;
@@ -84,6 +76,7 @@ void main() {
           RequestOptions(),
           'boom',
           code: 500,
+          kind: ApiErrorKind.server,
           identifier: 'identifier',
           endpoint: '/connection/locations',
           severity: ExceptionSeverity.low,

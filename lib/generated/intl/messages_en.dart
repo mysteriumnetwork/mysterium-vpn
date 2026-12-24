@@ -659,6 +659,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("Select Email App to Continue"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("semi-annually"),
     "sendAgain": m38,
+    "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
+      "Unable to connect to the server. Please check your internet connection and try again.",
+    ),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
       "We’re experiencing temporary network issues. Please try again later.",
     ),

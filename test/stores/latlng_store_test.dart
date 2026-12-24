@@ -1,15 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'latlng_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<AssetsService>(), MockSpec<RemoteConfigStore>()])
 void main() {
   late MockAssetsService mockAssetsService;
   late LatLngStore latLngStore;

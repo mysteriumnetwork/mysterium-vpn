@@ -95,11 +95,12 @@ String describeTestTrafficError(Object error) {
   if (error is! ApiException) {
     return resolveErrorMessage(error);
   }
-  return switch (error.code) {
-    0 => 'No network — the request never left the device',
-    404 => 'Not deployed here — TEST_TRAFFIC_TOKEN is unset on this environment',
-    502 => 'Reached the API, but the upstream traffic-control call failed',
-    400 => 'Rejected: ${error.message}',
+  return switch (error) {
+    ApiException(kind: ApiErrorKind.offline) => 'No network — the request never left the device',
+    ApiException(code: 404) =>
+      'Not deployed here — TEST_TRAFFIC_TOKEN is unset on this environment',
+    ApiException(code: 502) => 'Reached the API, but the upstream traffic-control call failed',
+    ApiException(code: 400) => 'Rejected: ${error.message}',
     _ => '${error.message} [${error.code}]',
   };
 }

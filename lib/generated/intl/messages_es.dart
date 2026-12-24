@@ -683,6 +683,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("semestral"),
     "sendAgain": m38,
+    "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
+      "No se puede conectar con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.",
+    ),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
       "Estamos teniendo problemas temporales de red. Inténtalo de nuevo más tarde..",
     ),

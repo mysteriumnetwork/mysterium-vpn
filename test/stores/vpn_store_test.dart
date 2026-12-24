@@ -6,49 +6,20 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' show ConnectionRegion;
 
 import '../support/haptics_recorder.dart';
+import '../support/mocks.dart';
 import '../support/test_prefs.dart';
-
-@GenerateNiceMocks([
-  MockSpec<LocalDBService>(),
-  MockSpec<WireguardRepository>(),
-  MockSpec<OpenVpnRepository>(),
-  MockSpec<VlessRepository>(),
-  MockSpec<ExternalApiService>(),
-  MockSpec<MQTTService>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<RecentLocationsStore>(),
-  MockSpec<LocationsQueryStore>(),
-  MockSpec<UnavailableLocationsStore>(),
-  MockSpec<UserIntentsStore>(),
-  MockSpec<ConnectionsLimitStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<DNSStore>(),
-  MockSpec<RefreshIPStore>(),
-  MockSpec<ConnectionDecisionStore>(),
-  MockSpec<LocationsService>(),
-  MockSpec<Talker>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<VpnProtocolStore>(),
-])
-import 'vpn_store_test.mocks.dart';
 
 void main() {
   late SharedPreferenceService prefsService;
@@ -747,6 +718,7 @@ void main() {
             RequestOptions(),
             'Location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'LocationUnavailable',
             endpoint: '/config',
             severity: ExceptionSeverity.low,
@@ -803,6 +775,7 @@ void main() {
             RequestOptions(),
             'Location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'LocationUnavailable',
             endpoint: '/config',
             severity: ExceptionSeverity.low,
@@ -845,6 +818,7 @@ void main() {
             RequestOptions(),
             'Some other error',
             code: 1234,
+            kind: ApiErrorKind.server,
             identifier: 'Some error',
             endpoint: '/config',
             severity: ExceptionSeverity.medium,
@@ -1582,6 +1556,7 @@ void main() {
             RequestOptions(path: '/connect'),
             'location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'id',
             endpoint: '/connect',
             severity: ExceptionSeverity.medium,
@@ -4312,6 +4287,7 @@ void main() {
         RequestOptions(path: '/connect'),
         'no answer',
         code: code,
+        kind: code == 0 ? ApiErrorKind.offline : ApiErrorKind.unreachable,
         identifier: 'no answer',
         endpoint: '/connect',
         severity: ExceptionSeverity.low,
@@ -4321,6 +4297,7 @@ void main() {
         RequestOptions(path: '/connect'),
         'refused',
         code: 500,
+        kind: ApiErrorKind.server,
         identifier: 'refused',
         endpoint: '/connect',
         severity: ExceptionSeverity.high,
@@ -4331,12 +4308,17 @@ void main() {
       );
 
       /// An answer from something in between; the backend's own are JSON.
-      ApiException answered(int status, {bool json = false}) {
+      ApiException answered(
+        int status, {
+        bool json = false,
+        ApiErrorKind kind = ApiErrorKind.server,
+      }) {
         final options = RequestOptions(path: '/connect');
         return ApiException(
           options,
           'answered',
           code: status,
+          kind: kind,
           identifier: 'answered',
           endpoint: '/connect',
           severity: ExceptionSeverity.medium,
@@ -4485,6 +4467,12 @@ void main() {
         expect(calls, ['fetch']);
         expect(vpnStore.connectionError, isNotNull);
         expect(vpnStore.location?.countryCode, 'fr');
+      });
+
+      test('reports too many requests when the backend rate-limits the switch', () async {
+        failures = [answered(429, json: true, kind: ApiErrorKind.tooManyRequests)];
+        await vpnStore.manageConnection(location: germany);
+        expect(vpnStore.connectionError?.type, VpnErrorType.tooManyRequests);
       });
 
       test('stays connected when there is no network to try', () async {

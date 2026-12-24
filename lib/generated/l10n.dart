@@ -418,6 +418,7 @@ class S {
     'selectEmailApp': [],
     'semiAnnual': [],
     'sendAgain': ['count'],
+    'serverUnreachableError': [],
     'serviceUnavailableError': [],
     'settingManageBtn': [],
     'settings': [],
@@ -3164,6 +3165,16 @@ class S {
       name: 'sendAgain',
       desc: '',
       args: [count],
+    );
+  }
+
+  /// `Unable to connect to the server. Please check your internet connection and try again.`
+  String get serverUnreachableError {
+    return Intl.message(
+      'Unable to connect to the server. Please check your internet connection and try again.',
+      name: 'serverUnreachableError',
+      desc: '',
+      args: [],
     );
   }
 

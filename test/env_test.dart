@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/env.dart';
 
-import 'env_test.mocks.dart';
+// Not the shared mock: the prod test pass compiles only this file.
+class _ThrowingDeviceInfoPlugin extends Fake implements DeviceInfoPlugin {
+  @override
+  Future<BaseDeviceInfo> get deviceInfo => throw Exception('fail');
+}
 
 Map<String, String> _parseDotEnvFile() {
   const path = String.fromEnvironment('_DOTENV_FILE', defaultValue: '.env.dev');
@@ -32,7 +34,6 @@ Map<String, String> _parseDotEnvFile() {
   return out;
 }
 
-@GenerateNiceMocks([MockSpec<DeviceInfoPlugin>()])
 void main() {
   group('env file parsing', () {
     final file = _parseDotEnvFile();
@@ -57,10 +58,7 @@ void main() {
 
   group('DeviceInfo initialization', () {
     test('fallbacks to BaseDeviceInfo and Unknown values on error', () async {
-      final mockPlugin = MockDeviceInfoPlugin();
-      when(mockPlugin.deviceInfo).thenThrow(Exception('fail'));
-
-      await Env.initDeviceInfo(mockPlugin);
+      await Env.initDeviceInfo(_ThrowingDeviceInfoPlugin());
 
       expect(Env.deviceInfo, isA<BaseDeviceInfo>());
       expect(Env.deviceName, 'Unknown');

@@ -1,19 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/models/terms_conditions.dart';
 import 'package:mysterium_vpn/repositories/terms_conditions/rest_terms_conditions.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 
-import 'rest_terms_conditions_repository_test.mocks.dart';
+import '../../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnApi>(),
-  MockSpec<Terms>(),
-  MockSpec<Talker>(unsupportedMembers: {#configure}),
-])
 void main() {
   late MockVpnApi api;
   late MockTerms terms;

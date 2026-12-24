@@ -2,25 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
-import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_repository.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
 
-import 'wireguard_repository_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<WireguardDart>(),
-  MockSpec<WireguardKeyRepository>(),
-  MockSpec<ApiService>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late WireguardRepository repository;
   late MockWireguardDart mockService;

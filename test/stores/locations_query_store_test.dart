@@ -1,17 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'locations_query_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AppSettingsRepository>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<LocaleStore>(),
-])
 void main() {
   late MockAppSettingsRepository prefs;
   late MockAnalyticsStore analytics;

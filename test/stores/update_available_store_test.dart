@@ -1,14 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'update_available_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<RemoteConfigStore>()])
 void main() async {
   late UpdateAvailableStore store;
   late MockRemoteConfigStore mockRemoteConfigStore;

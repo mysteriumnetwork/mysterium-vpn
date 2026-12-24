@@ -324,6 +324,7 @@ final Map<String, String Function(S)> kTrBridge = {
   'seePlansBtn': (s) => s.seePlansBtn,
   'selectEmailApp': (s) => s.selectEmailApp,
   'semiAnnual': (s) => s.semiAnnual,
+  'serverUnreachableError': (s) => s.serverUnreachableError,
   'serviceUnavailableError': (s) => s.serviceUnavailableError,
   'settingManageBtn': (s) => s.settingManageBtn,
   'settings': (s) => s.settings,

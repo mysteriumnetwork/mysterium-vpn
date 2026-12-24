@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -9,10 +8,9 @@ import 'package:mysterium_vpn/services/network_health/tunnel_health_reporter.dar
 import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_prefs.dart';
-import 'tunnel_health_reporter_test.mocks.dart';
 
-@GenerateNiceMocks([MockSpec<Connection>()])
 void main() {
   late MockConnection api;
   late TunnelHealthReportQueue queue;
@@ -137,6 +135,7 @@ void main() {
       RequestOptions(),
       'unreachable',
       code: code,
+      kind: code == 0 ? ApiErrorKind.offline : ApiErrorKind.unreachable,
       identifier: 'test',
       endpoint: '/connection/report-broken-node',
       severity: ExceptionSeverity.low,
@@ -183,6 +182,7 @@ void main() {
               RequestOptions(),
               'rejected',
               code: 400,
+              kind: ApiErrorKind.server,
               identifier: 'test',
               endpoint: '/connection/report-broken-node',
               severity: ExceptionSeverity.low,

@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "Verbindung zum Server nicht möglich. Bitte prüfe deine Internetverbindung und versuche es erneut.",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "Vorübergehende Netzwerkprobleme. Bitte später erneut versuchen.",
   "@serviceUnavailableError": {},
   "settingManageBtn": "Verwalten",
