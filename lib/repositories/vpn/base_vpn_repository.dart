@@ -35,6 +35,9 @@ abstract class BaseVpnRepository implements VpnRepository {
   bool stoppable(VpnConnectionStatus status) =>
       status == VpnConnectionStatus.connected || status == VpnConnectionStatus.connecting;
 
+  @override
+  Future<bool> switchServer({required String config, String? dnsAddress}) async => false;
+
   /// Notify the API that the user has disconnected from the VPN tunnel.
   ///
   /// Nothing waits on this, so it is bounded here: unbounded, it sat in the

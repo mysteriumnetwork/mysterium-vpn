@@ -32,6 +32,13 @@ abstract class ConnectionSettingsRepository {
   Future<void> setTunnelFingerprint(String value);
 
   Future<void> clearTunnelFingerprint();
+
+  /// The config the running WireGuard tunnel was connected with, key left as a placeholder.
+  String? wireguardConnectConfig();
+
+  Future<void> setWireguardConnectConfig(String value);
+
+  Future<void> clearWireguardConnectConfig();
 }
 
 /// [ConnectionSettingsRepository] backed by [LocalDBService] (Hive) for the
@@ -95,4 +102,15 @@ class LocalConnectionSettingsRepository implements ConnectionSettingsRepository 
 
   @override
   Future<void> clearTunnelFingerprint() => _prefs.remove(StorageKeys.tunnelFingerprint.name);
+
+  @override
+  String? wireguardConnectConfig() => _prefs.getString(StorageKeys.wireguardConnectConfig.name);
+
+  @override
+  Future<void> setWireguardConnectConfig(String value) =>
+      _prefs.setString(StorageKeys.wireguardConnectConfig.name, value);
+
+  @override
+  Future<void> clearWireguardConnectConfig() =>
+      _prefs.remove(StorageKeys.wireguardConnectConfig.name);
 }

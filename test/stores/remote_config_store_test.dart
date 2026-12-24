@@ -359,6 +359,36 @@ void main() {
     });
   });
 
+  group('RemoteConfigStore.wireguardServerSwapEnabled', () {
+    test('returns true when the config says true', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'wireguardServerSwapEnabled': true});
+      store = createStore();
+      await store.configFuture;
+      expect(store.wireguardServerSwapEnabled, isTrue);
+    });
+
+    test('returns false when the config says false', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'wireguardServerSwapEnabled': false});
+      store = createStore();
+      await store.configFuture;
+      expect(store.wireguardServerSwapEnabled, isFalse);
+    });
+
+    test('defaults to false when not in config', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {});
+      store = createStore();
+      await store.configFuture;
+      expect(store.wireguardServerSwapEnabled, isFalse);
+    });
+
+    test('defaults to false when value has the wrong type', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'wireguardServerSwapEnabled': 'yes'});
+      store = createStore();
+      await store.configFuture;
+      expect(store.wireguardServerSwapEnabled, isFalse);
+    });
+  });
+
   group('RemoteConfigStore.newsCenterRefreshIntervalMinutes', () {
     test('returns the config value when present (0 disables auto-refresh)', () async {
       when(client.getAllValues()).thenAnswer((_) async => {'newsCenterRefreshIntervalMinutes': 0});

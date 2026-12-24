@@ -217,6 +217,13 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.switchThroughTunnelEnabled,
     name: 'RemoteConfigStoreBase.switchThroughTunnelEnabled',
   )).value;
+  Computed<bool>? _$wireguardServerSwapEnabledComputed;
+
+  @override
+  bool get wireguardServerSwapEnabled => (_$wireguardServerSwapEnabledComputed ??= Computed<bool>(
+    () => super.wireguardServerSwapEnabled,
+    name: 'RemoteConfigStoreBase.wireguardServerSwapEnabled',
+  )).value;
   Computed<int>? _$newsCenterRefreshIntervalMinutesComputed;
 
   @override
@@ -467,6 +474,7 @@ newsCenterEnabled: ${newsCenterEnabled},
 pushNotificationsEnabled: ${pushNotificationsEnabled},
 notifierEnabled: ${notifierEnabled},
 switchThroughTunnelEnabled: ${switchThroughTunnelEnabled},
+wireguardServerSwapEnabled: ${wireguardServerSwapEnabled},
 newsCenterRefreshIntervalMinutes: ${newsCenterRefreshIntervalMinutes},
 tunnelHealthConfig: ${tunnelHealthConfig},
 locationsRefreshButtonEnabled: ${locationsRefreshButtonEnabled},

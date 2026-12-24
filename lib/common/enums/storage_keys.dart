@@ -38,4 +38,5 @@ enum StorageKeys {
   notifierRegistration,
   domainDiscovery,
   tunnelFingerprint,
+  wireguardConnectConfig,
 }

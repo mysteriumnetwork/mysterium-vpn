@@ -1169,7 +1169,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     String? targetIp,
   }) async {
     try {
-      final sameTunnel = await _fetchNextConfig(
+      final next = await _fetchNextConfig(
         () => fetchVpnConfiguration(
           location: location,
           intent: intent,
@@ -1182,13 +1182,19 @@ abstract class _VpnStore extends VpnGuard with Store {
 
       final connectedLocation = await _resolveConnectedLocation(location);
       // Checked last: the tunnel can drop while the config is fetched.
-      final keepTunnel = sameTunnel && await checkTunnelStatus() == VpnConnectionStatus.connected;
+      final up =
+          next != _NextConfig.replace && await checkTunnelStatus() == VpnConnectionStatus.connected;
+      if (next != _NextConfig.replace && !up) {
+        _switch
+          ?..path = TunnelSwitchPath.reconnected
+          ..reason = TunnelSwitchReason.tunnelDropped;
+      }
+      final keepTunnel = switch (next) {
+        _NextConfig.running => up,
+        _NextConfig.another => up && await _swapServer(),
+        _NextConfig.replace => false,
+      };
       if (!keepTunnel) {
-        if (sameTunnel) {
-          _switch
-            ?..path = TunnelSwitchPath.reconnected
-            ..reason = TunnelSwitchReason.tunnelDropped;
-        }
         // The user is unprotected from here to the connect, so nothing else goes in between.
         await _ensureDisconnected();
         _switch?.exposed.start();
@@ -1209,14 +1215,14 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
-  /// Fetches through a live tunnel, leaving it up; true when it already runs the config.
-  Future<bool> _fetchNextConfig(
+  /// Fetches through a live tunnel, leaving it up, and says what the new config means for it.
+  Future<_NextConfig> _fetchNextConfig(
     Future<VpnConfig> Function() fetch, {
     required bool regionUnmeasured,
   }) async {
     if (await checkTunnelStatus() != VpnConnectionStatus.connected) {
       _vpnConfig = await fetch();
-      return false;
+      return _NextConfig.replace;
     }
     final attempt = _switch = _TunnelSwitch(restored: _tunnelRestored);
 
@@ -1229,7 +1235,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         ..reason = unfit;
       await _ensureDisconnected();
       _vpnConfig = await attempt.timeFetch(fetch);
-      return false;
+      return _NextConfig.replace;
     }
 
     _isSwitching = true;
@@ -1244,29 +1250,51 @@ abstract class _VpnStore extends VpnGuard with Store {
       attempt.path = TunnelSwitchPath.fallback;
       await _ensureDisconnected();
       _vpnConfig = await fetch();
-      return false;
+      return _NextConfig.replace;
     }
     // The backend answered with a session, so the one the tunnel had is over.
     attempt.sessionIntact = false;
 
     final tunnel = _tunnel;
-    final sameTunnel = tunnel == _fingerprint(_vpnConfig!, _dnsStore.dnsAddress);
-    if (sameTunnel) {
+    final _NextConfig next;
+    if (tunnel == _fingerprint(_vpnConfig!, _dnsStore.dnsAddress)) {
       // Same config: the gateway already moved the exit under the live tunnel.
       attempt.path = TunnelSwitchPath.kept;
+      next = _NextConfig.running;
     } else {
       attempt
         ..path = TunnelSwitchPath.reconnected
         ..reason = tunnel == null
             ? TunnelSwitchReason.unknownTunnel
             : TunnelSwitchReason.configChanged;
+      next = tunnel == null ? _NextConfig.replace : _NextConfig.another;
     }
     await _switchFaults.afterAnswer(dropTunnel: _dropTunnel);
-    if (sameTunnel) {
+    if (next == _NextConfig.running) {
       // That connection is over; the target shows until the next one lands.
       _vpnConnection = null;
     }
-    return sameTunnel;
+    return next;
+  }
+
+  /// Another config for the live tunnel: the repository moves it in place where it can.
+  Future<bool> _swapServer() async {
+    final config = _vpnConfig!;
+    final dnsAddress = _dnsStore.dnsAddress;
+    try {
+      if (!await _vpnRepository.switchServer(config: config.config, dnsAddress: dnsAddress)) {
+        return false;
+      }
+    } catch (e) {
+      _logger.warning('Replacing the tunnel server failed, replacing the tunnel: $e');
+      _switch?.reason = TunnelSwitchReason.swapFailed;
+      return false;
+    }
+    _switch?.path = TunnelSwitchPath.swapped;
+    _rememberTunnel(_fingerprint(config, dnsAddress));
+    // That connection is over, as when the gateway keeps the tunnel.
+    _vpnConnection = null;
+    return true;
   }
 
   /// No answer, or a censor's in the backend's place, may be the tunnel's fault.
@@ -1735,6 +1763,18 @@ class _Engine {
 
   /// Whether it still lacks that listener after a failed start, so a connect starts it again.
   bool startFailed = false;
+}
+
+/// What the config fetched for a switch means for the tunnel the switch began on.
+enum _NextConfig {
+  /// The config already running: the gateway moved the exit under the live tunnel.
+  running,
+
+  /// Another config for a tunnel this store brought up, which the repository may move.
+  another,
+
+  /// Nothing to keep: no tunnel was up, it came down for the fetch, or its config is unknown.
+  replace,
 }
 
 /// A switch that began on a live tunnel: what it did, and whether the old session survived.
