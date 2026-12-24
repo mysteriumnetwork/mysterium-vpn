@@ -37,6 +37,13 @@ void main() {
   RemoteConfigStore createStore({bool isDev = true}) =>
       RemoteConfigStore(client, logger, isDev: isDev)..setUser(configCatUser);
 
+  Future<RemoteConfigStore> storeWith(Map<String, dynamic> values) async {
+    when(client.getAllValues()).thenAnswer((_) async => values);
+    final store = createStore();
+    await store.configFuture;
+    return store;
+  }
+
   group('RemoteConfigStore.cancelSubscriptionReasonKeys', () {
     test('returns null if config does not have the key', () async {
       store = createStore();
@@ -53,13 +60,15 @@ void main() {
       expect(store.cancelSubscriptionReasonKeys, equals({'ReasonA', 'ReasonB'}));
     });
 
-    test('handles invalid JSON gracefully', () async {
+    test('returns null and logs a warning on invalid JSON', () async {
       store = createStore();
 
       when(client.getAllValues())
           .thenAnswer((_) async => {'cancelSurveyOptions': '{not valid json'});
       await store.configFuture;
-      expect(() => store.cancelSubscriptionReasonKeys, throwsA(isA<MobXCaughtException>()));
+      expect(store.cancelSubscriptionReasonKeys, isNull);
+      verify(logger.warning(argThat(contains('cancelSurveyOptions')))).called(1);
+      verifyNever(logger.handle(any, any));
     });
 
     test('handles non-iterable values gracefully', () async {
@@ -125,13 +134,14 @@ void main() {
       store = createStore();
       await store.configFuture;
       expect(store.cancelSubscriptionPage, Env.cancelSubscriptionPage.trim());
+      verifyNever(logger.warning(any));
     });
 
-    test('throws when value has the wrong type', () async {
+    test('falls back to Env when value has the wrong type', () async {
       when(client.getAllValues()).thenAnswer((_) async => {'cancelSubscriptionPage': true});
       store = createStore();
       await store.configFuture;
-      expect(() => store.cancelSubscriptionPage, throwsA(isA<MobXCaughtException>()));
+      expect(store.cancelSubscriptionPage, Env.cancelSubscriptionPage.trim());
     });
   });
 
@@ -494,6 +504,12 @@ void main() {
       expect(store.checkoutWebRedirectUrl.scheme, equals('https'));
     });
 
+    test('returns default Uri for a blank value', () async {
+      final store = await storeWith({'checkoutWebRedirectUrl': ' '});
+      expect(store.checkoutWebRedirectUrl.path, '/checkout/payment-upgrade');
+      expect(store.checkoutWebRedirectUrl.scheme, 'https');
+    });
+
     test('returns default Uri if URL parsing fails with invalid scheme', () async {
       store = createStore();
 
@@ -593,22 +609,33 @@ void main() {
       expect(store.pricingMonthly, isTrue);
     });
 
-    test('handles non-boolean values gracefully by type casting', () async {
+    test('defaults to true when value has the wrong type', () async {
       store = createStore();
 
-      when(client.getAllValues()).thenAnswer((_) async => {'pricingMonthly': 'true'});
-      await store.configFuture;
-
-      // This will throw because the string 'true' cannot be cast to bool
-      expect(() => store.pricingMonthly, throwsA(isA<MobXCaughtException>()));
-    });
-
-    test('returns default true when config is empty', () async {
-      store = createStore();
-
-      when(client.getAllValues()).thenAnswer((_) async => {});
+      when(client.getAllValues()).thenAnswer((_) async => {'pricingMonthly': 'false'});
       await store.configFuture;
       expect(store.pricingMonthly, isTrue);
+    });
+  });
+
+  group('RemoteConfigStore.pushNotifPermissionPromptCooldown', () {
+    test('defaults to 24 when the key is absent', () async {
+      expect((await storeWith({})).pushNotifPermissionPromptCooldown, 24);
+    });
+
+    test('returns the configured value', () async {
+      final store = await storeWith({'pushNotifPermissionPromptCooldown': 6});
+      expect(store.pushNotifPermissionPromptCooldown, 6);
+    });
+
+    test('defaults to 24 when value has the wrong type', () async {
+      final store = await storeWith({'pushNotifPermissionPromptCooldown': '6'});
+      expect(store.pushNotifPermissionPromptCooldown, 24);
+    });
+
+    test('defaults to 24 when value is negative', () async {
+      final store = await storeWith({'pushNotifPermissionPromptCooldown': -1});
+      expect(store.pushNotifPermissionPromptCooldown, 24);
     });
   });
 
@@ -890,12 +917,12 @@ void main() {
       expect(store.shouldCheckUdp, isFalse);
     });
 
-    test('throws on a wrong-typed value', () async {
+    test('defaults to true on a wrong-typed value', () async {
       store = createStore();
 
       when(client.getAllValues()).thenAnswer((_) async => {'shouldCheckUdp': 'nope'});
       await store.configFuture;
-      expect(() => store.shouldCheckUdp, throwsA(isA<MobXCaughtException>()));
+      expect(store.shouldCheckUdp, isTrue);
     });
   });
 
@@ -924,12 +951,12 @@ void main() {
       expect(store.showCitiesAndStates, isTrue);
     });
 
-    test('throws on a wrong-typed value', () async {
+    test('defaults to false on a wrong-typed value', () async {
       store = createStore();
 
       when(client.getAllValues()).thenAnswer((_) async => {'showApiVersion': 'yes'});
       await store.configFuture;
-      expect(() => store.showApiVersion, throwsA(isA<MobXCaughtException>()));
+      expect(store.showApiVersion, isFalse);
     });
   });
 
@@ -948,12 +975,12 @@ void main() {
       expect(store.showCitiesAndStates, isTrue);
     });
 
-    test('throws on a wrong-typed value', () async {
+    test('defaults to false on a wrong-typed value', () async {
       store = createStore();
 
       when(client.getAllValues()).thenAnswer((_) async => {'showCitiesAndStates': 1});
       await store.configFuture;
-      expect(() => store.showCitiesAndStates, throwsA(isA<MobXCaughtException>()));
+      expect(store.showCitiesAndStates, isFalse);
     });
   });
 
@@ -972,12 +999,12 @@ void main() {
       expect(store.isProtocolPickerAvailable, isTrue);
     });
 
-    test('throws on a wrong-typed value', () async {
+    test('defaults to false on a wrong-typed value', () async {
       store = createStore();
 
       when(client.getAllValues()).thenAnswer((_) async => {'isProtocolPickerAvailable': 1});
       await store.configFuture;
-      expect(() => store.isProtocolPickerAvailable, throwsA(isA<MobXCaughtException>()));
+      expect(store.isProtocolPickerAvailable, isFalse);
     });
   });
 
@@ -996,12 +1023,12 @@ void main() {
       expect(store.vlessEnabled, isTrue);
     });
 
-    test('throws on a wrong-typed value', () async {
+    test('defaults to false on a wrong-typed value', () async {
       store = createStore();
 
       when(client.getAllValues()).thenAnswer((_) async => {'vlessEnabled': 'yes'});
       await store.configFuture;
-      expect(() => store.vlessEnabled, throwsA(isA<MobXCaughtException>()));
+      expect(store.vlessEnabled, isFalse);
     });
   });
 
@@ -1024,12 +1051,12 @@ void main() {
       expect(store.minWindowsStandAloneBuildNumber, '0');
     });
 
-    test('throws on a wrong-typed value', () async {
+    test("defaults to '0' on a wrong-typed value", () async {
       store = createStore();
 
       when(client.getAllValues()).thenAnswer((_) async => {'minWindowsStandAloneBuildNumber': 2});
       await store.configFuture;
-      expect(() => store.minWindowsStandAloneBuildNumber, throwsA(isA<MobXCaughtException>()));
+      expect(store.minWindowsStandAloneBuildNumber, '0');
     });
   });
 
@@ -1254,6 +1281,58 @@ void main() {
       final config = store.tunnelHealthConfig;
       expect(config.enabled, isFalse);
       expect(config.minBackgroundSeconds, 300);
+    });
+  });
+
+  group('RemoteConfigStore readers', () {
+    final getters = <String, Object? Function(RemoteConfigStore)>{
+      'isServiceAvailable': (s) => s.isServiceAvailable,
+      'isServiceAvailableMessage': (s) => s.isServiceAvailableMessage,
+      'hideDeleteAccount': (s) => s.hideDeleteAccount,
+      'minAndroidBuildNumber': (s) => s.minAndroidBuildNumber,
+      'minIosBuildNumber': (s) => s.minIosBuildNumber,
+      'minMacosBuildNumber': (s) => s.minMacosBuildNumber,
+      'hideMalwareBlocker': (s) => s.hideMalwareBlocker,
+      'hideNotSafeContentBlocker': (s) => s.hideNotSafeContentBlocker,
+      'malwareBlockerDnsAddress': (s) => s.malwareBlockerDnsAddress,
+      'notSafeContentBlockerDnsAddress': (s) => s.notSafeContentBlockerDnsAddress,
+      'mqttExperiment': (s) => s.mqttExperiment,
+      'hideResetAppSetting': (s) => s.hideResetAppSetting,
+      'browseUnauthenticated': (s) => s.browseUnauthenticated,
+      'latestStableAppVersion': (s) => s.latestStableAppVersion,
+      'useStoreVersionChecker': (s) => s.useStoreVersionChecker,
+      'showUserIntents': (s) => s.showUserIntents,
+      'recentLocationsLimit': (s) => s.recentLocationsLimit,
+      'hideReedemCode': (s) => s.hideReedemCode,
+      'canShowNoSubsOnboardingFlow': (s) => s.canShowNoSubsOnboardingFlow,
+      'canShowSubscriptionOnboardingFlow': (s) => s.canShowSubscriptionOnboardingFlow,
+    };
+
+    for (final MapEntry(:key, value: read) in getters.entries) {
+      test('$key reads a wrong-typed value as unset and logs it', () async {
+        final unset = read(await storeWith({}));
+        final rejected = read(
+          await storeWith({
+            key: ['wrong type'],
+          }),
+        );
+        expect(rejected, unset);
+        verify(logger.warning(argThat(contains(key)))).called(1);
+      });
+    }
+
+    test('logs a rejected value once however often it is read', () async {
+      final store = await storeWith({'showUserIntents': 'yes'});
+      for (var i = 0; i < 3; i++) {
+        expect(store.showUserIntents, isFalse);
+      }
+      verify(logger.warning(any)).called(1);
+    });
+
+    test('reads a blank JSON value as unset without logging', () async {
+      final store = await storeWith({'countriesWithStates': '  '});
+      expect(store.countriesWithStates, isEmpty);
+      verifyNever(logger.warning(any));
     });
   });
 }
