@@ -90,7 +90,7 @@ dependencies:
   vless_dart:
     git:
       url: https://github.com/mysteriumnetwork/vless_dart.git
-      ref: 0.4.5
+      ref: 0.4.6
   vpn_api:
     git:
       url: https://github.com/mysteriumnetwork/mysterium-vpn-api-client-dart.git
@@ -100,7 +100,7 @@ dependencies:
   wireguard_dart:
     git:
       url: https://github.com/mysteriumnetwork/wireguard_dart.git
-      ref: 0.9.19
+      ref: 0.9.20
 
 dev_dependencies:
   build: 4.0.11
