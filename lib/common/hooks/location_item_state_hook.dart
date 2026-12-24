@@ -40,7 +40,9 @@ LocationItemState useLocationItemState({
   // locale switch.
   final localeTag = activeLocale.toLanguageTag();
 
-  final subscription = useComputedValue(() => subscriptionStore.subscriptionFuture.value);
+  final subscription = useComputedValue(() => subscriptionStore.subscriptionFuture.value, [
+    subscriptionStore,
+  ]);
 
   // Plan flags are read inside the Computeds below rather than hoisted, so MobX
   // tracks them and they stay out of the keys lists.
@@ -59,7 +61,15 @@ LocationItemState useLocationItemState({
       cityLevelAllowed: subscriptionStore.cityLevelAllowed,
       hasResolvedPlan: subscriptionStore.hasResolvedPlan,
     ),
-    [location, location.isAvailable, subscription, isAuthenticated],
+    [
+      location,
+      location.isAvailable,
+      subscription,
+      isAuthenticated,
+      vpnStore,
+      subscriptionStore,
+      unavailableLocationsStore,
+    ],
   );
 
   // When a child city of this country is the active VPN location, surface the
@@ -73,7 +83,7 @@ LocationItemState useLocationItemState({
       return null;
     }
     return vpnLoc;
-  }, [location.countryCode]);
+  }, [location.countryCode, vpnStore]);
 
   final countryStatus = connectedChild != null
       ? IpCardStatus.connected
@@ -95,53 +105,65 @@ LocationItemState useLocationItemState({
       ? '${S.current.connected} · ${connectedChild.getName(context)}'
       : defaultSubtitle;
 
-  final items = useComputedValue(() {
-    if (!showCitiesAndStates) {
-      return <IpCardItem>[];
-    }
-    // Read once per recompute rather than once per child.
-    final residentialAllowed = subscriptionStore.residentialIPsAllowed;
-    final subscriptionLoading = subscriptionStore.isSubscriptionLoading;
-    final cityLevelAllowed = subscriptionStore.cityLevelAllowed;
-    final hasResolvedPlan = subscriptionStore.hasResolvedPlan;
-    return children.map((child) {
-      final childMode = LocationMode.from(
-        location: child,
-        isAuthenticated: isAuthenticated,
-        residentialIPsAllowed: residentialAllowed,
-        unavailableLocations: unavailableLocationsStore.unavailableLocations,
-        subscription: subscription,
-        isConnected: vpnStore.isConnected,
-        isLoading: vpnStore.isLoading,
-        vpnLocation: vpnStore.location,
-        connectingLocation: vpnStore.connectingLocation,
-        isSubscriptionLoading: subscriptionLoading,
-        cityLevelAllowed: cityLevelAllowed,
-        hasResolvedPlan: hasResolvedPlan,
-      );
-      final status = switch (childMode) {
-        LocationMode.connecting => IpCardStatus.connecting,
-        LocationMode.connected => IpCardStatus.selected,
-        LocationMode.loading => IpCardStatus.loading,
-        LocationMode.unavailable => IpCardStatus.disabled,
-        _ => IpCardStatus.idle,
-      };
-      return IpCardItem(
-        name: child.getName(context),
-        subtitle: S.current.locationItemNodeCount(child.nodeCount ?? 0),
-        status: status,
-        onTap: switch (childMode) {
-          LocationMode.unsupportedByPlan => handleUpgradePlan,
-          LocationMode.unavailable || LocationMode.connecting || LocationMode.loading => null,
-          _ => vpnStore.isLoading ? null : () => onTap(child),
-        },
-      );
-    }).toList();
-    // onTap and locationMode are intentionally excluded from keys: onTap is not
-    // a MobX observable, and locationMode would cause unnecessary Computed churn
-    // on every parent-mode change (child modes are re-derived independently and
-    // tracked by MobX inside the closure).
-  }, [children, showCitiesAndStates, subscription, isAuthenticated, localeTag]);
+  final items = useComputedValue(
+    () {
+      if (!showCitiesAndStates) {
+        return <IpCardItem>[];
+      }
+      // Read once per recompute rather than once per child.
+      final residentialAllowed = subscriptionStore.residentialIPsAllowed;
+      final subscriptionLoading = subscriptionStore.isSubscriptionLoading;
+      final cityLevelAllowed = subscriptionStore.cityLevelAllowed;
+      final hasResolvedPlan = subscriptionStore.hasResolvedPlan;
+      return children.map((child) {
+        final childMode = LocationMode.from(
+          location: child,
+          isAuthenticated: isAuthenticated,
+          residentialIPsAllowed: residentialAllowed,
+          unavailableLocations: unavailableLocationsStore.unavailableLocations,
+          subscription: subscription,
+          isConnected: vpnStore.isConnected,
+          isLoading: vpnStore.isLoading,
+          vpnLocation: vpnStore.location,
+          connectingLocation: vpnStore.connectingLocation,
+          isSubscriptionLoading: subscriptionLoading,
+          cityLevelAllowed: cityLevelAllowed,
+          hasResolvedPlan: hasResolvedPlan,
+        );
+        final status = switch (childMode) {
+          LocationMode.connecting => IpCardStatus.connecting,
+          LocationMode.connected => IpCardStatus.selected,
+          LocationMode.loading => IpCardStatus.loading,
+          LocationMode.unavailable => IpCardStatus.disabled,
+          _ => IpCardStatus.idle,
+        };
+        return IpCardItem(
+          name: child.getName(context),
+          subtitle: S.current.locationItemNodeCount(child.nodeCount ?? 0),
+          status: status,
+          onTap: switch (childMode) {
+            LocationMode.unsupportedByPlan => handleUpgradePlan,
+            LocationMode.unavailable || LocationMode.connecting || LocationMode.loading => null,
+            _ => vpnStore.isLoading ? null : () => onTap(child),
+          },
+        );
+      }).toList();
+      // onTap and locationMode are intentionally excluded from keys: onTap is not
+      // a MobX observable, and locationMode would cause unnecessary Computed churn
+      // on every parent-mode change (child modes are re-derived independently and
+      // tracked by MobX inside the closure).
+    },
+    [
+      children,
+      showCitiesAndStates,
+      subscription,
+      isAuthenticated,
+      localeTag,
+      vpnStore,
+      subscriptionStore,
+      unavailableLocationsStore,
+    ],
+  );
 
   final onConnect = switch (locationMode) {
     LocationMode.unsupportedByPlan => handleUpgradePlan,

@@ -7,7 +7,6 @@ import 'package:talker/talker.dart';
 part 'refresh_ip_store.g.dart';
 
 const _initialRefreshIPConnectionValue = true;
-// ignore: library_private_types_in_public_api
 class RefreshIPStore = _RefreshIPStore with _$RefreshIPStore;
 
 abstract class _RefreshIPStore with Store {
@@ -43,8 +42,8 @@ abstract class _RefreshIPStore with Store {
   Future<bool> _getAndSetRefreshIPConnection() async {
     try {
       return await _settings.refreshIpOnConnect();
-    } catch (e) {
-      _logger.handle(e);
+    } catch (e, stack) {
+      _logger.handle(e, stack);
       return true;
     }
   }
@@ -54,8 +53,8 @@ abstract class _RefreshIPStore with Store {
     try {
       await _settings.setRefreshIpOnConnect(value: !refreshIPConnection);
       refreshIPFuture = ObservableFuture.value(!refreshIPConnection);
-    } catch (e) {
-      _logger.handle(e);
+    } catch (e, stack) {
+      _logger.handle(e, stack);
     }
   }
 

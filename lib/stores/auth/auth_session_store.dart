@@ -9,7 +9,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 // Include generated file
 part 'auth_session_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class AuthSessionStore = _AuthSessionStore with _$AuthSessionStore implements AuthSessionGateway;
 
 abstract class _AuthSessionStore with Store, Disposeable {

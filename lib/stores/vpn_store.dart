@@ -39,7 +39,6 @@ const _teardownDeadline = Duration(seconds: 10);
 /// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
 const _engineStartDeadline = Duration(seconds: 10);
 
-// ignore: library_private_types_in_public_api
 class VpnStore = _VpnStore with _$VpnStore;
 
 abstract class _VpnStore extends VpnGuard with Store {
@@ -223,22 +222,13 @@ abstract class _VpnStore extends VpnGuard with Store {
   final _switchFaults = TunnelSwitchFaults();
 
   @readonly
-  ObservableFuture<void>? _resolveConnectionLocationFuture;
-
-  @readonly
   ObservableFuture<VPNLocation?>? _fetchLocationFuture;
 
   @readonly
   ObservableFuture<VpnConfig>? _fetchConfigFuture;
 
   @readonly
-  ObservableFuture<void>? _disconnectAllDevicesFuture;
-
-  @readonly
   ObservableFuture<void>? _resetAppFuture;
-
-  @observable
-  RateConnectionMode? connectionRated;
 
   @observable
   bool _isDeviceLimitErrorShown = false;
@@ -705,17 +695,14 @@ abstract class _VpnStore extends VpnGuard with Store {
     _connectingLocation = location;
 
     try {
-      _resolveConnectionLocationFuture = ObservableFuture(
-        _checkConnectionQuality(
-          checkLocation: () => _resolveIPAddress(location, existing: true),
-          location: location!,
-          hash: _vpnConfig?.hash ?? '',
-        ),
-      );
       // Tunnel was already up when the app launched: seed the exhaustion store
       // so refresh-IP presses are tracked this session (no fresh connect fired).
-      _ipRefreshExhaustionStore.onConnected(location);
-      await _resolveConnectionLocationFuture;
+      _ipRefreshExhaustionStore.onConnected(location!);
+      await _checkConnectionQuality(
+        checkLocation: () => _resolveIPAddress(location, existing: true),
+        location: location,
+        hash: _vpnConfig?.hash ?? '',
+      );
     } catch (e) {
       if (engine == _engine) {
         await disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
@@ -749,7 +736,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         return;
       }
       if (status == VpnConnectionStatus.disconnecting) {
-        _clearConnectionData();
+        _vpnConnection = null;
         // A teardown cannot start from `disconnected`, so the event is stale.
         // Writing it re-sticks the UI with nothing left to clear it.
         if (_connectionStatus == VpnConnectionStatus.disconnected) {
@@ -761,11 +748,6 @@ abstract class _VpnStore extends VpnGuard with Store {
     engine
       ..listening = true
       ..startFailed = false;
-  }
-
-  void _clearConnectionData() {
-    _vpnConnection = null;
-    connectionRated = null;
   }
 
   /// Byte counters from whichever protocol is active — `_vpnRepository` is
@@ -1264,8 +1246,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     await _switchFaults.afterAnswer(dropTunnel: _dropTunnel);
     if (sameTunnel) {
-      // That connection is over, rating included; the target shows until the next one lands.
-      _clearConnectionData();
+      // That connection is over; the target shows until the next one lands.
+      _vpnConnection = null;
     }
     return sameTunnel;
   }
@@ -1472,16 +1454,12 @@ abstract class _VpnStore extends VpnGuard with Store {
     // Recents remember what was asked for, not the node the backend assigned.
     final recentLocation = _planTargetableLocation(requestedLocation ?? connectedLocation);
 
-    _resolveConnectionLocationFuture = ObservableFuture(
-      _checkConnectionQuality(
-        checkLocation: () => _updateConnectionIP(connectedLocation),
-        location: connectedLocation,
-        recentLocation: recentLocation,
-        hash: _vpnConfig?.hash ?? '',
-      ),
+    await _checkConnectionQuality(
+      checkLocation: () => _updateConnectionIP(connectedLocation),
+      location: connectedLocation,
+      recentLocation: recentLocation,
+      hash: _vpnConfig?.hash ?? '',
     );
-
-    await _resolveConnectionLocationFuture!;
   }
 
   /// Narrows a location the backend chose for us to one the plan can target.
@@ -1588,18 +1566,6 @@ abstract class _VpnStore extends VpnGuard with Store {
 
     _connectionKilledSub?.cancel();
     _connectionKilledSub = null;
-  }
-
-  @action
-  Future<void> disconnectAllDevices() async {
-    try {
-      _disconnectAllDevicesFuture = ObservableFuture(_vpnRepository.disconnectAllDevices());
-      await disconnectTunnel(reason: VpnDisconnectReason.user);
-      await _disconnectAllDevicesFuture;
-    } catch (e) {
-      _logger.handle(e);
-      rethrow;
-    }
   }
 
   // ==================== MQTT & Monitoring ====================
@@ -1735,31 +1701,8 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   @action
   Future<void> resetApp() async {
-    try {
-      _resetAppFuture = ObservableFuture(_vpnRepository.resetApp());
-      await _resetAppFuture;
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  @action
-  Future<void> submitRateConnection({
-    required RateConnectionMode mode,
-    required String? reasons,
-    required String? feedback,
-  }) async {
-    assert(_vpnConnection != null, 'VPN connection must not be null');
-
-    await _vpnRepository.rateConnection(
-      mode: mode,
-      reasons: reasons,
-      feedback: feedback,
-      country: _vpnConnection!.location.id,
-      ipType: _vpnConnection!.location.ipType.name,
-    );
-
-    connectionRated = mode;
+    _resetAppFuture = ObservableFuture(_vpnRepository.resetApp());
+    await _resetAppFuture;
   }
 }
 

@@ -11,7 +11,6 @@ part 'vpn_protocol_store.g.dart';
 
 const _defaultProtocol = ProtocolType.wireguard;
 
-// ignore: library_private_types_in_public_api
 class VpnProtocolStore = _VpnProtocolStore with _$VpnProtocolStore;
 
 abstract class _VpnProtocolStore with Store {

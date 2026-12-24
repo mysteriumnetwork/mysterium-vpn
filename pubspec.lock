@@ -630,11 +630,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_driver:
-    dependency: transitive
-    description: flutter
-    source: sdk
-    version: "0.0.0"
   flutter_gen_core:
     dependency: transitive
     description:
@@ -660,7 +655,7 @@ packages:
     source: hosted
     version: "0.21.3+1"
   flutter_launcher_icons:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: flutter_launcher_icons
       sha256: "10f13781741a2e3972126fae08393d3c4e01fa4cd7473326b94b72cf594195e7"
@@ -737,7 +732,7 @@ packages:
     source: hosted
     version: "2.4.0"
   flutter_native_splash:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: flutter_native_splash
       sha256: "9db4b80b044e9af17cc4b1272137fc7ace0054d879ef8210a76adc34aaf4cdff"
@@ -858,11 +853,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
-  fuchsia_remote_debug_protocol:
-    dependency: transitive
-    description: flutter
-    source: sdk
-    version: "0.0.0"
   get_it:
     dependency: transitive
     description:
@@ -1095,11 +1085,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.0.0"
-  integration_test:
-    dependency: "direct dev"
-    description: flutter
-    source: sdk
-    version: "0.0.0"
   intl:
     dependency: "direct main"
     description:
@@ -1440,8 +1425,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.1.7"
-      resolved-ref: "435fd97a51a9b1fb71148c0a697da04f32fc10f1"
+      ref: "0.1.8"
+      resolved-ref: "8efd370b873c0bf881fea1bd541810e399d57cd1"
       url: "https://github.com/mysteriumnetwork/openvpn_dart.git"
     source: git
     version: "0.0.1"
@@ -1898,14 +1883,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
-  sync_http:
-    dependency: transitive
-    description:
-      name: sync_http
-      sha256: "7f0cd72eca000d2e026bcd6f990b81d0ca06022ef4e32fb257b30d3d1014a961"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.3.1"
   talker:
     dependency: "direct main"
     description:
@@ -2070,7 +2047,7 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
+      ref: c196d5adbae57d6f03dd5f63752fee90f49a530f
       resolved-ref: c196d5adbae57d6f03dd5f63752fee90f49a530f
       url: "https://github.com/KristijanMitrik/flutter_url_protocol"
     source: git
@@ -2127,11 +2104,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.4.4"
-      resolved-ref: "98d91b61c2d71cc06ec004910df3ef58eb9ef012"
+      ref: "0.4.5"
+      resolved-ref: "7dbf298ed2568140593f0b0e4883a5300c062215"
       url: "https://github.com/mysteriumnetwork/vless_dart.git"
     source: git
-    version: "0.4.4"
+    version: "0.4.5"
   vm_service:
     dependency: transitive
     description:
@@ -2181,14 +2158,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.3"
-  webdriver:
-    dependency: transitive
-    description:
-      name: webdriver
-      sha256: "28b82ec894fed45dd71c23ba62d1af973ed97dd59a4f5790a4d38b0b13e5657e"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.2.0"
   webview_flutter:
     dependency: "direct main"
     description:
@@ -2249,8 +2218,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.9.18"
-      resolved-ref: "31c3f0d5f836de44683e4446b8a30f786db79078"
+      ref: "0.9.19"
+      resolved-ref: "556ded8dd3e66aafa60ed554511589ebcea6c059"
       url: "https://github.com/mysteriumnetwork/wireguard_dart.git"
     source: git
     version: "0.4.5"

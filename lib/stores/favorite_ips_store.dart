@@ -13,7 +13,6 @@ part 'favorite_ips_store.g.dart';
 /// Typed notices surfaced to the view layer, which translates them.
 enum FavoriteIpsNotice { limitReached }
 
-// ignore: library_private_types_in_public_api
 class FavoriteIpsStore = _FavoriteIpsStore with _$FavoriteIpsStore;
 
 abstract class _FavoriteIpsStore with Store {

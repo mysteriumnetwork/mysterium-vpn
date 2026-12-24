@@ -5,7 +5,6 @@ import 'package:vpn_api/vpn_api.dart' as api;
 abstract class SubscriptionRepository {
   Future<Subscription> verifyPurchase({
     required String serverVerificationData,
-    required String planId,
     required String transactionId,
   });
 

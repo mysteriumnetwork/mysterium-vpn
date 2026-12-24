@@ -9,7 +9,7 @@ import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class PromoBanner extends HookConsumerWidget {
+class PromoBanner extends ConsumerWidget {
   const PromoBanner({super.key});
 
   @override

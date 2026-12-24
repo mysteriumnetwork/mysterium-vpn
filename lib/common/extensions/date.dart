@@ -15,12 +15,6 @@ extension DurationExtension on Duration {
     final seconds = total % 60;
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
-
-  String toHoursMinutes() {
-    final hours = inHours;
-    final minutes = inMinutes - hours * 60;
-    return '${hours.toString().padLeft(2, '0')}h ${minutes.toString().padLeft(2, '0')}m';
-  }
 }
 
 extension DateExtension on DateTime {

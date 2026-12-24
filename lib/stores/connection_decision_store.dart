@@ -7,7 +7,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'connection_decision_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class ConnectionDecisionStore = _ConnectionDecisionStore with _$ConnectionDecisionStore;
 
 abstract class _ConnectionDecisionStore with Store {

@@ -9,7 +9,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'user_intents_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class UserIntentsStore = _UserIntentsStore with _$UserIntentsStore;
 
 abstract class _UserIntentsStore with Store {

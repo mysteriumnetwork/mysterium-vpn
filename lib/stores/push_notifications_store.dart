@@ -11,7 +11,6 @@ import 'package:talker/talker.dart';
 
 part 'push_notifications_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class PushNotificationsStore = _PushNotificationsStore with _$PushNotificationsStore;
 
 /// Device-level push concerns: notification permission, the prompt cooldown,

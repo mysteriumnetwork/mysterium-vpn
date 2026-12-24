@@ -1,12 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mysterium_vpn/common/utils/ip_refresh_exhausted_message.dart';
+import 'package:mysterium_vpn/generated/l10n.dart';
 
 void main() {
-  test('country location selects the country message key', () {
-    expect(ipRefreshExhaustedMessageKey(isCountry: true), 'ipRefreshExhaustedCountry');
+  test('a country intent uses the country message', () {
+    expect(
+      ipRefreshExhaustedMessage(isCountry: true, locationName: 'Germany'),
+      S.current.ipRefreshExhaustedCountry('Germany'),
+    );
   });
 
-  test('city location selects the city message key', () {
-    expect(ipRefreshExhaustedMessageKey(isCountry: false), 'ipRefreshExhaustedCity');
+  test('a city intent uses the city message', () {
+    expect(
+      ipRefreshExhaustedMessage(isCountry: false, locationName: 'Berlin'),
+      S.current.ipRefreshExhaustedCity('Berlin'),
+    );
   });
 }

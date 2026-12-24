@@ -54,7 +54,7 @@ void main() {
       when(mockLocalDBService.malwareContentBlocker()).thenThrow(Exception('fail'));
       final result = await store.getMalwareContentBlocker();
       expect(result, isFalse);
-      verify(mockLogger.handle(any)).called(1);
+      verify(mockLogger.handle(any, any)).called(1);
     });
   });
 
@@ -70,7 +70,7 @@ void main() {
       when(mockLocalDBService.notSafeContentBlocker()).thenThrow(Exception('fail'));
       final result = await store.getNotSafeContentBlocker();
       expect(result, isFalse);
-      verify(mockLogger.handle(any)).called(1);
+      verify(mockLogger.handle(any, any)).called(1);
     });
   });
 

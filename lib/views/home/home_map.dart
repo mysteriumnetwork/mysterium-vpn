@@ -89,10 +89,12 @@ class HomeMap extends HookConsumerWidget {
         ...?locationsStore.residentialLocationsFuture.value?.allLocations,
         ...?locationsStore.dcLocationsFuture.value?.allLocations,
       ].distinctBy((it) => it.id).toList(),
+      [locationsStore],
     );
     final myLocation = useCurrentIPCoordinates();
     final connectedLocation = useComputedValue(
       () => vpnStore.isConnected ? vpnStore.location : null,
+      [vpnStore],
     );
     final handleToggleConnection = useHandleToggleConnection();
 
@@ -129,12 +131,17 @@ class HomeMap extends HookConsumerWidget {
       handleClearSelectedLocation();
     }
 
-    useReaction(() => vpnStore.location, (location) {
-      if (location == null) {
-        return;
-      }
-      handleClearSelectedLocation();
-    }, fireImmediately: true);
+    useReaction(
+      () => vpnStore.location,
+      (location) {
+        if (location == null) {
+          return;
+        }
+        handleClearSelectedLocation();
+      },
+      fireImmediately: true,
+      keys: [vpnStore],
+    );
 
     return LocationsMap(
       locations: locations,

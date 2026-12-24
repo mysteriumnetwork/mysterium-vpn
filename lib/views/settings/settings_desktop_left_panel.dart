@@ -23,6 +23,7 @@ class SettingsDesktopLeftPanel extends HookConsumerWidget {
     final tabsStore = ref.watch(homeTabsStorePOD);
     final settingCategory = useComputedValue(
       () => tabsStore.settingsSubPage ?? _defaultDesktopCategory,
+      [tabsStore],
     );
     final remoteConfig = ref.watch(remoteConfigStorePOD);
     final enableQaHelpers = useComputedValue(() => remoteConfig.enableQaHelpers);

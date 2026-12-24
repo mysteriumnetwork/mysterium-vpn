@@ -5,7 +5,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'unavailable_locations_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class UnavailableLocationsStore = _UnavailableLocationsStore with _$UnavailableLocationsStore;
 
 abstract class _UnavailableLocationsStore with Store, Disposeable {

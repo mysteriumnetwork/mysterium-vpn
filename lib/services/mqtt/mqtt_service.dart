@@ -40,7 +40,7 @@ class MQTTService {
 
     // Client ID length can not exceed 23, see http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
     if (_mqtt.clientIdentifier.length > 23) {
-      throw MQQTException();
+      throw MQTTException();
     }
 
     _mqtt

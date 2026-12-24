@@ -67,13 +67,6 @@ mixin _$ConnectionDisplayStore on _ConnectionDisplayStore, Store {
     () => super.isLoading,
     name: '_ConnectionDisplayStore.isLoading',
   )).value;
-  Computed<bool>? _$isConnectedComputed;
-
-  @override
-  bool get isConnected => (_$isConnectedComputed ??= Computed<bool>(
-    () => super.isConnected,
-    name: '_ConnectionDisplayStore.isConnected',
-  )).value;
   Computed<UserIntent?>? _$connectionIntentComputed;
 
   @override
@@ -81,14 +74,6 @@ mixin _$ConnectionDisplayStore on _ConnectionDisplayStore, Store {
     () => super.connectionIntent,
     name: '_ConnectionDisplayStore.connectionIntent',
   )).value;
-  Computed<RateConnectionMode?>? _$connectionRatedComputed;
-
-  @override
-  RateConnectionMode? get connectionRated =>
-      (_$connectionRatedComputed ??= Computed<RateConnectionMode?>(
-        () => super.connectionRated,
-        name: '_ConnectionDisplayStore.connectionRated',
-      )).value;
   Computed<bool>? _$hasDifferentSelectionComputed;
 
   @override
@@ -108,9 +93,7 @@ targetLocation: ${targetLocation},
 isLocationAvailable: ${isLocationAvailable},
 connectionIP: ${connectionIP},
 isLoading: ${isLoading},
-isConnected: ${isConnected},
 connectionIntent: ${connectionIntent},
-connectionRated: ${connectionRated},
 hasDifferentSelection: ${hasDifferentSelection}
     ''';
   }

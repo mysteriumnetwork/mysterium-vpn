@@ -78,21 +78,6 @@ mixin _$AuthStore on _AuthStore, Store {
     });
   }
 
-  late final _$marketingConsentAtom = Atom(name: '_AuthStore.marketingConsent', context: context);
-
-  @override
-  bool get marketingConsent {
-    _$marketingConsentAtom.reportRead();
-    return super.marketingConsent;
-  }
-
-  @override
-  set marketingConsent(bool value) {
-    _$marketingConsentAtom.reportWrite(value, super.marketingConsent, () {
-      super.marketingConsent = value;
-    });
-  }
-
   late final _$signInFeatureAtom = Atom(name: '_AuthStore.signInFeature', context: context);
 
   @override
@@ -105,21 +90,6 @@ mixin _$AuthStore on _AuthStore, Store {
   set signInFeature(ObservableFuture<String?> value) {
     _$signInFeatureAtom.reportWrite(value, super.signInFeature, () {
       super.signInFeature = value;
-    });
-  }
-
-  late final _$logoutFeatureAtom = Atom(name: '_AuthStore.logoutFeature', context: context);
-
-  @override
-  ObservableFuture<void> get logoutFeature {
-    _$logoutFeatureAtom.reportRead();
-    return super.logoutFeature;
-  }
-
-  @override
-  set logoutFeature(ObservableFuture<void> value) {
-    _$logoutFeatureAtom.reportWrite(value, super.logoutFeature, () {
-      super.logoutFeature = value;
     });
   }
 
@@ -274,9 +244,7 @@ mixin _$AuthStore on _AuthStore, Store {
   String toString() {
     return '''
 email: ${email},
-marketingConsent: ${marketingConsent},
 signInFeature: ${signInFeature},
-logoutFeature: ${logoutFeature},
 deleteAccountFeature: ${deleteAccountFeature},
 authenticateFeature: ${authenticateFeature}
     ''';

@@ -11,8 +11,11 @@ String? useEffectivePriorityCountryCode(WidgetRef ref) {
   final vpnStore = ref.watch(vpnStorePOD);
 
   final selectedLocation = useComputedValue(() => selectedLocationStore.value);
-  final connectingLocation = useComputedValue(() => vpnStore.connectingLocation);
-  final connectedLocation = useComputedValue(() => vpnStore.isConnected ? vpnStore.location : null);
+  final connectingLocation = useComputedValue(() => vpnStore.connectingLocation, [vpnStore]);
+  final connectedLocation = useComputedValue(
+    () => vpnStore.isConnected ? vpnStore.location : null,
+    [vpnStore],
+  );
 
   // Active priority: from explicit selection or active connection attempt.
   // Connected location is excluded so that deselecting doesn't immediately

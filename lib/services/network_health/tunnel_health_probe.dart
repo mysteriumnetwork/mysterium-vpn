@@ -13,7 +13,6 @@ import 'package:talker/talker.dart';
 const kTunnelledProbeUrl = kFetchIPAddress;
 const kDirectProbeUrl = 'https://location.mysterium.network/api/v1/ip';
 
-// ignore: one_member_abstracts
 abstract class TunnelHealthProbe {
   Future<TunnelHealthSample> probe({required String? exitIp, required List<String> controlIps});
 }

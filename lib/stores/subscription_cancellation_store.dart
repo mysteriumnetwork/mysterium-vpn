@@ -7,7 +7,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'subscription_cancellation_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class SubscriptionCancellationStore = _SubscriptionCancellationStore
     with _$SubscriptionCancellationStore;
 

@@ -15,7 +15,6 @@ import 'package:mysterium_vpn/stores/smart_refresh_store.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/subscription_cancellation_store.dart';
 import 'package:mysterium_vpn/stores/subscription_config_store.dart';
-import 'package:mysterium_vpn/stores/subscription_limited_time_offer_store.dart';
 import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
 
@@ -67,7 +66,7 @@ final mqttConnectionStorePOD = Provider<MqttConnectionStore>((ref) {
   return store;
 });
 
-final apiStorePOD = Provider<MqttStore>((ref) {
+final mqttStorePOD = Provider<MqttStore>((ref) {
   final mqttService = ref.watch(vpnApiMQTTPOD);
   final logger = ref.watch(loggerPOD);
 
@@ -317,7 +316,7 @@ final userPreferencesStorePOD = Provider<UserPreferencesStore>((ref) {
   final subscriptionOnboardingStore = ref.watch(subscriptionOnboardingStorePOD);
   final remoteConfigStore = ref.watch(remoteConfigStorePOD);
 
-  return UserPreferencesStore(
+  final store = UserPreferencesStore(
     apiService: apiService,
     analyticsStore: analyticsStore,
     realIPInfo: realIPInfoStore,
@@ -328,6 +327,8 @@ final userPreferencesStorePOD = Provider<UserPreferencesStore>((ref) {
     subscriptionOnboardingStore: subscriptionOnboardingStore,
     remoteConfigStore: remoteConfigStore,
   );
+  ref.onDispose(store.dispose);
+  return store;
 });
 
 final configCatUserStorePOD = Provider<ConfigCatUserStore>((ref) {
@@ -391,12 +392,12 @@ final networkStatisticsStorePOD = Provider.autoDispose<NetworkStatisticsStore>((
   return store;
 });
 
-final updateAvailableStorePOD = Provider.autoDispose<UpdateAvailableStore>((ref) {
+final updateAvailableStorePOD = Provider<UpdateAvailableStore>((ref) {
   final remoteConfigStore = ref.watch(remoteConfigStorePOD);
   return UpdateAvailableStore(remoteConfigStore, Env.buildInfo);
 });
 
-final userIntentsStorePOD = Provider.autoDispose<UserIntentsStore>((ref) {
+final userIntentsStorePOD = Provider<UserIntentsStore>((ref) {
   final apiService = ref.watch(apiServicePOD);
   final realIPInfoStore = ref.watch(realIPInfoStorePOD);
   final locationsStore = ref.watch(locationsStorePOD);
@@ -492,23 +493,14 @@ final connectionDecisionStorePOD = Provider<ConnectionDecisionStore>(
   ),
 );
 
-final subscriptionLimitedTimeOfferStorePOD = Provider<SubscriptionLimitedTimeOfferStore>((ref) {
-  final store = SubscriptionLimitedTimeOfferStore(
-    ref.watch(subscriptionPlansStorePOD),
-    ref.watch(remoteConfigStorePOD),
-  );
-
-  ref.onDispose(store.dispose);
-
-  return store;
-});
-
 final vpnProtocolStorePOD = Provider<VpnProtocolStore>((ref) {
   final settings = ref.watch(connectionSettingsRepositoryPOD);
   final analyticsStore = ref.watch(analyticsStorePOD);
   final remoteConfigStore = ref.watch(remoteConfigStorePOD);
   final authSessionStore = ref.watch(authSessionStorePOD);
-  return VpnProtocolStore(settings, analyticsStore, remoteConfigStore, authSessionStore);
+  final store = VpnProtocolStore(settings, analyticsStore, remoteConfigStore, authSessionStore);
+  ref.onDispose(store.disposeStore);
+  return store;
 });
 
 final connectionDisplayStorePOD = Provider<ConnectionDisplayStore>(
