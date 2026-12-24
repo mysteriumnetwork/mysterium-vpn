@@ -12,7 +12,6 @@ part of 'config_cat_user_custom.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
-
 /// @nodoc
 mixin _$ConfigCatUserCustom {
 
@@ -219,11 +218,11 @@ return $default(_that.platform,_that.version,_that.city,_that.subscriptionSource
 }
 
 /// @nodoc
-@JsonSerializable()
+@JsonSerializable(createFactory: false)
 
 class _ConfigCatUserCustom extends ConfigCatUserCustom {
   const _ConfigCatUserCustom({required this.platform, required this.version, required this.city, required this.subscriptionSource, required this.subscriptionPlan, required this.expirationDate, required this.subscriptionDuration, required this.recurring}): super._();
-  factory _ConfigCatUserCustom.fromJson(Map<String, dynamic> json) => _$ConfigCatUserCustomFromJson(json);
+  
 
 @override final  String platform;
 @override final  String version;

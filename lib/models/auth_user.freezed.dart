@@ -12,26 +12,16 @@ part of 'auth_user.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
-AuthUser _$AuthUserFromJson(
-  Map<String, dynamic> json
-) {
-    return _AuthData.fromJson(
-      json
-    );
-}
-
 /// @nodoc
 mixin _$AuthUser {
 
-@JsonKey(name: 'sub') String get userId;@JsonKey(name: 'username') String get username;
+ String get userId; String get username;
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $AuthUserCopyWith<AuthUser> get copyWith => _$AuthUserCopyWithImpl<AuthUser>(this as AuthUser, _$identity);
 
-  /// Serializes this AuthUser to a JSON map.
-  Map<String, dynamic> toJson();
 
 
 @override
@@ -40,7 +30,7 @@ bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.username, _this.username) || other.username == _this.username));
 }
 
-@JsonKey(includeFromJson: false, includeToJson: false)
+
 @override
 int get hashCode {
   final _this = this as AuthUser;
@@ -61,7 +51,7 @@ abstract mixin class $AuthUserCopyWith<$Res>  {
   factory $AuthUserCopyWith(AuthUser value, $Res Function(AuthUser) _then) = _$AuthUserCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'sub') String userId,@JsonKey(name: 'username') String username
+ String userId, String username
 });
 
 
@@ -167,7 +157,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'sub')  String userId, @JsonKey(name: 'username')  String username)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String userId,  String username)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthData() when $default != null:
 return $default(_that.userId,_that.username);case _:
@@ -188,7 +178,7 @@ return $default(_that.userId,_that.username);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'sub')  String userId, @JsonKey(name: 'username')  String username)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String userId,  String username)  $default,) {final _that = this;
 switch (_that) {
 case _AuthData():
 return $default(_that.userId,_that.username);case _:
@@ -208,7 +198,7 @@ return $default(_that.userId,_that.username);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'sub')  String userId, @JsonKey(name: 'username')  String username)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String userId,  String username)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthData() when $default != null:
 return $default(_that.userId,_that.username);case _:
@@ -220,14 +210,14 @@ return $default(_that.userId,_that.username);case _:
 }
 
 /// @nodoc
-@JsonSerializable()
+
 
 class _AuthData implements AuthUser {
-   _AuthData({@JsonKey(name: 'sub') required this.userId, @JsonKey(name: 'username') required this.username});
-  factory _AuthData.fromJson(Map<String, dynamic> json) => _$AuthDataFromJson(json);
+   _AuthData({required this.userId, required this.username});
+  
 
-@override@JsonKey(name: 'sub') final  String userId;
-@override@JsonKey(name: 'username') final  String username;
+@override final  String userId;
+@override final  String username;
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
@@ -235,17 +225,14 @@ class _AuthData implements AuthUser {
 @pragma('vm:prefer-inline')
 _$AuthDataCopyWith<_AuthData> get copyWith => __$AuthDataCopyWithImpl<_AuthData>(this, _$identity);
 
-@override
-Map<String, dynamic> toJson() {
-  return _$AuthDataToJson(this, );
-}
+
 
 @override
 bool operator ==(Object other) {
     return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthData&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username));
 }
 
-@JsonKey(includeFromJson: false, includeToJson: false)
+
 @override
 int get hashCode {
     return Object.hash(runtimeType,userId,username);
@@ -264,7 +251,7 @@ abstract mixin class _$AuthDataCopyWith<$Res> implements $AuthUserCopyWith<$Res>
   factory _$AuthDataCopyWith(_AuthData value, $Res Function(_AuthData) _then) = __$AuthDataCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'sub') String userId,@JsonKey(name: 'username') String username
+ String userId, String username
 });
 
 
