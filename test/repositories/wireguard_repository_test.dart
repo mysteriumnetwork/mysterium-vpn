@@ -187,6 +187,15 @@ void main() {
         verifyNeverMoved();
       });
 
+      test('reconnects when the new config sets another resolver', () async {
+        await connectTo(gatewayConfig(testGatewayA));
+        final next = gatewayConfig(testGatewayB, dns: '192.0.2.53');
+
+        expect(await repository.switchServer(config: next), isFalse);
+
+        verifyNeverMoved();
+      });
+
       test('checks a later switch against the routes the connect installed', () async {
         await connectTo(gatewayConfig(testGatewayA));
         await repository.switchServer(config: gatewayConfig(testGatewayB));

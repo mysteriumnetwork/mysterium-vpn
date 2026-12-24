@@ -19,6 +19,30 @@ bool routesMatchApartFromGateways(String running, String next) {
   );
 }
 
+/// Whether [running] and [next] set up the same interface: addresses, resolvers, MTU and the rest.
+bool interfacesMatch(String running, String next) =>
+    const DeepCollectionEquality().equals(_readInterface(running), _readInterface(next));
+
+Map<String, List<String>> _readInterface(String config) {
+  final settings = <String, List<String>>{};
+  var inInterface = false;
+  for (final raw in config.split('\n')) {
+    final line = raw.split('#').first.trim();
+    if (line.startsWith('[')) {
+      inInterface = line.toLowerCase() == '[interface]';
+      continue;
+    }
+    final equals = line.indexOf('=');
+    if (!inInterface || equals < 0) {
+      continue;
+    }
+    final key = line.substring(0, equals).trim().toLowerCase();
+    final values = line.substring(equals + 1).split(',').map((value) => value.trim());
+    settings.putIfAbsent(key, () => []).addAll(values);
+  }
+  return settings;
+}
+
 ({List<_Range> allowed, List<_Range> gateways})? _readPeers(String config) {
   final allowed = <_Range>[];
   final gateways = <_Range>[];

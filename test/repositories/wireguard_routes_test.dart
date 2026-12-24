@@ -108,4 +108,51 @@ Endpoint = $testGatewayB:51820
       }
     });
   });
+
+  group('interfacesMatch', () {
+    test('match when only the peer differs', () {
+      expect(interfacesMatch(gatewayConfig(testGatewayA), gatewayConfig(testGatewayB)), isTrue);
+    });
+
+    test('match however the settings are written', () {
+      final running = gatewayConfig(testGatewayA);
+      final next = running
+          .replaceFirst('Address = 10.181.0.2, fe80', 'address=10.181.0.2 ,fe80')
+          .replaceFirst('DNS = 1.1.1.1', 'DNS = 1.1.1.1 # resolver');
+
+      expect(interfacesMatch(running, next), isTrue);
+    });
+
+    test('differ in the resolver', () {
+      expect(
+        interfacesMatch(
+          gatewayConfig(testGatewayA),
+          gatewayConfig(testGatewayB, dns: '192.0.2.53'),
+        ),
+        isFalse,
+      );
+    });
+
+    test('differ in the address', () {
+      final running = gatewayConfig(testGatewayA);
+
+      expect(interfacesMatch(running, running.replaceFirst('10.181.0.2', '10.181.0.3')), isFalse);
+    });
+
+    test('differ in the first line of a setting given twice', () {
+      final running = gatewayConfig(testGatewayA)
+          .replaceFirst('DNS = 1.1.1.1\n', 'DNS = 1.1.1.1\nAddress = 10.182.0.2\n');
+      final next = running.replaceFirst('10.181.0.2', '10.181.0.3');
+
+      expect(interfacesMatch(running, next), isFalse);
+    });
+
+    test('differ in a setting only one of them has', () {
+      final running = gatewayConfig(testGatewayA);
+      final next = running.replaceFirst('DNS = 1.1.1.1\n', 'DNS = 1.1.1.1\nMTU = 1280\n');
+
+      expect(interfacesMatch(running, next), isFalse);
+      expect(interfacesMatch(next, running), isFalse);
+    });
+  });
 }

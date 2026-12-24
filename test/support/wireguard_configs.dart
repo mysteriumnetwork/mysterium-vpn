@@ -27,12 +27,16 @@ String allIPv4Except(List<String> left) {
   return cidrs.join(', ');
 }
 
-String wireguardConfig({required String endpoint, required String allowedIps}) =>
+String wireguardConfig({
+  required String endpoint,
+  required String allowedIps,
+  String dns = '1.1.1.1',
+}) =>
     '''
 [Interface]
 PrivateKey = %private_key%
 Address = 10.181.0.2, fe80::1234:5678:90ab:cdef/128
-DNS = 1.1.1.1
+DNS = $dns
 
 [Peer]
 PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=
@@ -42,7 +46,12 @@ PersistentKeepalive = 25
 ''';
 
 /// A config as the backend builds it: everything but [leftOut] and the gateway itself.
-String gatewayConfig(String gateway, {List<String> leftOut = testBalancers}) => wireguardConfig(
+String gatewayConfig(
+  String gateway, {
+  List<String> leftOut = testBalancers,
+  String dns = '1.1.1.1',
+}) => wireguardConfig(
   endpoint: '$gateway:51820',
+  dns: dns,
   allowedIps: '${allIPv4Except([...leftOut, gateway])}, ::/1, 8000::/1',
 );

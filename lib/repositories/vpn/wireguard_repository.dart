@@ -99,6 +99,10 @@ class WireguardRepository extends BaseVpnRepository {
       logger.info('WireGuard routes differ beyond the gateways; reconnecting instead');
       return false;
     }
+    if (!interfacesMatch(connected, config)) {
+      logger.info('WireGuard interface settings differ; reconnecting instead');
+      return false;
+    }
     final switched = await _service.switchServer(
       cfg: await _withPrivateKey(config),
       timeout: const Duration(seconds: 10),
