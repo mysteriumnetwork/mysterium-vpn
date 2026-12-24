@@ -55,7 +55,7 @@ Two build flavors, `dev` and `production`, selected at compile time via `--dart-
 - `lib/providers/state_providers.dart` — stores, composed by `watch`-ing service and other store providers
 - `lib/providers/repository_providers.dart` — repositories
 
-Stores stay translation-free: they emit typed errors/state, and the **view layer** translates and surfaces them (see `authError` → `showSnackbar` in `lib/app.dart`). `lib/app.dart` (`MyApp`) is the composition root — it reads providers, sets up MobX reactions (auth, locale) via `flutter_hooks`, and on logout explicitly disposes/invalidates the connection-related stores.
+Stores stay translation-free: they emit typed errors/state, and the **view layer** translates and surfaces them (see `authError` → `showSnackbar` in `lib/app.dart`). `lib/app.dart` (`MyApp`) is the composition root — it reads providers, sets up MobX reactions (auth, locale) via `flutter_hooks`, and on logout runs `SessionTeardown` (`lib/providers/session_teardown.dart`), which disposes/invalidates the session stores. Home can stay mounted through logout, so hooks that read those stores key on the store instance.
 
 **Layers:** `services/` (external I/O: `api`, `auth`, `mqtt`, `location`, `notifier`, `discovery`, `analytics`, `data` for local storage, …; the VPN engines live in `repositories/vpn`) → `repositories/` → `stores/` (state) → `views/` & `pages/` & `components/` (UI). Shared helpers live in `lib/common/` (`enums`, `hooks`, `interceptors`, `router`, `extensions`, `utils`, `forms`, `observers`, `layout_builders`). Barrel files (`stores.dart`, `services.dart`, `components.dart`, `models.dart`) re-export their directories; prefer `package:mysterium_vpn/...` absolute imports (enforced by lint).
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:beamer/beamer.dart';
@@ -21,9 +22,9 @@ import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/l10n/arb_locale.dart';
 import 'package:mysterium_vpn/pages/static/app_deferred_init.dart';
 import 'package:mysterium_vpn/pages/static/ft_checkers/ft_checkers.dart';
+import 'package:mysterium_vpn/providers/session_teardown.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/auth/auth_error.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/views/auth_error_message.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
@@ -38,6 +39,7 @@ class MyApp extends HookConsumerWidget {
     final authSessionStore = ref.read(authSessionStorePOD);
     final routeDelegate = ref.read(routerDelegatePOD);
     final localStore = ref.read(localeStorePOD);
+    final sessionTeardown = ref.read(sessionTeardownPOD);
 
     useEffect(() {
       authSessionStore.initStore().whenComplete(authStore.initAuth);
@@ -72,7 +74,10 @@ class MyApp extends HookConsumerWidget {
 
     return ReactionBuilder(
       builder: (_) => reaction((_) => authSessionStore.status, (status) {
-        _authenticationReaction(status, routeDelegate, ref);
+        routeDelegate.update();
+        if (status == AuthStatus.unauthenticated) {
+          unawaited(sessionTeardown.run());
+        }
       }),
       child: LifecycleListener(
         onThemeChanged: themeStore.updateSystemTheme,
@@ -138,87 +143,5 @@ class MyApp extends HookConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _authenticationReaction(
-    AuthStatus authStatus,
-    BeamerDelegate routeDelegate,
-    WidgetRef ref,
-  ) async {
-    routeDelegate.update();
-
-    if (authStatus != AuthStatus.unauthenticated) {
-      return;
-    }
-
-    // Captured before the invalidations below dispose it. Only a store that
-    // was already live needs rebuilding; creating one here on a signed-out cold
-    // start would reach FirebaseMessaging before deferred init runs.
-    final notifierStoreWasLive = ref.exists(notifierRegistrationStorePOD);
-    final vpnStoreWasLive = ref.exists(vpnStorePOD);
-
-    await _disposeStore(ref, vpnStorePOD, dispose: (VpnStore s) => s.disposeStore());
-    await _disposeStore(ref, dnsStorePOD, dispose: (DNSStore s) => s.disposeStore());
-    _invalidateIfExists(ref, locationsStorePOD);
-    _invalidateIfExists(ref, subscriptionStorePOD);
-    _invalidateIfExists(ref, recentLocationsStorePOD);
-    _invalidateIfExists(ref, favoriteIpsStorePOD);
-    _invalidateIfExists(ref, termsConditionsStorePOD);
-    _invalidateIfExists(ref, ipRefreshCooldownStorePOD);
-    // The Favorite tab is hidden when signed out; drop the selection so the
-    // query store's `tab` keeps matching what the UI shows.
-    if (ref.exists(locationsQueryStorePOD)) {
-      ref.read(locationsQueryStorePOD).deselectFavoritesTab();
-    }
-
-    if (ref.exists(refreshIPStorePOD)) {
-      ref.read(refreshIPStorePOD).disposeStore();
-      ref.invalidate(refreshIPStorePOD);
-    }
-
-    // SmartRefreshStore watches locations/subscription stores so it gets
-    // auto-invalidated by the lines above. Nothing else reads it, so without
-    // this explicit read the old instance stays disposed and its auth
-    // reaction can't refresh locations on the next login.
-    //
-    // NewsCenterRefreshStore is the News Center lifecycle observer; reading it
-    // here starts auto-refreshing the feed after the app is backgrounded past
-    // the configured interval.
-    ref
-      ..read(smartRefreshStorePOD)
-      ..read(newsCenterRefreshStorePOD);
-
-    // Watches vpnStorePOD, so the dispose above invalidated it; re-read to
-    // register a fresh lifecycle observer. Guarded because reading it rebuilds
-    // the whole VpnStore graph, which a signed-out cold start never had.
-    if (vpnStoreWasLive) {
-      ref.read(tunnelHealthStorePOD);
-    }
-
-    // NotifierRegistrationStore watches subscriptionStorePOD for its attribute
-    // sync, so it is invalidated above too. Re-reading it rebuilds the instance
-    // that finishes the owed device delete and registers the next user to sign
-    // in; without it both wait for an app restart.
-    if (notifierStoreWasLive) {
-      ref.read(notifierRegistrationStorePOD);
-    }
-  }
-
-  Future<void> _disposeStore<T>(
-    WidgetRef ref,
-    Provider<T> provider, {
-    required Future<void> Function(T store) dispose,
-  }) async {
-    if (!ref.exists(provider)) {
-      return;
-    }
-    await dispose(ref.read(provider));
-    ref.invalidate(provider);
-  }
-
-  void _invalidateIfExists(WidgetRef ref, Provider<dynamic> provider) {
-    if (ref.exists(provider)) {
-      ref.invalidate(provider);
-    }
   }
 }
