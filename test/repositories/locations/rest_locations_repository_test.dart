@@ -76,6 +76,7 @@ void main() {
           RequestOptions(),
           'boom',
           code: 500,
+          kind: ApiErrorKind.server,
           identifier: 'identifier',
           endpoint: '/connection/locations',
           severity: ExceptionSeverity.low,

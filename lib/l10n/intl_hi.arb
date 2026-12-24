@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "सर्वर से कनेक्ट नहीं हो पा रहा है। कृपया अपना इंटरनेट कनेक्शन जांचें और फिर से प्रयास करें।",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "हमें अस्थायी नेटवर्क समस्याएँ आ रही हैं। कृपया बाद में फिर से प्रयास करें।",
   "@serviceUnavailableError": {},
   "settingManageBtn": "प्रबंधित करें",

@@ -1,3 +1,4 @@
+import 'package:mysterium_vpn/common/utils/resolve_error_msg.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/stores/auth/auth_error.dart';
 
@@ -11,5 +12,5 @@ String authErrorMessage(AuthError error) => switch (error.type) {
   AuthErrorType.notAvailable => S.current.notAvailableMsg,
   AuthErrorType.sessionExpired => S.current.loginSessionExpired,
   AuthErrorType.generic => S.current.somethingWentWrong,
-  AuthErrorType.serverMessage => error.message ?? S.current.somethingWentWrong,
+  AuthErrorType.apiError => resolveErrorMessage(error.apiError),
 };

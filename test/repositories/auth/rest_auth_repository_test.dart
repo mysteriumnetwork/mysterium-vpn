@@ -41,6 +41,7 @@ void main() {
     RequestOptions(),
     'rejected',
     code: status,
+    kind: ApiErrorKind.server,
     identifier: 'magic_link',
     endpoint: '/magic-link',
     severity: ExceptionSeverity.medium,

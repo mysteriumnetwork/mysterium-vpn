@@ -151,9 +151,9 @@ void _subscriptionStatusReaction(
       // post-purchase hooks. Beaming to /main from here would tear down the
       // route tree even when the caller is already at /main (Products tab).
       showSnackbar(S.current.subscriptionActive, type: SnackbarType.success);
-    } else if (store.subscriptionConfigFuture.error is ApiException &&
-        (store.subscriptionConfigFuture.error as ApiException).code == 409) {
-      showSnackbar((store.subscriptionConfigFuture.error as ApiException).message);
+    } else if (store.subscriptionConfigFuture.error case final ApiException error
+        when error.code == 409) {
+      showError(error);
     } else if (status == SubscriptionStatus.notVerified ||
         status == SubscriptionStatus.verifyingError) {
       if (purchaseStore.verificationPromptOpen) {

@@ -12,8 +12,9 @@ class ConnectionErrorsInterceptor extends Interceptor {
       return handler.reject(
         ApiException(
           options,
-          'Internet connection unavailable. Please verify your network settings and retry.',
+          'No internet connection',
           code: 0,
+          kind: ApiErrorKind.offline,
           identifier: 'No internet connection \nat  $endpoint',
           endpoint: endpoint,
           severity: ExceptionSeverity.low,
@@ -31,8 +32,9 @@ class ConnectionErrorsInterceptor extends Interceptor {
       return handler.next(
         ApiException(
           err.requestOptions,
-          'Unable to connect to the server. Please check your internet connection and try again.',
+          'Server unreachable',
           code: 1,
+          kind: ApiErrorKind.unreachable,
           identifier: 'Socket Exception ${err.message} \nat  $endpoint',
           endpoint: endpoint,
           severity: ExceptionSeverity.low,

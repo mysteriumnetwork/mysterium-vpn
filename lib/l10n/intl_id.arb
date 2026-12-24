@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "Tidak dapat terhubung ke server. Periksa koneksi internetmu dan coba lagi.",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "Kami sedang mengalami gangguan jaringan sementara. Coba lagi nanti..",
   "@serviceUnavailableError": {},
   "settingManageBtn": "Kelola",

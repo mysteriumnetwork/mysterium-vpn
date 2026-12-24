@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
-import 'package:mysterium_vpn/generated/l10n.dart';
 
 class ApiErrorsInterceptor extends Interceptor {
   @override
@@ -12,62 +11,38 @@ class ApiErrorsInterceptor extends Interceptor {
     }
 
     final endpoint = err.requestOptions.path;
-
-    if (err.response?.data != null && err.response?.data is Map<String, dynamic>) {
-      final data = err.response?.data as Map<String, dynamic>;
-
-      String? errorBodyCode;
-      var errorCode = err.response?.statusCode ?? 500;
-      if (data.containsKey('error') &&
-          data['error'] is Map &&
-          (data['error'] as Map).containsKey('code')) {
-        errorBodyCode =
-            // ignore: avoid_dynamic_calls
-            data['error']['code'].toString();
-        errorCode = int.tryParse(errorBodyCode) ?? errorCode;
-      }
-
-      var message = '';
-      if (errorCode == 4029 || errorCode == 429) {
-        message = S.current.toManyRequestsErrorMsg;
-      } else if (errorCode == 503) {
-        message = S.current.serviceUnavailableError;
-      } else if (data.containsKey('status') && data['status'] == 503) {
-        message = S.current.serviceUnavailableError;
-      } else if (!data.containsKey('error')) {
-        message = S.current.somethingWentWrong;
-      } else if (data['error'] is Map<String, dynamic> &&
-          (data['error'] as Map<String, dynamic>).containsKey('message')) {
-        // ignore: avoid_dynamic_calls
-        message = data['error']['message'] as String? ?? S.current.somethingWentWrong;
-      } else {
-        message = S.current.somethingWentWrong;
-      }
-      return handler.next(
-        ApiException(
-          err.requestOptions,
-          message,
-          code: errorCode,
-          identifier: 'Dio Exception ${err.message} \nat  $endpoint',
-          endpoint: endpoint,
-          severity: errorCode >= 500 ? ExceptionSeverity.high : ExceptionSeverity.medium,
-          errorCode: errorBodyCode,
-          // Kept so callers can still tell a rejection from a transport
-          // failure; ConnectionErrorsInterceptor has none to pass, and a
-          // timeout has none either.
-          response: err.response,
-        ),
-      );
-    }
+    final body = switch (err.response?.data) {
+      final Map<String, dynamic> data => data,
+      _ => null,
+    };
+    final errorBodyCode = switch (body?['error']) {
+      {'code': final Object code} => code.toString(),
+      _ => null,
+    };
+    final code = int.tryParse(errorBodyCode ?? '') ?? err.response?.statusCode ?? 500;
+    final kind = switch (code) {
+      4029 || 429 => ApiErrorKind.tooManyRequests,
+      503 => ApiErrorKind.unavailable,
+      _ when body?['status'] == 503 => ApiErrorKind.unavailable,
+      _ => ApiErrorKind.server,
+    };
+    final serverMessage = switch (body?['error']) {
+      {'message': final String message} when message.trim().isNotEmpty => message,
+      _ => null,
+    };
 
     return handler.next(
       ApiException(
         err.requestOptions,
-        S.current.somethingWentWrong,
-        code: err.response?.statusCode ?? 500,
+        serverMessage ?? 'Request failed',
+        code: code,
+        kind: kind,
+        serverMessage: serverMessage,
         identifier: 'Dio Exception ${err.message} \nat  $endpoint',
         endpoint: endpoint,
-        severity: ExceptionSeverity.high,
+        severity: body == null || code >= 500 ? ExceptionSeverity.high : ExceptionSeverity.medium,
+        errorCode: errorBodyCode,
+        // Lets callers tell a rejection from a transport failure.
         response: err.response,
       ),
     );

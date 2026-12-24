@@ -25,7 +25,7 @@ class RetryWidget extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
-            error is Object ? resolveErrorMessage(error as Object) : S.current.somethingWentWrong,
+            resolveErrorMessage(error),
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
