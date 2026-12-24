@@ -242,10 +242,7 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
 
   /// Off, a switch onto another WireGuard gateway replaces the tunnel instead of moving it.
   @computed
-  bool get wireguardServerSwapEnabled {
-    final value = config[_FeatureToggleKey.wireguardServerSwapEnabled.name];
-    return value is bool && value;
-  }
+  bool get wireguardServerSwapEnabled => _bool(_FeatureToggleKey.wireguardServerSwapEnabled, false);
 
   /// How long the app must stay backgrounded before the News Center feed is
   /// auto-refreshed on resume, in minutes. `0` disables the auto-refresh.
