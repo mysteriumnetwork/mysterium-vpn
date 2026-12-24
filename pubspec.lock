@@ -1425,8 +1425,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.1.8"
-      resolved-ref: "8efd370b873c0bf881fea1bd541810e399d57cd1"
+      ref: "0.1.9"
+      resolved-ref: fdd81b29e40aa0f6f379288ff0f501626f04d3ca
       url: "https://github.com/mysteriumnetwork/openvpn_dart.git"
     source: git
     version: "0.0.1"
@@ -2104,11 +2104,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.4.5"
-      resolved-ref: "7dbf298ed2568140593f0b0e4883a5300c062215"
+      ref: "0.4.6"
+      resolved-ref: "261f6d89d7c3bee0a5dd3a0203b98180c0eb3287"
       url: "https://github.com/mysteriumnetwork/vless_dart.git"
     source: git
-    version: "0.4.5"
+    version: "0.4.6"
   vm_service:
     dependency: transitive
     description:
@@ -2218,8 +2218,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.9.19"
-      resolved-ref: "556ded8dd3e66aafa60ed554511589ebcea6c059"
+      ref: "0.9.20"
+      resolved-ref: beed00a833bcf40d86770aec7df73c0151ac769d
       url: "https://github.com/mysteriumnetwork/wireguard_dart.git"
     source: git
     version: "0.4.5"
