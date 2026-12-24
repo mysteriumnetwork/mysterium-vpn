@@ -350,11 +350,20 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _applyProtocol(
+  Future<bool> _applyProtocol(
     ProtocolType protocol, {
     VpnDisconnectReason reason = VpnDisconnectReason.user,
+    bool stored = true,
+    bool beforeConnect = false,
   }) {
-    return _$_applyProtocolAsyncAction.run(() => super._applyProtocol(protocol, reason: reason));
+    return _$_applyProtocolAsyncAction.run(
+      () => super._applyProtocol(
+        protocol,
+        reason: reason,
+        stored: stored,
+        beforeConnect: beforeConnect,
+      ),
+    );
   }
 
   late final _$switchProtocolAndReconnectAsyncAction = AsyncAction(
@@ -363,7 +372,7 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<bool> switchProtocolAndReconnect(ProtocolType protocol) {
+  Future<ProtocolSwitchOutcome> switchProtocolAndReconnect(ProtocolType protocol) {
     return _$switchProtocolAndReconnectAsyncAction.run(
       () => super.switchProtocolAndReconnect(protocol),
     );
@@ -372,8 +381,8 @@ mixin _$VpnStore on _VpnStore, Store {
   late final _$_initTunnelAsyncAction = AsyncAction('_VpnStore._initTunnel', context: context);
 
   @override
-  Future<void> _initTunnel() {
-    return _$_initTunnelAsyncAction.run(() => super._initTunnel());
+  Future<void> _initTunnel(_Engine engine) {
+    return _$_initTunnelAsyncAction.run(() => super._initTunnel(engine));
   }
 
   late final _$setupTunnelAsyncAction = AsyncAction('_VpnStore.setupTunnel', context: context);
@@ -389,9 +398,9 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _setupAndListenToConnectionStatus() {
+  Future<void> _setupAndListenToConnectionStatus(_Engine engine) {
     return _$_setupAndListenToConnectionStatusAsyncAction.run(
-      () => super._setupAndListenToConnectionStatus(),
+      () => super._setupAndListenToConnectionStatus(engine),
     );
   }
 
