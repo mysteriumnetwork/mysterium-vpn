@@ -1,3 +1,5 @@
+import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/common/utils/resolve_error_msg.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
 
@@ -5,8 +7,12 @@ import 'package:mysterium_vpn/stores/vpn_error.dart';
 /// Lives in the view layer so `VpnStore` stays free of translation.
 String vpnErrorMessage(VpnError error) => switch (error.type) {
   VpnErrorType.connectionTimeout => S.current.connectionTimeout,
-  VpnErrorType.tooManyRequests => S.current.toManyRequestsErrorMsg,
   VpnErrorType.failedToConnect => S.current.failedToConnectError(error.errorCode ?? 0),
   VpnErrorType.tunnelSetupFailed => S.current.tunnelSetupError,
   VpnErrorType.tunnelPermissionRequired => S.current.tunnelPermissionRequired,
+  VpnErrorType.apiError => switch (error.apiError) {
+    // A server error keeps its code, which support asks for.
+    ApiException(kind: ApiErrorKind.server, :final code) => S.current.failedToConnectError(code),
+    final api => resolveErrorMessage(api),
+  },
 };
