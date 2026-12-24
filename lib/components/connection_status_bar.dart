@@ -11,9 +11,9 @@ class ConnectionStatusBar extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vpnStore = ref.watch(vpnStorePOD);
-    final connectionStatus = useComputedValue(() => vpnStore.vpnStatus);
-    final isFetchingConfig = useComputedValue(() => vpnStore.isFetchingConfig);
-    final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting);
+    final connectionStatus = useComputedValue(() => vpnStore.vpnStatus, [vpnStore]);
+    final isFetchingConfig = useComputedValue(() => vpnStore.isFetchingConfig, [vpnStore]);
+    final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting, [vpnStore]);
 
     final status = connectionStatus.toBarStatus(
       isFetchingConfig: isFetchingConfig,

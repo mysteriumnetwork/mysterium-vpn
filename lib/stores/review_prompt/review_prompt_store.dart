@@ -17,7 +17,6 @@ part 'review_prompt_store.g.dart';
 /// and nothing blocks the prompt, `pendingPrompt` flips to `true` and the home
 /// autorun surfaces the modal. All persisted state (counters, cooldown, yearly
 /// cap) lives in [ReviewPromptRepository] so it survives restarts.
-// ignore: library_private_types_in_public_api
 class ReviewPromptStore = _ReviewPromptStore with _$ReviewPromptStore;
 
 abstract class _ReviewPromptStore with Store {

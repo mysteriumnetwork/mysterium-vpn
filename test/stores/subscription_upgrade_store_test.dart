@@ -1,20 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 
-import 'subscription_upgrade_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionStore>(),
-  MockSpec<SubscriptionPlansStore>(),
-  MockSpec<PurchasableProduct>(),
-  MockSpec<Subscription>(),
-  MockSpec<SubscriptionPlanFeatures>(),
-])
 void main() {
   late MockSubscriptionStore mockSubscriptionStore;
   late MockSubscriptionPlansStore mockSubscriptionPlansStore;
@@ -84,66 +74,6 @@ void main() {
       expect(result, equals(prodB));
     },
   );
-
-  test('upgradeProduct returns last purchasable product when currentProduct is present', () async {
-    when(mockSubscriptionStore.subscriptionFuture)
-        .thenAnswer((_) => ObservableFuture.value(mockSubscription));
-    when(mockSubscription.isGatewayOnCurrentPlatform).thenReturn(true);
-    when(mockSubscription.isExpired).thenReturn(false);
-    when(mockSubscription.planId).thenReturn('plan-a');
-
-    when(prodA.id).thenReturn('plan-a');
-    when(prodA.duration).thenReturn(1);
-    when(prodB.duration).thenReturn(6);
-    when(prodC.duration).thenReturn(12);
-
-    when(mockSubscriptionPlansStore.future)
-        .thenAnswer((_) => ObservableFuture.value([prodA, prodB, prodC]));
-
-    // Add stubs for findConfig calls - must stub ALL products in the list
-    final configA = MockSubscriptionPlanFeatures();
-    when(configA.name).thenReturn('PlanA');
-    when(mockSubscriptionPlansStore.findConfig(prodA)).thenReturn(configA);
-    when(mockSubscriptionPlansStore.findConfig(prodB)).thenReturn(configA);
-    when(mockSubscriptionPlansStore.findConfig(prodC)).thenReturn(configA);
-
-    // Mock bestValueProducts to return prodC as best value
-    when(mockSubscriptionPlansStore.bestValueProducts).thenReturn([prodC]);
-
-    final result = store.upgradeProduct;
-
-    expect(result, equals(prodC));
-  });
-
-  test('upgradeDiscountPercent uses current.periodDiscountPercentage(upgrade)', () async {
-    when(mockSubscriptionStore.subscriptionFuture)
-        .thenAnswer((_) => ObservableFuture.value(mockSubscription));
-    when(mockSubscription.isGatewayOnCurrentPlatform).thenReturn(true);
-    when(mockSubscription.isExpired).thenReturn(false);
-    when(mockSubscription.planId).thenReturn('plan-a');
-
-    when(prodA.duration).thenReturn(1);
-    when(prodB.duration).thenReturn(6);
-
-    when(mockSubscriptionPlansStore.future)
-        .thenAnswer((_) => ObservableFuture.value([prodA, prodB]));
-
-    // Add stubs for findConfig calls
-    final configA = MockSubscriptionPlanFeatures();
-    when(configA.name).thenReturn('PlanA');
-    when(mockSubscriptionPlansStore.findConfig(prodA)).thenReturn(configA);
-    when(mockSubscriptionPlansStore.findConfig(prodB)).thenReturn(configA);
-
-    // Mock bestValueProducts - should return prodB as best value for upgrade
-    when(mockSubscriptionPlansStore.bestValueProducts).thenReturn([prodB]);
-
-    when(prodA.periodDiscountPercentage(prodB)).thenReturn(42);
-
-    // read computed values
-    final percent = store.upgradeDiscountPercent;
-
-    expect(percent, equals(42));
-  });
 
   group('getComparisonProduct', () {
     late MockPurchasableProduct basicMonthly;

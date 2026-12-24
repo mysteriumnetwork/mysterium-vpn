@@ -143,7 +143,7 @@ class _DevProtocolLabel extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vpnProtocol = ref.watch(vpnProtocolStorePOD);
     final vpnStore = ref.watch(vpnStorePOD);
-    final isConnected = useComputedValue(() => vpnStore.isConnected);
+    final isConnected = useComputedValue(() => vpnStore.isConnected, [vpnStore]);
     // Watched only while connected: reading the provider starts its poll loop.
     final statistics = isConnected ? ref.watch(networkStatisticsStorePOD) : null;
     final palette = Theme.of(context).palette;

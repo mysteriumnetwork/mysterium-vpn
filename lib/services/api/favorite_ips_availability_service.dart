@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:vpn_api/vpn_api.dart';
 
 /// Checks which favorite IPs are currently usable, keyed by IP address.
-// ignore: one_member_abstracts
 abstract class FavoriteIpsAvailabilityService {
   Future<Map<String, bool>> checkAvailability(List<String> ips);
 }

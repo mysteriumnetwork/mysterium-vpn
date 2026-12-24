@@ -62,11 +62,16 @@ class SubscriptionStatusContainer extends HookConsumerWidget {
     // so a logout/login cycle while the container stays mounted (IndexedStack)
     // still re-runs the check. Guarded by hasShownExistingSubscriptionDialog.
     final authSessionStore = ref.watch(authSessionStorePOD);
-    useReaction<bool>(() => authSessionStore.isAuthenticated, (isAuthed) {
-      if (isAuthed) {
-        _checkForExistingSubscription(subscriptionStore, context, ref);
-      }
-    }, fireImmediately: true);
+    useReaction<bool>(
+      () => authSessionStore.isAuthenticated,
+      (isAuthed) {
+        if (isAuthed) {
+          _checkForExistingSubscription(subscriptionStore, context, ref);
+        }
+      },
+      fireImmediately: true,
+      keys: [subscriptionStore],
+    );
 
     return Observer(
       builder: (context) {
@@ -146,9 +151,9 @@ void _subscriptionStatusReaction(
       // post-purchase hooks. Beaming to /main from here would tear down the
       // route tree even when the caller is already at /main (Products tab).
       showSnackbar(S.current.subscriptionActive, type: SnackbarType.success);
-    } else if (store.subscriptionConfigFuture.error is ApiException &&
-        (store.subscriptionConfigFuture.error as ApiException).code == 409) {
-      showSnackbar((store.subscriptionConfigFuture.error as ApiException).message);
+    } else if (store.subscriptionConfigFuture.error case final ApiException error
+        when error.code == 409) {
+      showError(error);
     } else if (status == SubscriptionStatus.notVerified ||
         status == SubscriptionStatus.verifyingError) {
       if (purchaseStore.verificationPromptOpen) {

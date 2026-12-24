@@ -2,29 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/repositories/settings/connection_settings_repository.dart';
-import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_repository.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
 
+import '../support/mocks.dart';
 import '../support/test_prefs.dart';
 import '../support/wireguard_configs.dart';
-import 'wireguard_repository_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<WireguardDart>(),
-  MockSpec<WireguardKeyRepository>(),
-  MockSpec<ApiService>(),
-  MockSpec<Talker>(),
-  MockSpec<LocalDBService>(),
-])
 void main() {
   late WireguardRepository repository;
   late MockWireguardDart mockService;
@@ -78,6 +67,41 @@ void main() {
       await repository.connect(config: config);
 
       verify(mockService.connect(cfg: 'cfg with priv')).called(1);
+    });
+
+    group('a failed key load', () {
+      setUp(() {
+        when(mockKeyService.getWireguardKey()).thenThrow(StateError('keychain locked'));
+      });
+
+      test('surfaces in connect instead of a null check', () async {
+        await expectLater(
+          repository.connect(config: 'cfg with %private_key%'),
+          throwsA(
+            isA<VpnConnectException>().having((e) => e.toString(), 'message', contains('keychain')),
+          ),
+        );
+      });
+
+      test('surfaces in fetchVpnConfig instead of a null check', () async {
+        await expectLater(
+          repository.fetchVpnConfig(
+            countryOriginate: null,
+            country: 'de',
+            city: null,
+            ipType: null,
+            userIntent: null,
+            cluster: null,
+            resetConnection: null,
+            dnsAddress: '1.1.1.1',
+          ),
+          throwsA(isA<StateError>()),
+        );
+      });
+
+      test('is tolerated by init', () async {
+        await expectLater(repository.init(), completes);
+      });
     });
 
     test('connect rethrows TimeoutException without reporting it', () async {
@@ -409,21 +433,6 @@ void main() {
       );
 
       expect(captured?.targetIp, '5.5.5.5');
-    });
-
-    test('rateConnection calls apiService.rateConnection', () async {
-      await repository.init();
-      when(mockApiService.rateConnection(request: anyNamed('request'))).thenAnswer((_) async {});
-
-      await repository.rateConnection(
-        ipType: 'residential',
-        country: 'US',
-        feedback: 'good',
-        reasons: 'reason',
-        mode: RateConnectionMode.like,
-      );
-
-      verify(mockApiService.rateConnection(request: anyNamed('request'))).called(1);
     });
 
     test('resetApp calls correct methods depending on platform', () async {

@@ -2,23 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/components/dialogs/dialogs.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_cancellation_store.dart';
-import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'cancel_subscription_dialog_test.mocks.dart';
 
 class _CapturingUrlLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
   final launchedUrls = <String>[];
@@ -36,14 +32,6 @@ class _CapturingUrlLauncher extends UrlLauncherPlatform with MockPlatformInterfa
   }
 }
 
-@GenerateNiceMocks([
-  MockSpec<SubscriptionCancellationStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<SubscriptionPurchaseStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AuthSessionStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

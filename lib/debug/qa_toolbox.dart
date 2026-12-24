@@ -22,7 +22,7 @@ import 'package:mysterium_vpn/stores/subscription_onboarding_store.dart';
 import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class QAToolbox extends HookConsumerWidget {
+class QAToolbox extends ConsumerWidget {
   const QAToolbox({super.key});
 
   @override
@@ -503,13 +503,6 @@ class QAToolbox extends HookConsumerWidget {
         onPressed: () async {
           ref.read(subscriptionConfigStorePOD).mockFailureStatus();
           showSnackbar('Subscription config set to failed');
-        },
-      ),
-      _QAActionButton(
-        label: 'Mock Offer',
-        onPressed: () async {
-          await ref.read(subscriptionLimitedTimeOfferStorePOD).mockOffer();
-          showSnackbar('Limited time offer created');
         },
       ),
     ],

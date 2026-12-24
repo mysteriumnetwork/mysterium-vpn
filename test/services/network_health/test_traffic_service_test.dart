@@ -44,10 +44,11 @@ class _FakeConnection extends Fake implements Connection {
 
 /// A rejection as the interceptor chain builds it: the response is what
 /// distinguishes "the backend answered" from "nothing got through".
-ApiException _rejected(int code) => ApiException(
+ApiException _rejected(int code, {ApiErrorKind kind = ApiErrorKind.server}) => ApiException(
   RequestOptions(),
   'nope',
   code: code,
+  kind: kind,
   identifier: 'test',
   endpoint: '/connection/test-traffic/drop',
   severity: ExceptionSeverity.low,
@@ -84,6 +85,7 @@ void main() {
           RequestOptions(),
           'unreachable',
           code: 1,
+          kind: ApiErrorKind.unreachable,
           identifier: 'test',
           endpoint: '/connection/test-traffic/drop',
           severity: ExceptionSeverity.low,
@@ -102,8 +104,9 @@ void main() {
       _FakeConnection(
         throws: ApiException(
           RequestOptions(),
-          'Internet connection unavailable.',
+          'No internet connection',
           code: 0,
+          kind: ApiErrorKind.offline,
           identifier: 'test',
           endpoint: '/connection/test-traffic/drop',
           severity: ExceptionSeverity.low,
@@ -125,7 +128,10 @@ void main() {
 
   group('describeTestTrafficError', () {
     test('tells a missing deployment apart from an upstream failure', () {
-      expect(describeTestTrafficError(_rejected(0)), contains('never left the device'));
+      expect(
+        describeTestTrafficError(_rejected(0, kind: ApiErrorKind.offline)),
+        contains('never left the device'),
+      );
       expect(describeTestTrafficError(_rejected(404)), contains('TEST_TRAFFIC_TOKEN'));
       expect(describeTestTrafficError(_rejected(502)), contains('upstream'));
     });

@@ -8,7 +8,7 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/views/login/login_form.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class SignInView extends HookConsumerWidget {
+class SignInView extends ConsumerWidget {
   const SignInView({super.key});
 
   @override

@@ -4,16 +4,13 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' show FutureStatus;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'real_ip_info_store_test.mocks.dart';
+import '../support/mocks.dart';
 
 /// Only the stamp the last run leaves behind while a tunnel is up matters here.
 class _Settings extends Fake implements ConnectionSettingsRepository {
@@ -23,12 +20,6 @@ class _Settings extends Fake implements ConnectionSettingsRepository {
   DateTime? connectedAt() => stamp;
 }
 
-@GenerateNiceMocks([
-  MockSpec<ExternalApiService>(),
-  MockSpec<SharedPreferenceService>(),
-  MockSpec<VpnRepository>(),
-  MockSpec<AnalyticsStore>(),
-])
 void main() {
   late MockExternalApiService api;
   late MockSharedPreferenceService preferences;

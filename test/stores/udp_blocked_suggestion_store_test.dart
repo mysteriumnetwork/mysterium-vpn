@@ -1,18 +1,17 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
+import 'package:openvpn_dart/openvpn_dart.dart';
 
-@GenerateNiceMocks([
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<VpnProtocolStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<AnalyticsStore>(),
-])
-import 'udp_blocked_suggestion_store_test.mocks.dart';
+import '../support/mocks.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late MockRemoteConfigStore remoteConfig;
   late MockVpnProtocolStore protocolStore;
   late MockAuthSessionStore authSession;
@@ -107,6 +106,60 @@ void main() {
         ),
       );
     });
+
+    /// What the plugin throws when its platform side fails with [code].
+    Future<Object> openVpnInitError(String code) async {
+      const channel = MethodChannel('id.mysteriumvpn.openvpn_flutter/vpncontrol');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(channel, (_) async => throw PlatformException(code: code));
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      try {
+        await OpenVPNDart().initialize();
+      } catch (e) {
+        return e;
+      }
+      fail('initialize did not throw');
+    }
+
+    test('stops offering once OpenVPN has no TAP driver to run on', () async {
+      final error = await openVpnInitError('TAP_DRIVER_REQUIRED');
+
+      store
+        ..onFallbackError(error)
+        ..onUdpBlocked('timeout');
+
+      expect(store.suggestionEpoch, 0);
+      verify(
+        analytics.logEvent(
+          AnalyticsEvent.udpBlocked,
+          parameters: {'error': 'timeout', 'suggested': false},
+        ),
+      ).called(1);
+    });
+
+    test('keeps offering after a switch that ran but did not reconnect', () {
+      store
+        ..onFallbackOutcome(ProtocolSwitchOutcome.notReconnected)
+        ..onUdpBlocked('timeout');
+
+      expect(store.suggestionEpoch, 1);
+    });
+
+    test('keeps offering after an error that may not come back', () async {
+      final errors = [
+        TimeoutException('openvpn did not start'),
+        PlatformException(code: 'DISCONNECT'),
+        Exception('db write failed'),
+        await openVpnInitError('OPENVPN_NOT_FOUND'),
+      ];
+      for (final (index, error) in errors.indexed) {
+        store
+          ..onFallbackError(error)
+          ..onUdpBlocked('timeout');
+
+        expect(store.suggestionEpoch, index + 1, reason: '$error');
+      }
+    });
   });
 
   group('funnel events', () {
@@ -125,7 +178,7 @@ void main() {
     });
 
     test('onFallbackOutcome logs success only when the reconnect landed', () {
-      store.onFallbackOutcome(reconnected: true);
+      store.onFallbackOutcome(ProtocolSwitchOutcome.switched);
 
       verify(
         analytics.logEvent(
@@ -135,8 +188,25 @@ void main() {
       ).called(1);
     });
 
-    test('onFallbackOutcome logs a failure carrying the error', () {
-      store.onFallbackOutcome(reconnected: false, error: Exception('boom'));
+    test('onFallbackOutcome logs a failure when the reconnect did not land', () {
+      store.onFallbackOutcome(ProtocolSwitchOutcome.notReconnected);
+
+      verify(
+        analytics.logEvent(
+          AnalyticsEvent.dpiProtocolFallbackFailed,
+          parameters: {'protocol': 'openvpn', 'reconnected': false},
+        ),
+      ).called(1);
+    });
+
+    test('onFallbackOutcome logs nothing for a switch that ended on another protocol', () {
+      store.onFallbackOutcome(ProtocolSwitchOutcome.superseded);
+
+      verifyNever(analytics.logEvent(any, parameters: anyNamed('parameters')));
+    });
+
+    test('onFallbackError logs a failure carrying the error', () {
+      store.onFallbackError(Exception('boom'));
 
       verify(
         analytics.logEvent(

@@ -7,7 +7,6 @@ import 'package:mysterium_vpn/repositories/repositories.dart';
 // Include generated file
 part 'locale_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class LocaleStore = _LocaleStore with _$LocaleStore;
 
 abstract class _LocaleStore with Store {

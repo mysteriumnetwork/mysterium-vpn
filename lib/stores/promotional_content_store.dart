@@ -4,7 +4,6 @@ import 'package:mysterium_vpn/stores/stores.dart';
 
 part 'promotional_content_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class PromotionalContentStore = _PromotionalContentStore with _$PromotionalContentStore;
 
 abstract class _PromotionalContentStore with Store {

@@ -2,7 +2,6 @@ import 'package:mobx/mobx.dart';
 
 part 'ip_refresh_cooldown_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class IpRefreshCooldownStore = _IpRefreshCooldownStore with _$IpRefreshCooldownStore;
 
 final _stopwatch = Stopwatch()..start();

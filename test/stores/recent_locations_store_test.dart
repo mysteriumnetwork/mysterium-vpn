@@ -2,24 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'recent_locations_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<RecentLocationsRepository>(),
-  MockSpec<FilterService>(),
-  MockSpec<LocationsQueryStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<LocaleStore>(),
-])
 void main() {
   late MockRecentLocationsRepository mockRepository;
   late MockFilterService mockFilter;

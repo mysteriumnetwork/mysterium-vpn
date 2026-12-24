@@ -9,7 +9,7 @@ import 'package:mysterium_vpn/views/home/home_connection_view.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:showcaseview/showcaseview.dart';
 
-class HomeMapTab extends HookConsumerWidget {
+class HomeMapTab extends ConsumerWidget {
   const HomeMapTab({super.key});
 
   @override

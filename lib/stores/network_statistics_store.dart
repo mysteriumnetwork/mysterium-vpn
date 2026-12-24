@@ -12,7 +12,6 @@ import 'package:mysterium_vpn/stores/vpn_store.dart';
 
 part 'network_statistics_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class NetworkStatisticsStore = _NetworkStatisticsStore with _$NetworkStatisticsStore;
 
 abstract class _NetworkStatisticsStore with Store {

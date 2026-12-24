@@ -1,37 +1,30 @@
 import 'package:dio/dio.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/subscription/rest_subscription_repository.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' as api;
 
-import 'rest_subscription_service_test.mocks.dart';
+import '../support/mocks.dart';
+import 'discovery/discovery_fakes.dart';
 
-@GenerateNiceMocks([
-  MockSpec<SecureStorageService>(),
-  MockSpec<api.VpnApi>(),
-  MockSpec<api.Subscription>(),
-  MockSpec<InAppPurchase>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late MockVpnApi vpnApi;
-  late MockSubscription apiSubscription;
+  late MockApiSubscription apiSubscription;
   late MockInAppPurchase inAppPurchase;
   late MockTalker logger;
   late RestSubscriptionRepository service;
 
   setUp(() {
     vpnApi = MockVpnApi();
-    apiSubscription = MockSubscription();
+    apiSubscription = MockApiSubscription();
     inAppPurchase = MockInAppPurchase();
     logger = MockTalker();
 
@@ -256,6 +249,112 @@ void main() {
     });
   });
 
+  group('fetchActiveSubscription', () {
+    Response<api.GetSubscriptionResponse> status({required bool active}) => response(
+      200,
+      api.GetSubscriptionResponse(
+        paused: false,
+        active: active,
+        expired: false,
+        recurring: true,
+        canceled: false,
+        pauseAllowed: true,
+        extensionEligible: false,
+        duration: api.GetSubscriptionResponseDuration(
+          amount: 1,
+          unit: api.GetSubscriptionResponseDurationUnitEnum.month,
+        ),
+        subscriptionId: 'sub-1',
+        planId: 'plan_monthly',
+        gateway: 'apple',
+      ),
+    );
+
+    test('polls until the purchase shows up as active', () async {
+      final answers = [status(active: false), status(active: true)];
+      when(apiSubscription.subscriptionStatus()).thenAnswer((_) async => answers.removeAt(0));
+
+      final sub = await service.fetchActiveSubscription();
+
+      expect(sub.active, isTrue);
+      verify(apiSubscription.subscriptionStatus()).called(2);
+    });
+
+    DioException failure(int? status) => status == null
+        ? DioException.connectionError(requestOptions: RequestOptions(), reason: 'offline')
+        : DioException.badResponse(
+            statusCode: status,
+            requestOptions: RequestOptions(),
+            response: Response<void>(requestOptions: RequestOptions(), statusCode: status),
+          );
+
+    test('a transport failure reaches the caller, fetched once', () async {
+      when(apiSubscription.subscriptionStatus()).thenThrow(failure(null));
+
+      await expectLater(service.fetchActiveSubscription(), throwsA(isA<DioException>()));
+
+      verify(apiSubscription.subscriptionStatus()).called(1);
+    });
+
+    test('a server error is polled again', () {
+      fakeAsync((async) {
+        var calls = 0;
+        when(apiSubscription.subscriptionStatus()).thenAnswer((_) async {
+          if (calls++ == 0) {
+            throw failure(502);
+          }
+          return status(active: true);
+        });
+        Subscription? sub;
+
+        service.fetchActiveSubscription().then((it) => sub = it);
+        async.elapse(const Duration(minutes: 1));
+
+        expect(sub?.active, isTrue);
+      });
+    });
+
+    // Fails a request through the real retry interceptor, answering [statuses] in turn.
+    Future<DioException> throughRetries(List<int> statuses) {
+      final dio = adapterClient(
+        DiscoveryTestAdapter(
+          (_, _) async =>
+              jsonResponse('{}', statuses.length > 1 ? statuses.removeAt(0) : statuses[0]),
+        ),
+      );
+      dio.interceptors.add(RetryRequestInterceptor(dio: dio, retryDelays: const []));
+      return dio
+          .get<void>('https://api.test/')
+          .then<DioException>(
+            (_) => fail('expected a failure'),
+            onError: (Object e) => e as DioException,
+          );
+    }
+
+    test('a request Dio already retried reaches the caller, fetched once', () async {
+      final retried = await throughRetries([504, 500]);
+      when(apiSubscription.subscriptionStatus()).thenThrow(retried);
+
+      await expectLater(service.fetchActiveSubscription(), throwsA(retried));
+
+      verify(apiSubscription.subscriptionStatus()).called(1);
+    });
+
+    test('still inactive after polling returns what the server sent', () {
+      fakeAsync((async) {
+        when(apiSubscription.subscriptionStatus()).thenAnswer((_) async => status(active: false));
+        Subscription? sub;
+
+        service.fetchActiveSubscription().then((it) => sub = it);
+        async.elapse(const Duration(minutes: 1));
+
+        expect(sub?.active, isFalse);
+        expect(sub?.id, 'sub-1');
+        verify(apiSubscription.subscriptionStatus()).called(3);
+      });
+    });
+  });
+
   group('fetchSubscriptionPlan / fetchSubscriptionConfig', () {
     test('fetchSubscriptionPlan returns the response payload', () async {
       final plan = api.GetPlanResponse(id: 'pl', description: 'desc', metadata: api.PlanMetadata());
@@ -417,7 +516,6 @@ void main() {
 
       final details = await repo.getProductsDetails(configFor(['plan_yearly_basic']), null);
 
-      expect(details.single.offers, hasLength(1));
       expect(details.single.introductoryPrice, 5);
       expect(details.single.hasIntroductoryPrice, isTrue);
     });
@@ -430,7 +528,6 @@ void main() {
 
       final details = await repo.getProductsDetails(configFor(['plan_yearly_basic']), null);
 
-      expect(details.single.offers, isEmpty);
       expect(details.single.hasIntroductoryPrice, isFalse);
     });
   });

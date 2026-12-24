@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mysterium_vpn/components/network_logger_overlay.dart';
 import 'package:mysterium_vpn/debug/network_logger/network_logger_view.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-import 'network_logger_overlay_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<RemoteConfigStore>()])
 /// Mirrors production: a Router owning the app navigator, with the overlay
 /// mounted in `MaterialApp.router`'s builder — i.e. above that Router.
 class _AppRouterDelegate extends RouterDelegate<Object>

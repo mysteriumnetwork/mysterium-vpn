@@ -40,47 +40,18 @@ jobs:
       - name: Set up XCode
         run: sudo xcode-select --switch /Applications/Xcode_26.3.app
 
-      - name: Setup Flutter Version Management CLI
-        uses: flutter-actions/setup-fvm@v1.0
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Set up signing
+        uses: ./.github/actions/apple-signing
         with:
-          version: 4.0.5
-
-      - name: Install Flutter SDK
-        run: echo yes | fvm use
-
-      - name: Print Flutter SDK version
-        run: fvm flutter --version
-
-      - name: Install Codemagic CLI tools
-        run: |
-          python -m pip install codemagic-cli-tools
-          codemagic-cli-tools version
-          codemagic-cli-tools installed-tools
-
-      - name: Set up keychain
-        run: |
-          keychain initialize
-          keychain get-default
-
-      # Signing files are imported to keychain from:
-      #  ls -la ~/Library/MobileDevice/Provisioning\ Profiles
-      #  ls -la ~/Library/MobileDevice/Certificates/
-      - name: Fetch signing files
-        env:
-          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ vars.APPLE_APP_STORE_CONNECT_KEY_IDENTIFIER }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APPLE_APP_STORE_CONNECT_PRIVATE_KEY }}
-        run: |
-          app-store-connect fetch-signing-files "${{ inputs.bundle_id }}" --platform IOS --type IOS_APP_STORE --certificate-key "${{ secrets.APPLE_CERTIFICATE_PRIVATE_KEY }}" --create
-          keychain add-certificates
-
-      - name: Set up signing preferences on Xcode project
-        run: |
-          keychain list-certificates
-          xcode-project use-profiles --project ios/Runner.xcodeproj --export-options-plist ios/export_options.plist
-          git status
-          git diff
-          cat ios/export_options.plist
+          profiles: ${{ inputs.bundle_id }} IOS IOS_APP_STORE
+          directory: ios
+          issuer-id: ${{ vars.APPLE_APP_STORE_CONNECT_ISSUER_ID }}
+          key-id: ${{ vars.APPLE_APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          private-key: ${{ secrets.APPLE_APP_STORE_CONNECT_PRIVATE_KEY }}
+          certificate-key: ${{ secrets.APPLE_CERTIFICATE_PRIVATE_KEY }}
 
       - name: Install dependencies
         run: make init

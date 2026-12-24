@@ -14,7 +14,7 @@ class TooManyConnectionsBanner extends HookConsumerWidget {
     final connectionsLimitStore = ref.watch(connectionsLimitStorePOD);
 
     final handleToggleConnection = useHandleToggleConnection();
-    final isConnected = useComputedValue(() => vpnStore.isConnected);
+    final isConnected = useComputedValue(() => vpnStore.isConnected, [vpnStore]);
 
     Future<void> handleDisconnect() async {
       await handleToggleConnection();

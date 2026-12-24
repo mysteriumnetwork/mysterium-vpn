@@ -2,20 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'vpn_guard_test.mocks.dart';
+import '../support/mocks.dart';
 
 class _TestVpnGuard extends VpnGuard {
   _TestVpnGuard({required super.subscriptionStore, required super.authSessionStore});
 }
 
-@GenerateNiceMocks([MockSpec<SubscriptionStore>(), MockSpec<AuthSessionStore>()])
 void main() {
   late MockSubscriptionStore subscription;
   late MockAuthSessionStore session;

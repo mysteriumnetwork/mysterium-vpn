@@ -5,8 +5,8 @@ import 'package:mysterium_vpn/gen/assets.gen.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class RetryWdiget extends StatelessWidget {
-  const RetryWdiget({required this.onRetry, required this.error, required this.asset, super.key});
+class RetryWidget extends StatelessWidget {
+  const RetryWidget({required this.onRetry, required this.error, required this.asset, super.key});
 
   final VoidCallback onRetry;
   final dynamic error;
@@ -25,7 +25,7 @@ class RetryWdiget extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
-            error is Object ? resolveErrorMessage(error as Object) : S.current.somethingWentWrong,
+            resolveErrorMessage(error),
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,

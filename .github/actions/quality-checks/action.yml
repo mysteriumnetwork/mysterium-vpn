@@ -4,18 +4,10 @@ description: Lint, unit tests and a Linux build check. Needs a checkout and the 
 runs:
   using: composite
   steps:
-    - name: Setup Flutter Version Management CLI
-      uses: flutter-actions/setup-fvm@v1.0 #v1.0 is tag, v1 is branch
+    - name: Set up Flutter
+      uses: ./.github/actions/setup-flutter
       with:
-        version: 4.0.5
-
-    - name: Install Flutter SDK
-      shell: bash
-      run: echo yes | fvm use
-
-    - name: Print Flutter SDK version
-      shell: bash
-      run: fvm flutter --version
+        cache-sdk: "true"
 
     - name: Install Linux native build dependencies
       # cnativeapi (tray_manager/window_manager) builds native assets via a Dart
@@ -38,7 +30,7 @@ runs:
       run: |
         make generate-code
         if [ -n "$(git status --porcelain)" ]; then
-          echo "Uncommitted changes detected! Please run `fvm dart run build_runner build --delete-conflicting-outputs` and commit the changes."
+          echo 'Uncommitted changes detected! Please run `make generate` and commit the changes.'
           git status
           exit 1
         else

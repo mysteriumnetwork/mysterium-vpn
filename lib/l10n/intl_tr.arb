@@ -789,6 +789,8 @@
       }
     }
   },
+  "serverUnreachableError": "Sunucuya bağlanılamıyor. Lütfen internet bağlantını kontrol et ve tekrar dene.",
+  "@serverUnreachableError": {},
   "serviceUnavailableError": "Geçici ağ sorunları yaşıyoruz. Lütfen daha sonra tekrar dene..",
   "@serviceUnavailableError": {},
   "settingManageBtn": "Yönet",

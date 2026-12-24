@@ -4,7 +4,6 @@ import 'package:mysterium_vpn/stores/analytics/analytics_store.dart';
 
 part 'ip_refresh_exhaustion_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class IpRefreshExhaustionStore = _IpRefreshExhaustionStore with _$IpRefreshExhaustionStore;
 
 /// Tracks refresh presses for the current connection and surfaces a one-shot

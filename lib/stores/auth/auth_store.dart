@@ -22,7 +22,6 @@ import 'package:talker/talker.dart';
 
 part 'auth_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class AuthStore = _AuthStore with _$AuthStore;
 
 abstract class _AuthStore with Store {
@@ -81,12 +80,7 @@ abstract class _AuthStore with Store {
   void consumeAuthError() => _authError = null;
 
   @observable
-  bool marketingConsent = false;
-
-  @observable
   ObservableFuture<String?> signInFeature = ObservableFuture.value(null);
-  @observable
-  ObservableFuture<void> logoutFeature = ObservableFuture.value(null);
   @observable
   ObservableFuture<void> deleteAccountFeature = ObservableFuture.value(null);
   @observable
@@ -109,7 +103,6 @@ abstract class _AuthStore with Store {
 
           await verifyMagicLinkAndAuthenticate(appLink);
         } else {
-          Sentry.captureException(TokenAlreadyUsedException());
           _emitError(const AuthError(AuthErrorType.tokenAlreadyUsed));
         }
       });
@@ -171,7 +164,7 @@ abstract class _AuthStore with Store {
       }
 
       _logger.handle(e, stackTrace);
-      _emitError(AuthError(AuthErrorType.serverMessage, e.message));
+      _emitError(AuthError(AuthErrorType.apiError, e));
     } catch (e, stackTrace) {
       _logger.handle(e, stackTrace);
       _emitError(const AuthError(AuthErrorType.authenticationFailed));
@@ -186,7 +179,7 @@ abstract class _AuthStore with Store {
       authenticateFeature = pending;
       authTokens = await pending;
     } on ApiException catch (e) {
-      _emitError(AuthError(AuthErrorType.serverMessage, e.message));
+      _emitError(AuthError(AuthErrorType.apiError, e));
       return;
     } catch (e) {
       _emitError(const AuthError(AuthErrorType.authenticationFailed));
@@ -238,9 +231,7 @@ abstract class _AuthStore with Store {
 
   @action
   Future<void> logout({bool invalidateRemotely = true}) async {
-    logoutFeature = ObservableFuture(_authService.logout(invalidateRemotely: invalidateRemotely));
-
-    await logoutFeature;
+    await _authService.logout(invalidateRemotely: invalidateRemotely);
   }
 
   @action
@@ -272,9 +263,7 @@ abstract class _AuthStore with Store {
       this.email = email;
       return code;
     } catch (e) {
-      _emitError(
-        e is ApiException ? AuthError(AuthErrorType.serverMessage, e.message) : AuthError.generic,
-      );
+      _emitError(e is ApiException ? AuthError(AuthErrorType.apiError, e) : AuthError.generic);
 
       rethrow;
     }
@@ -365,8 +354,8 @@ abstract class _AuthStore with Store {
       deleteAccountFeature = ObservableFuture(_authService.deleteAccount());
 
       await deleteAccountFeature;
-    } catch (e) {
-      debugPrint(e.toString());
+    } catch (e, stack) {
+      _logger.handle(e, stack, 'Account deletion failed');
     }
   }
 

@@ -34,16 +34,13 @@ class _ExpiredOnceAdapter implements HttpClientAdapter {
 void main() {
   late Dio dio;
   late _ExpiredOnceAdapter adapter;
+  late Talker talker;
 
   setUp(() {
     adapter = _ExpiredOnceAdapter();
+    talker = Talker(settings: TalkerSettings(useConsoleLogs: false));
     dio = Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = adapter;
-    dio.interceptors.add(
-      RefreshTokenInterceptor(
-        dio: dio,
-        logger: Talker(settings: TalkerSettings(useConsoleLogs: false)),
-      ),
-    );
+    dio.interceptors.add(RefreshTokenInterceptor(dio: dio, logger: talker));
     refreshTokenCallback = () async {};
   });
 
@@ -96,5 +93,26 @@ void main() {
     await pumpEventQueue();
 
     expect(adapter.requests, hasLength(1));
+  });
+
+  group('an ended session is a warning, not an error report', () {
+    List<LogLevel?> levels() => talker.history.map((e) => e.logLevel).toList();
+
+    test('the refresh request itself refused', () async {
+      await expectLater(
+        dio.post<dynamic>('/token', data: {'grant_type': 'refresh_token'}),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(levels(), [LogLevel.warning]);
+    });
+
+    test('the refresh failing', () async {
+      refreshTokenCallback = () async => throw Exception('session rejected');
+
+      await expectLater(dio.get<dynamic>('/subscription'), throwsA(isA<DioException>()));
+
+      expect(levels(), [LogLevel.warning]);
+    });
   });
 }

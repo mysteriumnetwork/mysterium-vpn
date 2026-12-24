@@ -20,7 +20,7 @@ FutureOr<void> showPickerBottomSheet<T>({
   Key? Function(T)? itemKeyOf,
 }) => showBottomSheetDialog(
   context,
-  mobileConstraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+  mobileConstraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
   builder: (context) => _PickerSheet<T>(
     key: sheetKey,
     title: title,

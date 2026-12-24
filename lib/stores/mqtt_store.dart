@@ -9,7 +9,6 @@ import 'package:vpn_api/vpn_api.dart';
 // Include generated file
 part 'mqtt_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class MqttStore = _MqttStore with _$MqttStore;
 
 abstract class _MqttStore with Store {

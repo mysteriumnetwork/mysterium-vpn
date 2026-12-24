@@ -33,8 +33,8 @@ class HomeMobileScaffold extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(homeTabsStorePOD);
-    final selected = useComputedValue(() => store.selected);
-    final settingsSubPage = useComputedValue(() => store.settingsSubPage);
+    final selected = useComputedValue(() => store.selected, [store]);
+    final settingsSubPage = useComputedValue(() => store.settingsSubPage, [store]);
 
     final tabs = HomeTab.mobileTabs();
     final selectedIndex = tabs.indexOf(selected).clamp(0, tabs.length - 1);

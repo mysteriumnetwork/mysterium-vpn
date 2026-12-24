@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart' as dio;
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -18,20 +16,9 @@ import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/local/adapters/adapters.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'auth_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AuthRepository>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<AppLinks>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<Talker>(),
-  MockSpec<ABTestingStore>(),
-  MockSpec<DeviceIDStore>(),
-  MockSpec<SecureStorageService>(),
-])
 void main() {
   late AuthStore store;
   late MockAuthRepository authService;
@@ -50,6 +37,7 @@ void main() {
     RequestOptions(),
     'bad credentials',
     code: 400,
+    kind: ApiErrorKind.server,
     identifier: 'identifier',
     endpoint: '/auth',
     severity: ExceptionSeverity.low,
@@ -60,6 +48,7 @@ void main() {
     RequestOptions(),
     'invalid refresh token',
     code: 401,
+    kind: ApiErrorKind.server,
     identifier: 'identifier',
     endpoint: '/oauth/token',
     severity: ExceptionSeverity.low,
@@ -71,6 +60,7 @@ void main() {
     RequestOptions(),
     'invalid refresh token',
     code: 401,
+    kind: ApiErrorKind.server,
     identifier: 'identifier',
     endpoint: '/oauth/token',
     severity: ExceptionSeverity.low,
@@ -86,6 +76,7 @@ void main() {
     RequestOptions(),
     'Unable to connect to the server.',
     code: 1,
+    kind: ApiErrorKind.unreachable,
     identifier: 'identifier',
     endpoint: '/oauth/token',
     severity: ExceptionSeverity.low,
@@ -96,6 +87,7 @@ void main() {
     RequestOptions(),
     'too many requests',
     code: 4029,
+    kind: ApiErrorKind.tooManyRequests,
     identifier: 'identifier',
     endpoint: '/oauth/token',
     severity: ExceptionSeverity.low,
@@ -106,6 +98,7 @@ void main() {
     RequestOptions(),
     'service unavailable',
     code: 503,
+    kind: ApiErrorKind.unavailable,
     identifier: 'identifier',
     endpoint: '/oauth/token',
     severity: ExceptionSeverity.high,
@@ -307,10 +300,13 @@ void main() {
       verify(authService.deleteAccount()).called(1);
     });
 
-    test('swallows errors silently', () async {
-      when(authService.deleteAccount()).thenThrow(Exception('server fail'));
+    test('swallows errors but reports them', () async {
+      final error = Exception('server fail');
+      when(authService.deleteAccount()).thenThrow(error);
 
       await expectLater(store.deleteAccount(), completes);
+
+      verify(logger.handle(error, any, any)).called(1);
     });
   });
 

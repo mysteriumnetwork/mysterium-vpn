@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
-import 'promotional_content_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<RemoteConfigStore>()])
 void main() {
   late MockRemoteConfigStore mockRemoteConfigStore;
   late PromotionalContentStore store;

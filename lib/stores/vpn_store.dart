@@ -36,7 +36,9 @@ const String tunnelSetupTriggerPermissionFlow = 'permission_flow';
 const _teardownPollInterval = Duration(milliseconds: 50);
 const _teardownDeadline = Duration(seconds: 10);
 
-// ignore: library_private_types_in_public_api
+/// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
+const _engineStartDeadline = Duration(seconds: 10);
+
 class VpnStore = _VpnStore with _$VpnStore;
 
 abstract class _VpnStore extends VpnGuard with Store {
@@ -88,12 +90,7 @@ abstract class _VpnStore extends VpnGuard with Store {
        _wireguardRepository = wireguardRepository,
        _openVpnRepository = openVpnRepository,
        _vlessRepository = vlessRepository,
-       _vpnRepository = _repositoryFor(
-         protocolStore.protocol,
-         wireguard: wireguardRepository,
-         openVpn: openVpnRepository,
-         vless: vlessRepository,
-       ),
+       _engine = _Engine(protocolStore.protocol),
        _connectionDecisionStore = connectionDecisionStore,
        _ipRefreshExhaustionStore = ipRefreshExhaustionStore,
        _ipRefreshCooldownStore = ipRefreshCooldownStore,
@@ -104,11 +101,15 @@ abstract class _VpnStore extends VpnGuard with Store {
   // Services & Repositories
   final ExternalApiService _externalApiService;
   final MQTTService _mqtt;
-  VpnRepository _vpnRepository;
   final WireguardRepository _wireguardRepository;
   final OpenVpnRepository _openVpnRepository;
   final VlessRepository _vlessRepository;
   final Talker _logger;
+
+  /// The engine in use; the store's pick can be ahead of it during a switch.
+  _Engine _engine;
+
+  VpnRepository get _vpnRepository => _repositoryOf(_engine);
 
   // Stores
   final LocationsStore _locationsStore;
@@ -153,11 +154,20 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// without a queue a slow message could land after a newer one.
   Future<void> _connectionUpdates = Future<void>.value();
 
+  /// The latest protocol apply; each waits for the one before, so the last pick wins.
+  Completer<void> _protocolApply = Completer<void>()..complete();
+
+  /// Bumped per pick the store holds, so an apply a later pick overtook can tell.
+  int _protocolPicks = 0;
+
   @readonly
   VpnConnection? _vpnConnection;
 
   @readonly
   VpnConfig? _vpnConfig;
+
+  /// The engine the last config was fetched for.
+  _Engine? _configEngine;
 
   @readonly
   VpnConnectionStatus _connectionStatus = VpnConnectionStatus.disconnected;
@@ -199,6 +209,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// Whether [_tunnel] was read back from a previous run.
   bool _tunnelRestored = false;
 
+  /// Whether the tunnel has been up since the last connect began; it may be `connecting` again.
+  bool _tunnelWasUp = false;
+
   /// The switch in flight, when it began on a live tunnel.
   _TunnelSwitch? _switch;
 
@@ -212,22 +225,13 @@ abstract class _VpnStore extends VpnGuard with Store {
   final _switchFaults = TunnelSwitchFaults();
 
   @readonly
-  ObservableFuture<void>? _resolveConnectionLocationFuture;
-
-  @readonly
   ObservableFuture<VPNLocation?>? _fetchLocationFuture;
 
   @readonly
   ObservableFuture<VpnConfig>? _fetchConfigFuture;
 
   @readonly
-  ObservableFuture<void>? _disconnectAllDevicesFuture;
-
-  @readonly
   ObservableFuture<void>? _resetAppFuture;
-
-  @observable
-  RateConnectionMode? connectionRated;
 
   @observable
   bool _isDeviceLimitErrorShown = false;
@@ -312,10 +316,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
 
     // Set up protocol change reaction
-    _protocolReactionDisposer = reaction<ProtocolType>(
-      (_) => _protocolStore.protocol,
-      _applyProtocol,
-    );
+    _protocolReactionDisposer = reaction<ProtocolType>((_) => _protocolStore.protocol, _followPick);
 
     _connectedReactionDisposer = reaction<bool>(
       (_) => _connectionStatus == VpnConnectionStatus.connected,
@@ -349,6 +350,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       _settings.clearConnectedAt().ignore();
       return;
     }
+    _tunnelWasUp = true;
     _disconnectReason = VpnDisconnectReason.user;
     // A stamp persisted by a previous run means this session was already up
     // before launch — keep its original start time so the clock survives
@@ -370,106 +372,240 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   /// Exhaustive so a new [ProtocolType] fails to compile rather than silently
   /// falling back to another protocol's repository.
-  static VpnRepository _repositoryFor(
-    ProtocolType protocol, {
-    required WireguardRepository wireguard,
-    required OpenVpnRepository openVpn,
-    required VlessRepository vless,
-  }) => switch (protocol) {
-    ProtocolType.wireguard => wireguard,
-    ProtocolType.openvpn => openVpn,
-    ProtocolType.vless => vless,
+  VpnRepository _repositoryOf(_Engine engine) => switch (engine.protocol) {
+    ProtocolType.wireguard => _wireguardRepository,
+    ProtocolType.openvpn => _openVpnRepository,
+    ProtocolType.vless => _vlessRepository,
   };
 
   /// Swaps [_vpnRepository] to match [protocol], tearing down any live tunnel
   /// first. Idempotent: returns immediately when the repository already
   /// matches, which is what lets the protocol reaction and an explicit
   /// caller both run without doubling the work.
+  ///
+  /// Returns false when a later pick overtook it.
   @action
-  Future<void> _applyProtocol(
+  Future<bool> _applyProtocol(
     ProtocolType protocol, {
     VpnDisconnectReason reason = VpnDisconnectReason.user,
+    bool stored = true,
+    bool beforeConnect = false,
   }) async {
-    final newRepository = _repositoryFor(
-      protocol,
-      wireguard: _wireguardRepository,
-      openVpn: _openVpnRepository,
-      vless: _vlessRepository,
-    );
-    if (identical(newRepository, _vpnRepository)) {
-      _logger.info('Protocol is already set to: ${protocol.name}, no change needed');
-      return;
+    if (stored) {
+      _protocolPicks++;
     }
-    _logger.info('Protocol changed to: ${protocol.name}');
+    final pick = _protocolPicks;
+    bool overtaken() => pick != _protocolPicks;
+    final earlier = _protocolApply.future;
+    final settled = _protocolApply = Completer<void>();
+    try {
+      await earlier;
+      if (overtaken()) {
+        return false;
+      }
+      final previous = _engine;
+      if (protocol == previous.protocol && !previous.startFailed) {
+        _logger.info('Protocol is already set to: ${protocol.name}, no change needed');
+        return true;
+      }
+      _logger.info('Protocol changed to: ${protocol.name}');
 
-    // If currently connected, disconnect before switching
-    if (isConnected || isLoading) {
-      _logger.info('Disconnecting before protocol switch');
-      await disconnectTunnel(reason: reason);
+      // The connect in flight counts as loading, so only the status tells there.
+      final tunnelUp = beforeConnect
+          ? vpnStatus != VpnConnectionStatus.disconnected
+          : isConnected || isLoading;
+      if (tunnelUp) {
+        _logger.info('Disconnecting before protocol switch');
+        try {
+          await disconnectTunnel(reason: reason);
+        } catch (e, stackTrace) {
+          if (!beforeConnect) {
+            rethrow;
+          }
+          // Failing again, it would keep the connect on the engine the user left.
+          _logger.warning('Teardown before a connect failed, switching anyway', e, stackTrace);
+        }
+        if (overtaken()) {
+          return false;
+        }
+      }
+
+      final engine = _engine = _Engine(protocol);
+      try {
+        await _startEngine(engine);
+      } catch (_) {
+        if (stored) {
+          // A new one, so that what is left of this start ends.
+          _engine = _Engine(protocol)..startFailed = true;
+        } else {
+          // The store still names the previous one, and its tunnel is down.
+          _engine = previous;
+          _connectionStatus = VpnConnectionStatus.disconnected;
+        }
+        rethrow;
+      }
+      return !overtaken();
+    } finally {
+      settled.complete();
     }
+  }
 
-    _vpnRepository = newRepository;
-
-    // Reinitialize the new repository if authenticated
-    await _handleAuthStatusChange(_authSessionStore.status);
+  /// Applies the stored pick; its callers cannot act on a failure, so it is only logged.
+  Future<void> _followPick(ProtocolType protocol, {bool beforeConnect = false}) async {
+    try {
+      await _applyProtocol(
+        protocol,
+        reason: beforeConnect ? VpnDisconnectReason.reconnect : VpnDisconnectReason.user,
+        beforeConnect: beforeConnect,
+      );
+    } catch (e, stackTrace) {
+      _logger.warning('Switching to ${protocol.name} failed', e, stackTrace);
+    }
   }
 
   /// Persists [protocol], swaps the repository, and restores the session the
   /// user had: same location, intent and target IP.
   ///
-  /// Returns whether the user ended up connected on [protocol] — trivially true
-  /// when the tunnel was already down and there was nothing to restore. A failed
-  /// reconnect surfaces through `connectionError` like any other connect failure.
+  /// A failed reconnect surfaces through `connectionError` like any other connect failure.
+  /// Throws if [protocol] fails to start, leaving the previous one selected, unless overtaken.
   @action
-  Future<bool> switchProtocolAndReconnect(ProtocolType protocol) async {
+  Future<ProtocolSwitchOutcome> switchProtocolAndReconnect(ProtocolType protocol) async {
     // Captured up front — the teardown inside _applyProtocol clears all three.
     final wasConnected = isConnected;
     final location = _sessionRetargetLocation;
     final intent = _userIntentsStore.userIntent;
     final targetIp = _requestedTargetIp;
 
+    // _userConnectEpoch only advances in _logConnectionSuccess, so it is the
+    // one signal that distinguishes a completed connect from a failed one —
+    // _vpnConnection still holds the previous session after a failed attempt.
+    Future<bool> reconnect() async {
+      final epochBefore = _userConnectEpoch;
+      try {
+        await manageConnection(
+          location: location,
+          intent: intent,
+          targetIp: targetIp,
+          isSessionRestore: true,
+        );
+      } catch (e, stackTrace) {
+        // With another protocol picked by now, it says nothing about this one.
+        if (_protocolStore.protocol == protocol) {
+          rethrow;
+        }
+        _logger.warning('Reconnect after a protocol switch failed', e, stackTrace);
+      }
+      // A connect the user tapped makes that call a no-op, and stands in for it.
+      await asyncWhen((_) => _inFlightAction == null);
+      return _userConnectEpoch > epochBefore;
+    }
+
     // Swap before persisting: _applyProtocol owns the teardown, and the reaction
     // that setProtocol then fires hits its idempotent guard instead of racing.
     // App-initiated, not user: ReviewPromptStore treats a `user` teardown as a
     // completed session and would ask for a review right after a failed network.
-    await _applyProtocol(protocol, reason: VpnDisconnectReason.appInitiated);
+    final picks = _protocolPicks;
+    final bool applied;
+    try {
+      applied = await _applyProtocol(
+        protocol,
+        reason: VpnDisconnectReason.appInitiated,
+        stored: false,
+      );
+    } catch (e, stackTrace) {
+      if (picks == _protocolPicks) {
+        rethrow;
+      }
+      // Overtaken, so it only matters if it rules out later offers.
+      _logger.warning('Switching to ${protocol.name} failed after a later pick', e, stackTrace);
+      _udpBlockedSuggestionStore.onOpenVpnError(e);
+      return ProtocolSwitchOutcome.superseded;
+    }
+    if (!applied) {
+      return ProtocolSwitchOutcome.superseded;
+    }
     await _protocolStore.setProtocol(protocol);
-
-    if (!wasConnected) {
-      return true;
+    final selected = _protocolStore.protocol;
+    if (selected != protocol) {
+      // Turned down, e.g. its flag went off while the offer was open.
+      final restored = await _applyProtocol(selected, reason: VpnDisconnectReason.appInitiated);
+      if (restored && wasConnected) {
+        await reconnect();
+      }
+      return ProtocolSwitchOutcome.superseded;
     }
 
-    // _userConnectEpoch only advances in _logConnectionSuccess, so it is the
-    // one signal that distinguishes a completed connect from a failed one —
-    // _vpnConnection still holds the previous session after a failed attempt.
-    final epochBefore = _userConnectEpoch;
-    await manageConnection(
-      location: location,
-      intent: intent,
-      targetIp: targetIp,
-      isSessionRestore: true,
+    final reconnected = !wasConnected || await reconnect();
+    // A pick made during the reconnect took over, whether or not the connect landed.
+    if (_protocolStore.protocol != protocol) {
+      return ProtocolSwitchOutcome.superseded;
+    }
+    return reconnected ? ProtocolSwitchOutcome.switched : ProtocolSwitchOutcome.notReconnected;
+  }
+
+  /// Starts [engine] within a limit, as later picks wait on it.
+  Future<void> _startEngine(_Engine engine) async {
+    if (_authSessionStore.status != AuthStatus.authenticated) {
+      return;
+    }
+    final name = engine.protocol.name;
+    await _repositoryOf(engine).init().timeout(
+      _engineStartDeadline,
+      onTimeout: () => throw TimeoutException('$name did not start', _engineStartDeadline),
     );
-    return _userConnectEpoch > epochBefore;
+    await _initTunnel(engine).timeout(
+      _engineStartDeadline,
+      onTimeout: () =>
+          throw TimeoutException('$name tunnel check did not return', _engineStartDeadline),
+    );
+  }
+
+  Future<void> _awaitQueuedApplies() async {
+    while (!_protocolApply.isCompleted) {
+      await _protocolApply.future;
+    }
+  }
+
+  /// Waits out queued applies, then applies a pick that none of them did, and again if overtaken.
+  Future<void> _catchUpWithPick() async {
+    int? tried;
+    while (true) {
+      await _awaitQueuedApplies();
+      final selected = _protocolStore.protocol;
+      final caughtUp = selected == _engine.protocol && !_engine.startFailed;
+      // Once per pick, or one that keeps failing would never end.
+      if (caughtUp || tried == _protocolPicks) {
+        return;
+      }
+      final followed = _followPick(selected, beforeConnect: true);
+      tried = _protocolPicks;
+      await followed;
+    }
   }
 
   Future<void> _handleAuthStatusChange(AuthStatus status) async {
     if (status == AuthStatus.authenticated) {
-      await _vpnRepository.init();
-      await _initTunnel();
+      final engine = _engine;
+      await _repositoryOf(engine).init();
+      try {
+        await _initTunnel(engine);
+      } catch (e) {
+        _logger.handle(e);
+      }
     }
   }
 
+  /// Stops at the first step that finds [engine] replaced, as the new one has its own check.
   @action
-  Future<void> _initTunnel() async {
-    try {
-      final isConfigured = await _vpnRepository.isTunnelConfigured();
-      if (isConfigured) {
-        await _setupAndListenToConnectionStatus();
-      } else if (Platform.isWindows) {
-        await setupTunnel();
-      }
-    } catch (e) {
-      _logger.handle(e);
+  Future<void> _initTunnel(_Engine engine) async {
+    final isConfigured = await _repositoryOf(engine).isTunnelConfigured();
+    if (engine != _engine) {
+      return;
+    }
+    if (isConfigured) {
+      await _setupAndListenToConnectionStatus(engine);
+    } else if (Platform.isWindows) {
+      await setupTunnel();
     }
   }
 
@@ -487,12 +623,18 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// [trigger] separates the permission-dialog funnel from the Windows
   /// auto-setup paths, which run without a dialog.
   Future<void> setupTunnel({String trigger = tunnelSetupTriggerAuto}) async {
+    final engine = _engine;
     try {
-      await _vpnRepository.setupTunnel();
-      await _setupAndListenToConnectionStatus();
+      await _repositoryOf(engine).setupTunnel();
+      if (engine != _engine) {
+        return;
+      }
+      await _setupAndListenToConnectionStatus(engine);
       _analyticsStore.logTunnelSetupSucceeded(trigger: trigger).ignore();
     } catch (e) {
-      _handleTunnelSetupError(e, trigger);
+      if (engine == _engine) {
+        _handleTunnelSetupError(e, trigger);
+      }
       rethrow;
     }
   }
@@ -520,9 +662,12 @@ abstract class _VpnStore extends VpnGuard with Store {
       _analyticsStore.logTunnelPermissionDecision(accepted: accepted).ignore();
 
   @action
-  Future<void> _setupAndListenToConnectionStatus() async {
+  Future<void> _setupAndListenToConnectionStatus(_Engine engine) async {
     _connectingLocation = null;
-    final status = await _vpnRepository.currentStatus();
+    final status = await _repositoryOf(engine).currentStatus();
+    if (engine != _engine) {
+      return;
+    }
     // Tunnel down at launch — drop any stale connectedAt stamp left by a
     // previous run so a later connect doesn't restore it.
     if (status != VpnConnectionStatus.connected) {
@@ -533,43 +678,51 @@ abstract class _VpnStore extends VpnGuard with Store {
       _tunnelRestored = _tunnel != null;
     }
     _connectionStatus = status;
+    await _listenToConnectionStatusChanges(engine);
 
     await _recentLocationsStore.future;
 
-    if (_connectionStatus == VpnConnectionStatus.connected) {
-      await _resolveExistingConnection();
+    // A tunnel found up may have begun to reconnect since.
+    final up =
+        _connectionStatus == VpnConnectionStatus.connected ||
+        (status == VpnConnectionStatus.connected &&
+            _connectionStatus == VpnConnectionStatus.connecting);
+    if (engine == _engine && up) {
+      // Not awaited: a slow network can hold the lookup for longer than a start may take.
+      final lookup = _resolveExistingConnection(engine);
+      unawaited(lookup.catchError((Object e) => _logger.warning('IP lookup failed: $e')));
     }
-
-    await _listenToConnectionStatusChanges();
   }
 
-  Future<void> _resolveExistingConnection() async {
+  Future<void> _resolveExistingConnection(_Engine engine) async {
     final location = potentialLocation;
     _connectingLocation = location;
 
     try {
-      _resolveConnectionLocationFuture = ObservableFuture(
-        _checkConnectionQuality(
-          checkLocation: () => _resolveIPAddress(location),
-          location: location!,
-          hash: _vpnConfig?.hash ?? '',
-        ),
-      );
-      await _resolveConnectionLocationFuture;
       // Tunnel was already up when the app launched: seed the exhaustion store
       // so refresh-IP presses are tracked this session (no fresh connect fired).
-      _ipRefreshExhaustionStore.onConnected(location);
+      _ipRefreshExhaustionStore.onConnected(location!);
+      await _checkConnectionQuality(
+        checkLocation: () => _resolveIPAddress(location, existing: true),
+        location: location,
+        hash: _vpnConfig?.hash ?? '',
+      );
     } catch (e) {
-      await disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
+      if (engine == _engine) {
+        await disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
+      }
     }
   }
 
-  Future<void> _listenToConnectionStatusChanges() async {
+  Future<void> _listenToConnectionStatusChanges(_Engine engine) async {
     // A protocol switch re-enters this; without the cancel the old repository's
     // listener stays live and keeps polling the wrong platform channel. Awaited
     // so the old listener can't clobber _connectionStatus after the swap.
     await _connectionStatusStream?.cancel();
-    final stream = _vpnRepository.statusStream();
+    if (engine != _engine) {
+      return;
+    }
+    final stream = _repositoryOf(engine).statusStream();
     _connectionStatusStream = stream.listenSafely(logger: _logger, context: 'Tunnel status', (
       status,
     ) async {
@@ -577,26 +730,44 @@ abstract class _VpnStore extends VpnGuard with Store {
       // already connected (race between the connect handshake and the status
       // stream). Poll the real status and short-circuit so we don't clobber
       // the connected state with a delayed transitional event.
-      final checkStatus = await _vpnRepository.currentStatus();
+      final checkStatus = await _repositoryOf(engine).currentStatus();
+      // The one picked since may have a session of its own, which this says nothing about.
+      if (engine != _engine && _engine.listening) {
+        return;
+      }
       if (checkStatus == VpnConnectionStatus.connected) {
+        // The reaction misses it if the status is still `connected` from the last tunnel.
+        _tunnelWasUp = true;
+        _connectionStatus = checkStatus;
+        return;
+      }
+      if (status == VpnConnectionStatus.connected) {
+        _tunnelWasUp = true;
+      }
+      final tornDown =
+          status == VpnConnectionStatus.disconnecting || status == VpnConnectionStatus.disconnected;
+      // Already starting again (a connect restarted the service): that teardown is stale.
+      if (tornDown && checkStatus == VpnConnectionStatus.connecting) {
         _connectionStatus = checkStatus;
         return;
       }
       if (status == VpnConnectionStatus.disconnecting) {
-        _clearConnectionData();
+        _vpnConnection = null;
         // A teardown cannot start from `disconnected`, so the event is stale.
         // Writing it re-sticks the UI with nothing left to clear it.
         if (_connectionStatus == VpnConnectionStatus.disconnected) {
           return;
         }
+      } else if (status == VpnConnectionStatus.disconnected &&
+          (_tunnelWasUp || _connectionStatus == VpnConnectionStatus.connected)) {
+        // Not before it was up: Android OpenVPN repeats `disconnected` into the next connect.
+        _vpnConnection = null;
       }
       _connectionStatus = status;
     });
-  }
-
-  void _clearConnectionData() {
-    _vpnConnection = null;
-    connectionRated = null;
+    engine
+      ..listening = true
+      ..startFailed = false;
   }
 
   /// Byte counters from whichever protocol is active — `_vpnRepository` is
@@ -605,7 +776,10 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   Future<VpnConnectionStatus> checkTunnelStatus() async {
     try {
-      return await _vpnRepository.currentStatus();
+      return await _vpnRepository.currentStatus().timeout(_engineStartDeadline);
+    } on TimeoutException {
+      // Not `unknown`, which a connect goes on from.
+      rethrow;
     } catch (e, stackTrace) {
       // Polled during teardown, where reporting inline is what pins the main thread.
       _logger.warning('Tunnel status check failed', e, stackTrace);
@@ -680,6 +854,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     if (gatePlan) {
       checkPlanSupportsLocation(location);
     }
+    await _catchUpWithPick();
+    // Labelled with the engine it started on, even if a pick swaps it midway.
+    final engine = _engine.protocol;
     await _validateConnectionPrerequisites();
     if (gatePlan) {
       // The plan is often unknown on the way in, so decide again on the config.
@@ -702,14 +879,14 @@ abstract class _VpnStore extends VpnGuard with Store {
     var succeeded = false;
     try {
       await _executeConnection(refreshIP, targetIp: targetIp);
-      _logConnectionSuccess(refreshIP);
+      _logConnectionSuccess(refreshIP, protocol: engine);
       succeeded = true;
     } on TimeoutException catch (e, stackTrace) {
-      _handleConnectionTimeout(e, stackTrace);
+      _handleConnectionTimeout(e, stackTrace, protocol: engine);
     } on OperationCancelledException {
       _handleOperationCancelled();
     } catch (e, stackTrace) {
-      _handleConnectionError(e, stackTrace);
+      _handleConnectionError(e, stackTrace, protocol: engine);
     } finally {
       _stopwatch.stop();
       _isSwitching = false;
@@ -745,7 +922,7 @@ abstract class _VpnStore extends VpnGuard with Store {
           exposedTime: attempt.exposed.elapsed,
           isRefresh: refreshIP,
           restored: attempt.restored,
-          protocol: _protocolStore.protocol,
+          protocol: engine,
         )
         .ignore();
   }
@@ -755,7 +932,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
     final bool isConfigured;
     try {
-      isConfigured = await _vpnRepository.isTunnelConfigured();
+      isConfigured = await _vpnRepository.isTunnelConfigured().timeout(_engineStartDeadline);
     } catch (e, stackTrace) {
       // A check that failed is not a missing configuration. Treating the two
       // alike is what asked users to re-grant permission they already had.
@@ -771,6 +948,11 @@ abstract class _VpnStore extends VpnGuard with Store {
       } else {
         throw const TunnelSetupRequiredException();
       }
+    }
+    // Nothing listens to its status, so a tunnel it brought up would not show.
+    if (_engine.startFailed) {
+      _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
+      throw const TunnelCheckFailedException();
     }
   }
 
@@ -862,7 +1044,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
   }
 
-  void _logConnectionSuccess(bool refreshIP) {
+  void _logConnectionSuccess(bool refreshIP, {required ProtocolType protocol}) {
     _stopwatch.stop();
     if (!refreshIP) {
       _userConnectEpoch++;
@@ -872,7 +1054,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         location: _vpnConnection!.location,
         time: _stopwatch.elapsed,
         isRefresh: refreshIP,
-        protocol: _protocolStore.protocol,
+        protocol: protocol,
       );
       if (refreshIP) {
         // At the limit the backend keeps the IP, so nothing was used up.
@@ -906,14 +1088,15 @@ abstract class _VpnStore extends VpnGuard with Store {
     TimeoutException() => 'connectionTimeout',
     UnavailableLocationException() => 'locationUnavailable',
     DeviceLimitReachedException() => 'deviceLimitReached',
-    _ => _isTooManyRequests(errorCode) ? 'tooManyRequests' : 'failedToConnect($errorCode)',
+    ApiException(kind: ApiErrorKind.tooManyRequests) => 'tooManyRequests',
+    _ => 'failedToConnect($errorCode)',
   };
 
-  // Matches ApiErrorsInterceptor: both the backend 4029 and HTTP 429 mean
-  // "too many requests".
-  bool _isTooManyRequests(int errorCode) => errorCode == 4029 || errorCode == 429;
-
-  void _handleConnectionTimeout(TimeoutException e, StackTrace stackTrace) {
+  void _handleConnectionTimeout(
+    TimeoutException e,
+    StackTrace stackTrace, {
+    required ProtocolType protocol,
+  }) {
     _userIntentsStore.userIntent = null;
     _logger.handle(e);
     Sentry.captureException(e, stackTrace: stackTrace);
@@ -926,7 +1109,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       errorType: e.runtimeType.toString(),
       errorCode: errorCode,
       errorMessage: _connectFailureLabel(e, errorCode),
-      protocol: _protocolStore.protocol,
+      protocol: protocol,
     );
   }
 
@@ -935,7 +1118,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     _logger.info('Operation cancelled by user');
   }
 
-  void _handleConnectionError(Object e, StackTrace stackTrace) {
+  void _handleConnectionError(Object e, StackTrace stackTrace, {required ProtocolType protocol}) {
     _userIntentsStore.userIntent = null;
     _logger.handle(e, stackTrace);
     Sentry.captureException(e, stackTrace: stackTrace);
@@ -954,7 +1137,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       errorType: e.runtimeType.toString(),
       errorCode: errorCode,
       errorMessage: _connectFailureLabel(e, errorCode),
-      protocol: _protocolStore.protocol,
+      protocol: protocol,
     );
   }
 
@@ -970,10 +1153,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   // from the snackbar.
   VpnError? _buildConnectionError(Object e, int errorCode) => switch (e) {
     UnavailableLocationException() || DeviceLimitReachedException() => null,
-    _ =>
-      _isTooManyRequests(errorCode)
-          ? const VpnError(VpnErrorType.tooManyRequests)
-          : VpnError(VpnErrorType.failedToConnect, errorCode: errorCode),
+    ApiException(kind: ApiErrorKind.tooManyRequests) => const VpnError(
+      VpnErrorType.tooManyRequests,
+    ),
+    _ => VpnError(VpnErrorType.failedToConnect, errorCode: errorCode),
   };
 
   // ==================== Connection Completion ====================
@@ -1088,8 +1271,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     await _switchFaults.afterAnswer(dropTunnel: _dropTunnel);
     if (next == _NextConfig.running) {
-      // That connection is over, rating included; the target shows until the next one lands.
-      _clearConnectionData();
+      // That connection is over; the target shows until the next one lands.
+      _vpnConnection = null;
     }
     return next;
   }
@@ -1109,8 +1292,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     _switch?.path = TunnelSwitchPath.swapped;
     _rememberTunnel(_fingerprint(config, dnsAddress));
-    // That connection is over, rating included, as when the gateway keeps the tunnel.
-    _clearConnectionData();
+    // That connection is over, as when the gateway keeps the tunnel.
+    _vpnConnection = null;
     return true;
   }
 
@@ -1198,6 +1381,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     _isDeviceLimitErrorShown = false;
 
     final askedForNewIp = refreshIP || _refreshIPStore.refreshIPConnection;
+    _configEngine = _engine;
     _fetchConfigFuture = ObservableFuture(
       _vpnRepository.fetchVpnConfig(
         countryOriginate: realIpInfo?.country,
@@ -1285,10 +1469,19 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> _connectToTunnel() async {
+    // A pick made since the checks swaps the engine, and may still be starting it.
+    await _awaitQueuedApplies();
+    if (_engine.startFailed) {
+      throw const TunnelCheckFailedException();
+    }
+    if (_engine != _configEngine) {
+      throw OperationCancelledException();
+    }
     final config = _vpnConfig!;
     final dnsAddress = _dnsStore.dnsAddress;
     // A connect can fail after the platform took the config, so the old one no longer holds.
     _forgetTunnel();
+    _tunnelWasUp = false;
     Future<void> connect() => _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
     // Only a switch that began on a live tunnel can be faulted.
     await (_switch == null
@@ -1307,16 +1500,12 @@ abstract class _VpnStore extends VpnGuard with Store {
     // Recents remember what was asked for, not the node the backend assigned.
     final recentLocation = _planTargetableLocation(requestedLocation ?? connectedLocation);
 
-    _resolveConnectionLocationFuture = ObservableFuture(
-      _checkConnectionQuality(
-        checkLocation: () => _updateConnectionIP(connectedLocation),
-        location: connectedLocation,
-        recentLocation: recentLocation,
-        hash: _vpnConfig?.hash ?? '',
-      ),
+    await _checkConnectionQuality(
+      checkLocation: () => _updateConnectionIP(connectedLocation),
+      location: connectedLocation,
+      recentLocation: recentLocation,
+      hash: _vpnConfig?.hash ?? '',
     );
-
-    await _resolveConnectionLocationFuture!;
   }
 
   /// Narrows a location the backend chose for us to one the plan can target.
@@ -1359,12 +1548,20 @@ abstract class _VpnStore extends VpnGuard with Store {
     await checkLocation();
   }
 
-  Future<void> _resolveIPAddress(VPNLocation? location) async {
+  /// The lookup for an [existing] tunnel can overlap a connect, which it must not tear down.
+  Future<void> _resolveIPAddress(VPNLocation? location, {bool existing = false}) async {
+    final engine = _engine;
+    final session = _connectionSession;
     final ipAddress = await _externalApiService.getIPAddress();
+    if (engine != _engine || session != _connectionSession) {
+      return;
+    }
 
     if (ipAddress != null && ipAddress.isNotEmpty) {
       _vpnConnection = _vpnConnection?.copyWith(connectionIP: ipAddress);
-    } else if ((_vpnConnection?.connectionIP.isEmpty ?? true) && _connectingLocation == location) {
+    } else if (!(existing && _inFlightAction != null) &&
+        (_vpnConnection?.connectionIP.isEmpty ?? true) &&
+        _connectingLocation == location) {
       await disconnectTunnel(reason: VpnDisconnectReason.user);
       _vpnConnection = null;
     }
@@ -1415,18 +1612,6 @@ abstract class _VpnStore extends VpnGuard with Store {
 
     _connectionKilledSub?.cancel();
     _connectionKilledSub = null;
-  }
-
-  @action
-  Future<void> disconnectAllDevices() async {
-    try {
-      _disconnectAllDevicesFuture = ObservableFuture(_vpnRepository.disconnectAllDevices());
-      await disconnectTunnel(reason: VpnDisconnectReason.user);
-      await _disconnectAllDevicesFuture;
-    } catch (e) {
-      _logger.handle(e);
-      rethrow;
-    }
   }
 
   // ==================== MQTT & Monitoring ====================
@@ -1562,32 +1747,22 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   @action
   Future<void> resetApp() async {
-    try {
-      _resetAppFuture = ObservableFuture(_vpnRepository.resetApp());
-      await _resetAppFuture;
-    } catch (e) {
-      rethrow;
-    }
+    _resetAppFuture = ObservableFuture(_vpnRepository.resetApp());
+    await _resetAppFuture;
   }
+}
 
-  @action
-  Future<void> submitRateConnection({
-    required RateConnectionMode mode,
-    required String? reasons,
-    required String? feedback,
-  }) async {
-    assert(_vpnConnection != null, 'VPN connection must not be null');
+/// An engine as started; a swap makes a new one, so work left from an earlier start can tell.
+class _Engine {
+  _Engine(this.protocol);
 
-    await _vpnRepository.rateConnection(
-      mode: mode,
-      reasons: reasons,
-      feedback: feedback,
-      country: _vpnConnection!.location.id,
-      ipType: _vpnConnection!.location.ipType.name,
-    );
+  final ProtocolType protocol;
 
-    connectionRated = mode;
-  }
+  /// Whether the store listens to its status; until then, a tunnel it brings up does not show.
+  bool listening = false;
+
+  /// Whether it still lacks that listener after a failed start, so a connect starts it again.
+  bool startFailed = false;
 }
 
 /// What the config fetched for a switch means for the tunnel the switch began on.

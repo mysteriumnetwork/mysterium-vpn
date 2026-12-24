@@ -1,16 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/observers/crashlytics_talker_observer.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:talker/talker.dart';
 
-import 'crashlytics_talker_observer_test.mocks.dart';
+import '../../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<AnalyticsStore>()])
 void main() {
   late MockAnalyticsStore analyticsStore;
   late CrashlyticsLoggerObserver observer;
@@ -62,6 +59,7 @@ void main() {
         RequestOptions(),
         'boom',
         code: 500,
+        kind: ApiErrorKind.server,
         identifier: 'id',
         endpoint: '/a',
         severity: ExceptionSeverity.medium,

@@ -4,30 +4,18 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talker/talker.dart';
 
-import 'notifier_registration_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<AuthSessionStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<NotificationsRepository>(),
-  MockSpec<NotifierService>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<Connectivity>(),
-  MockSpec<RemoteConfigStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

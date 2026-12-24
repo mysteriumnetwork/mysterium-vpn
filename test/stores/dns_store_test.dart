@@ -1,21 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/auth_status.dart';
 import 'package:mysterium_vpn/common/enums/blocker_type.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'dns_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<ConnectionSettingsRepository>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<Talker>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<SubscriptionStore>(),
-])
 void main() {
   late MockConnectionSettingsRepository mockLocalDBService;
   late MockRemoteConfigStore mockRemoteConfigStore;
@@ -54,7 +44,7 @@ void main() {
       when(mockLocalDBService.malwareContentBlocker()).thenThrow(Exception('fail'));
       final result = await store.getMalwareContentBlocker();
       expect(result, isFalse);
-      verify(mockLogger.handle(any)).called(1);
+      verify(mockLogger.handle(any, any)).called(1);
     });
   });
 
@@ -70,7 +60,7 @@ void main() {
       when(mockLocalDBService.notSafeContentBlocker()).thenThrow(Exception('fail'));
       final result = await store.getNotSafeContentBlocker();
       expect(result, isFalse);
-      verify(mockLogger.handle(any)).called(1);
+      verify(mockLogger.handle(any, any)).called(1);
     });
   });
 

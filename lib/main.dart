@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -15,6 +17,7 @@ void main() async {
     (options) {
       options
         ..dsn = Env.sentryDsn
+        ..environment = Env.flavor.name.toLowerCase()
         ..sendClientReports = true
         ..maxRequestBodySize = MaxRequestBodySize.small
         ..beforeSend = _sentryBeforeSend;
@@ -24,6 +27,7 @@ void main() async {
       await initializer.init();
       initializer.logger.log('App started in ${Env.flavor.name} mode\nBase URL ${Env.baseUrl}');
       runApp(initializer.getApp());
+      unawaited(removeLaunchSplash());
     },
   );
 }

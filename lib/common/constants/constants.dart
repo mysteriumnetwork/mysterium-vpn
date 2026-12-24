@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -9,25 +7,14 @@ import 'package:latlong2/latlong.dart';
 const kFallbackLocale = Locale('en');
 
 const String ksemiAnnualPlan = 'plan_6_months';
-const String kMonthlyPlan = 'plan_monthly';
-const String kAnnualPlan = 'plan_yearly';
 
 const String kPopularPlan = ksemiAnnualPlan;
-List<String> kProductIds = <String>[kMonthlyPlan, ksemiAnnualPlan, kAnnualPlan];
 
 //scaffold messenger key used globally
 final GlobalKey<ScaffoldMessengerState> snackbarKey = GlobalKey<ScaffoldMessengerState>();
 
 const privacyPolicyUrl = 'https://www.mysteriumvpn.com/privacy-policy-vpn';
 const termsOfServiceUrl = 'https://www.mysteriumvpn.com/terms-conditions-vpn';
-const subscriptionInfoUrlGooglePlay = 'https://www.mysteriumvpn.com/google-play-subscription-faq';
-const subscriptionInfoUrlAppStore = 'https://www.mysteriumvpn.com/ios-subscription-faq';
-const subscriptionInfoOtherUrl = 'https://www.mysteriumvpn.com/subscription-faq';
-final subscriptionInfoUrl = Platform.isIOS || Platform.isMacOS
-    ? subscriptionInfoUrlAppStore
-    : Platform.isAndroid
-    ? subscriptionInfoUrlGooglePlay
-    : subscriptionInfoOtherUrl;
 const windowsGithubDownloadLink =
     'https://github.com/mysteriumnetwork/mysterium-vpn-release/releases/latest/download/MysteriumVPN.msix';
 const String androidBundleId = 'mysteriumvpn';

@@ -4,29 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/views/locations/components/components.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
-import 'favorite_ips_sliver_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<FavoriteIpsStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<VpnStore>(),
-  MockSpec<ConnectionDisplayStore>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<BannersStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

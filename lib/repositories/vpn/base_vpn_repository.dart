@@ -2,9 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/repositories/vpn/vpn_repository.dart';
 import 'package:mysterium_vpn/services/api/api_service.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:talker/talker.dart';
-import 'package:vpn_api/vpn_api.dart';
 
 /// Bounds the disconnect notification, so a late one cannot outlive a quick
 /// reconnect.
@@ -37,29 +35,6 @@ abstract class BaseVpnRepository implements VpnRepository {
   bool stoppable(VpnConnectionStatus status) =>
       status == VpnConnectionStatus.connected || status == VpnConnectionStatus.connecting;
 
-  /// Rate the VPN connection by sending the relevant data to the API.
-  @override
-  Future<void> rateConnection({
-    required String ipType,
-    required String country,
-    required String? feedback,
-    required String? reasons,
-    required RateConnectionMode mode,
-  }) async {
-    await apiService.rateConnection(
-      request: RateConnectionRequest(
-        mode: switch (mode) {
-          RateConnectionMode.like => RateConnectionRequestModeEnum.like,
-          RateConnectionMode.dislike => RateConnectionRequestModeEnum.dislike,
-        },
-        reasons: reasons,
-        feedback: feedback,
-        country: country,
-        ipType: ipType,
-      ),
-    );
-  }
-
   @override
   Future<bool> switchServer({required String config, String? dnsAddress}) async => false;
 
@@ -78,28 +53,10 @@ abstract class BaseVpnRepository implements VpnRepository {
     }
   }
 
-  /// Disconnect all devices associated with the user's account.
-  @override
-  Future<void> disconnectAllDevices() async {
-    try {
-      await apiService.disconnectAllDevices();
-    } catch (e, stackTrace) {
-      logger.handle(e, stackTrace);
-      Sentry.captureException(e, stackTrace: stackTrace);
-      rethrow;
-    }
-  }
-
   /// Check if UDP is blocked by making a request to the API.
   @override
   Future<void> udpBlockedCheck() async {
-    try {
-      await apiService.udpBlockedCheck();
-      logger.info('UDP block check completed in less than 2sec and it is not blocked');
-    } catch (e) {
-      logger.handle(e);
-      Sentry.captureException(e);
-      rethrow;
-    }
+    await apiService.udpBlockedCheck();
+    logger.info('UDP block check completed in less than 2sec and it is not blocked');
   }
 }

@@ -1,6 +1,6 @@
 part of '../cancel_subscription_survey_view.dart';
 
-class _ReasonsField extends HookWidget {
+class _ReasonsField extends StatelessWidget {
   const _ReasonsField({
     required this.items,
     required this.selection,

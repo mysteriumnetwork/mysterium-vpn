@@ -27,7 +27,7 @@ class RefreshTokenInterceptor extends Interceptor {
     }
     final requestData = err.requestOptions.data;
     if (requestData is Map<String, dynamic> && requestData['grant_type'] == 'refresh_token') {
-      logger.handle(err, err.stackTrace, 'Failed to refresh authorization');
+      logger.warning('Refresh token refused', err, err.stackTrace);
       return handler.next(err);
     }
 
@@ -45,7 +45,7 @@ class RefreshTokenInterceptor extends Interceptor {
       _refreshFuture = null;
     } catch (e, stackTrace) {
       _refreshFuture = null;
-      logger.handle(e, stackTrace, 'Failed to refresh expired authorization');
+      logger.warning('Failed to refresh expired authorization', e, stackTrace);
       return handler.next(err);
     }
 

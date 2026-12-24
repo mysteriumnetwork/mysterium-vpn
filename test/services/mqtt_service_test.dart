@@ -1,15 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mqtt5_client/mqtt5_client.dart';
 import 'package:mqtt5_client/mqtt5_server_client.dart';
 import 'package:mysterium_vpn/services/services.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'mqtt_service_test.mocks.dart';
+import '../support/mocks.dart';
 
 class FakeMqttClient extends MqttServerClient {
   FakeMqttClient() : super('wss://broker.test:443', 'test-client');
@@ -27,6 +24,23 @@ class FakeMqttClient extends MqttServerClient {
   MqttConnectionStatus? get connectionStatus => MqttConnectionStatus()..state = state;
 
   bool refuseSubscribe = false;
+  bool failConnect = false;
+  int disconnectCalls = 0;
+
+  @override
+  Future<MqttConnectionStatus?> connect([String? username, String? password]) async {
+    if (failConnect) {
+      throw Exception('broker down');
+    }
+    return connectionStatus;
+  }
+
+  // The real client fires onDisconnected from every disconnect().
+  @override
+  void disconnect() {
+    disconnectCalls++;
+    onDisconnected?.call();
+  }
 
   @override
   MqttSubscription? subscribe(String topic, MqttQos qosLevel) {
@@ -52,7 +66,6 @@ class FakeMqttClient extends MqttServerClient {
   }
 }
 
-@GenerateNiceMocks([MockSpec<RemoteConfigStore>(), MockSpec<Talker>()])
 void main() {
   late FakeMqttClient client;
   late MockRemoteConfigStore remoteConfig;
@@ -162,6 +175,36 @@ void main() {
     client.onConnected!();
 
     expect(client.subscribeCalls, 0);
+  });
+
+  test('is open while connected or recovering, not once torn down', () {
+    final service = newService();
+    final open = <MqttConnectionState>{};
+    for (final state in MqttConnectionState.values) {
+      client.state = state;
+      if (service.isOpen) {
+        open.add(state);
+      }
+    }
+
+    expect(open, {
+      MqttConnectionState.connected,
+      MqttConnectionState.connecting,
+      MqttConnectionState.disconnecting,
+    });
+  });
+
+  // A failed connect leaves the client's keepalive timer running until disconnect().
+  test('a failed connect is torn down quietly', () async {
+    client.failConnect = true;
+    final service = newService();
+    var changes = 0;
+    service.onConnectionChanged = ({required connected}) => changes++;
+
+    await expectLater(service.start(), throwsException);
+
+    expect(client.disconnectCalls, 1);
+    expect(changes, 0);
   });
 
   test('returns an empty stream when the mqtt experiment is disabled', () async {

@@ -6,49 +6,20 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart' show ConnectionRegion;
 
 import '../support/haptics_recorder.dart';
+import '../support/mocks.dart';
 import '../support/test_prefs.dart';
-
-@GenerateNiceMocks([
-  MockSpec<LocalDBService>(),
-  MockSpec<WireguardRepository>(),
-  MockSpec<OpenVpnRepository>(),
-  MockSpec<VlessRepository>(),
-  MockSpec<ExternalApiService>(),
-  MockSpec<MQTTService>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<RecentLocationsStore>(),
-  MockSpec<LocationsQueryStore>(),
-  MockSpec<UnavailableLocationsStore>(),
-  MockSpec<UserIntentsStore>(),
-  MockSpec<ConnectionsLimitStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<RealIPInfoStore>(),
-  MockSpec<DNSStore>(),
-  MockSpec<RefreshIPStore>(),
-  MockSpec<ConnectionDecisionStore>(),
-  MockSpec<LocationsService>(),
-  MockSpec<Talker>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<VpnProtocolStore>(),
-])
-import 'vpn_store_test.mocks.dart';
 
 void main() {
   late SharedPreferenceService prefsService;
@@ -747,6 +718,7 @@ void main() {
             RequestOptions(),
             'Location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'LocationUnavailable',
             endpoint: '/config',
             severity: ExceptionSeverity.low,
@@ -803,6 +775,7 @@ void main() {
             RequestOptions(),
             'Location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'LocationUnavailable',
             endpoint: '/config',
             severity: ExceptionSeverity.low,
@@ -845,6 +818,7 @@ void main() {
             RequestOptions(),
             'Some other error',
             code: 1234,
+            kind: ApiErrorKind.server,
             identifier: 'Some error',
             endpoint: '/config',
             severity: ExceptionSeverity.medium,
@@ -1582,6 +1556,7 @@ void main() {
             RequestOptions(path: '/connect'),
             'location unavailable',
             code: 2332,
+            kind: ApiErrorKind.server,
             identifier: 'id',
             endpoint: '/connect',
             severity: ExceptionSeverity.medium,
@@ -2134,24 +2109,6 @@ void main() {
         expect(vpnStore.isDeviceLimitErrorShown, isTrue);
       });
 
-      test('disconnectAllDevices delegates to the active repository', () async {
-        when(mockWireguardRepo.disconnectAllDevices()).thenAnswer((_) async {});
-        when(mockWireguardRepo.disconnect()).thenAnswer((_) async => true);
-        when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) async {});
-
-        await vpnStore.disconnectAllDevices();
-
-        verify(mockWireguardRepo.disconnectAllDevices()).called(1);
-      });
-
-      test('disconnectAllDevices rethrows underlying errors', () async {
-        when(mockWireguardRepo.disconnectAllDevices()).thenThrow(Exception('boom'));
-        when(mockWireguardRepo.disconnect()).thenAnswer((_) async => true);
-        when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) async {});
-
-        await expectLater(vpnStore.disconnectAllDevices(), throwsA(isA<Exception>()));
-      });
-
       test('resetApp delegates to the repository', () async {
         when(mockWireguardRepo.resetApp()).thenAnswer((_) async {});
 
@@ -2286,6 +2243,13 @@ void main() {
       late StreamController<VpnConnectionStatus> ovpnStatus;
       late StreamController<VpnConnectionStatus> vlessStatus;
 
+      /// The stored pick, observable so that a store built here reacts to it.
+      late Observable<ProtocolType> storedProtocol;
+
+      /// A pick in the settings picker, which reaches the engine through the reaction.
+      void pickProtocol(ProtocolType protocol) =>
+          runInAction(() => storedProtocol.value = protocol);
+
       void stubConnectFlow(VpnRepository repo) {
         when(repo.init()).thenAnswer((_) async {});
         when(repo.isTunnelConfigured()).thenAnswer((_) async => true);
@@ -2336,6 +2300,11 @@ void main() {
 
         when(mockRemoteConfig.shouldCheckUdp).thenReturn(true);
         when(mockVpnProtocolStore.isProtocolPickerAvailable).thenReturn(true);
+        storedProtocol = Observable(ProtocolType.wireguard);
+        when(mockVpnProtocolStore.protocol).thenAnswer((_) => storedProtocol.value);
+        when(mockVpnProtocolStore.setProtocol(any)).thenAnswer((invocation) async {
+          pickProtocol(invocation.positionalArguments.single as ProtocolType);
+        });
 
         stubConnectFlow(mockWireguardRepo);
         stubConnectFlow(mockOpenVpnRepo);
@@ -2405,6 +2374,53 @@ void main() {
         dnsAddress: anyNamed('dnsAddress'),
         targetIp: anyNamed('targetIp'),
       );
+
+      Future<VpnConfig> wireguardFetch() => mockWireguardRepo.fetchVpnConfig(
+        countryOriginate: anyNamed('countryOriginate'),
+        country: anyNamed('country'),
+        city: anyNamed('city'),
+        ipType: anyNamed('ipType'),
+        userIntent: anyNamed('userIntent'),
+        cluster: anyNamed('cluster'),
+        resetConnection: anyNamed('resetConnection'),
+        dnsAddress: anyNamed('dnsAddress'),
+        targetIp: anyNamed('targetIp'),
+      );
+
+      /// The errors of the failed picks logged so far.
+      List<dynamic> pickFailures() =>
+          verify(mockLogger.warning(argThat(startsWith('Switching to')), captureAny, any)).captured;
+
+      /// A broadcast stream's cancel completes in the root zone, which FakeAsync never runs.
+      void stubFakeAsyncStatus() {
+        for (final repo in <VpnRepository>[mockWireguardRepo, mockOpenVpnRepo, mockVlessRepo]) {
+          when(
+            repo.statusStream(),
+          ).thenAnswer((_) => StreamController<VpnConnectionStatus>(onCancel: () async {}).stream);
+        }
+      }
+
+      /// The protocol label of every connect_success logged so far.
+      List<dynamic> successLabels() => verify(
+        mockAnalytics.logConnectSuccess(
+          location: anyNamed('location'),
+          time: anyNamed('time'),
+          isRefresh: anyNamed('isRefresh'),
+          protocol: captureAnyNamed('protocol'),
+        ),
+      ).captured;
+
+      /// The protocol label of every connect_error logged so far.
+      List<dynamic> failureLabels() => verify(
+        mockAnalytics.logConnectFailure(
+          time: anyNamed('time'),
+          error: anyNamed('error'),
+          errorType: anyNamed('errorType'),
+          protocol: captureAnyNamed('protocol'),
+          errorCode: anyNamed('errorCode'),
+          errorMessage: anyNamed('errorMessage'),
+        ),
+      ).captured;
 
       test('skips the STUN check entirely when the protocol is OpenVPN', () async {
         when(mockVpnProtocolStore.protocol).thenReturn(ProtocolType.openvpn);
@@ -2586,7 +2602,76 @@ void main() {
         test('reports the reconnect outcome to its caller', () async {
           final store = await connectedOverWireguard();
 
-          expect(await store.switchProtocolAndReconnect(ProtocolType.openvpn), true);
+          expect(
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            ProtocolSwitchOutcome.switched,
+          );
+          await store.disposeStore();
+        });
+
+        test('reports a reconnect that failed', () async {
+          final store = await connectedOverWireguard();
+          when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenThrow(VpnConnectException('OpenVPN failed to start'));
+
+          expect(
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            ProtocolSwitchOutcome.notReconnected,
+          );
+          await store.disposeStore();
+        });
+
+        test('reports a reconnect that a later pick ended as superseded', () async {
+          final store = await connectedOverWireguard();
+          final connecting = Completer<void>();
+          when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) => connecting.future);
+
+          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.vless);
+          await pumpEventQueue();
+          connecting.completeError(VpnConnectException('OpenVPN stopped'));
+
+          expect(await switched, ProtocolSwitchOutcome.superseded);
+          await store.disposeStore();
+        });
+
+        test(
+          'reports a reconnect stopped by a later pick that did not start as superseded',
+          () async {
+            final store = await connectedOverWireguard();
+            final checking = Completer<bool>();
+            final checks = [Future.value(true), checking.future];
+            when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => checks.removeAt(0));
+            when(mockVlessRepo.init()).thenThrow(Exception('not ready'));
+
+            final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            await pumpEventQueue();
+            expect(checks, isEmpty, reason: 'the reconnect must be under way');
+            pickProtocol(ProtocolType.vless);
+            await pumpEventQueue();
+            checking.complete(true);
+
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            expect(store.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+            await store.disposeStore();
+          },
+        );
+
+        test('reports a reconnect that landed after a later pick as superseded', () async {
+          final store = await connectedOverWireguard();
+          final connecting = Completer<void>();
+          when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) => connecting.future);
+
+          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.vless);
+          connecting.complete();
+
+          expect(await switched, ProtocolSwitchOutcome.superseded);
+          expect(successLabels(), contains(ProtocolType.openvpn));
           await store.disposeStore();
         });
 
@@ -2628,6 +2713,1134 @@ void main() {
 
           verify(mockVpnProtocolStore.setProtocol(ProtocolType.openvpn)).called(1);
           verifyNever(openVpnFetch());
+        });
+
+        test('labels the reconnect with the protocol it switched to', () async {
+          final store = await connectedOverWireguard();
+          clearInteractions(mockAnalytics);
+
+          await store.switchProtocolAndReconnect(ProtocolType.openvpn);
+
+          verify(mockOpenVpnRepo.init()).called(1);
+          expect(successLabels(), [ProtocolType.openvpn]);
+          await store.disposeStore();
+        });
+
+        test('keeps WireGuard when OpenVPN fails to start, and connects over it next', () async {
+          // Windows without the TAP driver.
+          final failure = Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED');
+          final store = await connectedOverWireguard();
+          when(mockOpenVpnRepo.init()).thenThrow(failure);
+
+          await expectLater(
+            store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            throwsA(failure),
+          );
+          verifyNever(mockVpnProtocolStore.setProtocol(any));
+          expect(ovpnStatus.hasListener, false);
+
+          clearInteractions(mockWireguardRepo);
+          clearInteractions(mockAnalytics);
+          await store.manageConnection(location: paris);
+          // WireGuard's status still drives the store.
+          wgStatus.add(VpnConnectionStatus.connected);
+          await pumpEventQueue();
+
+          expect(store.isConnected, true);
+          verify(wireguardFetch()).called(1);
+          verifyNever(openVpnFetch());
+          expect(successLabels(), [ProtocolType.wireguard]);
+          await store.disposeStore();
+        });
+
+        test('gives up on an OpenVPN start that never returns, and keeps WireGuard', () {
+          FakeAsync().run((async) {
+            when(mockOpenVpnRepo.init()).thenAnswer((_) => Completer<void>().future);
+            final store = buildStore();
+            async.flushMicrotasks();
+
+            Object? failure;
+            unawaited(
+              store.switchProtocolAndReconnect(ProtocolType.openvpn).catchError((Object e) {
+                failure = e;
+                return ProtocolSwitchOutcome.notReconnected;
+              }),
+            );
+            async.elapse(const Duration(seconds: 9));
+            expect(failure, isNull, reason: 'must not give up before the deadline');
+            async.elapse(const Duration(seconds: 2));
+            expect(failure, isA<TimeoutException>());
+            verifyNever(mockVpnProtocolStore.setProtocol(any));
+
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+            verify(wireguardFetch()).called(1);
+            verifyNever(openVpnFetch());
+            unawaited(store.disposeStore());
+            async.flushMicrotasks();
+          });
+        });
+
+        test('gives up on an OpenVPN tunnel check that never returns, and keeps WireGuard', () {
+          FakeAsync().run((async) {
+            when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => Completer<bool>().future);
+            final store = buildStore();
+            async.flushMicrotasks();
+
+            Object? failure;
+            unawaited(
+              store.switchProtocolAndReconnect(ProtocolType.openvpn).catchError((Object e) {
+                failure = e;
+                return ProtocolSwitchOutcome.notReconnected;
+              }),
+            );
+            async.elapse(const Duration(seconds: 11));
+            expect(failure, isA<TimeoutException>());
+            verifyNever(mockVpnProtocolStore.setProtocol(any));
+
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+            verify(wireguardFetch()).called(1);
+            verifyNever(openVpnFetch());
+            expect(store.isLoading, false);
+          });
+        });
+
+        test('keeps the session made after a rollback when the OpenVPN status answers late', () {
+          FakeAsync().run((async) {
+            stubFakeAsyncStatus();
+            final events = StreamController<VpnConnectionStatus>();
+            when(mockWireguardRepo.statusStream()).thenAnswer((_) => events.stream);
+            final status = Completer<VpnConnectionStatus>();
+            when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) => status.future);
+            final store = buildStore();
+            async.flushMicrotasks();
+
+            unawaited(
+              store
+                  .switchProtocolAndReconnect(ProtocolType.openvpn)
+                  .catchError((Object _) => ProtocolSwitchOutcome.notReconnected),
+            );
+            async.flushMicrotasks();
+            // Reported by WireGuard's teardown, once OpenVPN has taken its place.
+            events.add(VpnConnectionStatus.disconnected);
+            async.elapse(const Duration(seconds: 11));
+
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+            when(mockWireguardRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            events.add(VpnConnectionStatus.connected);
+            async.flushMicrotasks();
+            expect(store.isConnected, true);
+
+            status.complete(VpnConnectionStatus.disconnected);
+            async.flushMicrotasks();
+
+            expect(store.isConnected, true);
+            unawaited(events.close());
+          });
+        });
+
+        test(
+          'keeps the session made after a switch when the WireGuard status answers late',
+          () async {
+            final store = await connectedOverWireguard();
+            final status = Completer<VpnConnectionStatus>();
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+              when(mockWireguardRepo.currentStatus()).thenAnswer((_) => status.future);
+              wgStatus.add(VpnConnectionStatus.disconnected);
+              return true;
+            });
+
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            when(mockOpenVpnRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            ovpnStatus.add(VpnConnectionStatus.connected);
+            await pumpEventQueue();
+            expect(store.isConnected, true);
+
+            status.complete(VpnConnectionStatus.disconnected);
+            await pumpEventQueue();
+
+            expect(store.isConnected, true);
+            await store.disposeStore();
+          },
+        );
+
+        test('drops the session of a teardown reported while the next engine starts', () async {
+          final store = await connectedOverWireguard();
+          final starting = Completer<void>();
+          when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          expect(store.vpnConnection, isNotNull);
+
+          wgStatus.add(VpnConnectionStatus.disconnecting);
+          await pumpEventQueue();
+
+          expect(store.vpnConnection, isNull);
+          starting.complete();
+          await store.disposeStore();
+        });
+
+        group('a pick made while a connect waits to fetch', () {
+          /// Picks VLESS once the connect is past its checks; its engine takes [check] to start.
+          VpnStore pickMidConnect(FakeAsync async, Duration check) {
+            stubFakeAsyncStatus();
+            final store = buildStore();
+            async.flushMicrotasks();
+            final notice = Completer<void>();
+            when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) => notice.future);
+            unawaited(store.disconnectTunnel(reason: VpnDisconnectReason.user));
+            async.flushMicrotasks();
+            when(mockConnectionDecision.potentialLocation).thenReturn(paris);
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+
+            when(mockVlessRepo.isTunnelConfigured())
+                .thenAnswer((_) => Future.delayed(check, () => true));
+            pickProtocol(ProtocolType.vless);
+            notice.complete();
+            async.flushMicrotasks();
+            verify(vlessFetch()).called(1);
+            return store;
+          }
+
+          Future<void> vlessConnect() =>
+              mockVlessRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1');
+
+          test('has its tunnel brought up only once the store listens to it', () {
+            FakeAsync().run((async) {
+              pickMidConnect(async, const Duration(seconds: 5));
+
+              async.elapse(const Duration(seconds: 6));
+
+              verifyInOrder([mockVlessRepo.statusStream(), vlessConnect()]);
+            });
+          });
+
+          test('fails the connect if its engine does not start in time', () {
+            FakeAsync().run((async) {
+              final store = pickMidConnect(async, const Duration(seconds: 11));
+
+              async.elapse(const Duration(seconds: 12));
+
+              verifyNever(vlessConnect());
+              expect(store.isLoading, false);
+              expect(store.connectionError?.type, VpnErrorType.failedToConnect);
+            });
+          });
+        });
+
+        test('a pick made while the config is fetched ends the connect', () async {
+          final store = buildStore();
+          await pumpEventQueue();
+          final fetch = Completer<VpnConfig>();
+          when(wireguardFetch()).thenAnswer((_) => fetch.future);
+
+          final attempt = store.manageConnection(location: paris);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          fetch.complete(
+            const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr'),
+          );
+          await attempt;
+
+          verifyNever(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'));
+          verifyNever(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'));
+          expect(store.connectionError, isNull);
+          await store.disposeStore();
+        });
+
+        test('keeps WireGuard when the OpenVPN tunnel check throws', () async {
+          final failure = PlatformException(code: 'NATIVE_ERR', message: 'lookup failed');
+          final store = await connectedOverWireguard();
+          when(mockOpenVpnRepo.isTunnelConfigured()).thenThrow(failure);
+
+          await expectLater(
+            store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            throwsA(failure),
+          );
+          verifyNever(mockVpnProtocolStore.setProtocol(any));
+
+          clearInteractions(mockWireguardRepo);
+          await store.manageConnection(location: paris);
+          verify(wireguardFetch()).called(1);
+          verifyNever(openVpnFetch());
+          await store.disposeStore();
+        });
+
+        test('shows no tunnel after a fallback that found one but did not start', () async {
+          when(mockOpenVpnRepo.currentStatus())
+              .thenAnswer((_) async => VpnConnectionStatus.connected);
+          final failure = Exception('no status channel');
+          when(mockOpenVpnRepo.statusStream()).thenThrow(failure);
+          final store = buildStore();
+          await pumpEventQueue();
+
+          await expectLater(
+            store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            throwsA(failure),
+          );
+
+          expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+          await store.disposeStore();
+        });
+
+        test('goes back to WireGuard and its session when the store turns OpenVPN down', () async {
+          // The offer's flag can go off while its dialog is still open.
+          final store = await connectedOverWireguard();
+          when(mockVpnProtocolStore.setProtocol(any)).thenAnswer((_) async {});
+          clearInteractions(mockWireguardRepo);
+
+          expect(
+            await store.switchProtocolAndReconnect(ProtocolType.openvpn),
+            ProtocolSwitchOutcome.superseded,
+          );
+
+          verify(wireguardFetch()).called(1);
+          verifyNever(openVpnFetch());
+          expect(store.connectionError, isNull);
+          await store.disposeStore();
+        });
+
+        test('labels a failed connect with the engine it started on, not a later pick', () async {
+          final store = buildStore();
+          await pumpEventQueue();
+          final connecting = Completer<void>();
+          when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) => connecting.future);
+
+          final attempt = store.manageConnection(location: paris);
+          await pumpEventQueue();
+          // The picker allows this while connecting, and its apply swaps the engine.
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          verify(mockOpenVpnRepo.init()).called(1);
+          connecting.completeError(VpnConnectException('WireGuard failed to start'));
+          await attempt;
+
+          expect(failureLabels(), [ProtocolType.wireguard]);
+          await store.disposeStore();
+        });
+
+        test('a pick whose teardown failed is applied by the next connect', () async {
+          final store = await connectedOverWireguard();
+          when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          expect(pickFailures(), [isA<PlatformException>()]);
+          verifyNever(mockOpenVpnRepo.init());
+
+          when(mockWireguardRepo.disconnect()).thenAnswer((_) async => true);
+          clearInteractions(mockWireguardRepo);
+          clearInteractions(mockAnalytics);
+          await store.manageConnection(location: paris);
+
+          verify(mockWireguardRepo.disconnect()).called(1);
+          verify(openVpnFetch()).called(1);
+          verifyNever(wireguardFetch());
+          expect(successLabels(), [ProtocolType.openvpn]);
+          await store.disposeStore();
+        });
+
+        test('the next connect applies such a pick even if its teardown fails too', () async {
+          final store = await connectedOverWireguard();
+          when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          clearInteractions(mockWireguardRepo);
+
+          await store.manageConnection(location: paris);
+
+          verify(mockWireguardRepo.disconnect()).called(1);
+          verify(openVpnFetch()).called(1);
+          verifyNever(wireguardFetch());
+          await store.disposeStore();
+        });
+
+        group('a pick made while the next connect applies such a pick', () {
+          late Completer<bool> teardown;
+          late VpnStore store;
+          late Future<void> connected;
+
+          setUp(() async {
+            store = await connectedOverWireguard();
+            when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+            pickProtocol(ProtocolType.openvpn);
+            await pumpEventQueue();
+            clearInteractions(mockWireguardRepo);
+
+            teardown = Completer<bool>();
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) => teardown.future);
+            connected = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            pickProtocol(ProtocolType.vless);
+            await pumpEventQueue();
+          });
+
+          tearDown(() => store.disposeStore());
+
+          test('is waited for until its engine is up', () async {
+            final starting = Completer<void>();
+            when(mockVlessRepo.init()).thenAnswer((_) => starting.future);
+            teardown.complete(true);
+            await pumpEventQueue();
+            verify(mockVlessRepo.init()).called(1);
+            verifyNever(vlessFetch());
+
+            starting.complete();
+            await connected;
+
+            verify(vlessFetch()).called(1);
+            verifyNever(wireguardFetch());
+            verifyNever(openVpnFetch());
+          });
+
+          test('is applied by the connect if its own teardown fails too', () async {
+            when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+            teardown.completeError(PlatformException(code: 'DISCONNECT'));
+            await connected;
+
+            verify(vlessFetch()).called(1);
+            verifyNever(wireguardFetch());
+            verifyNever(mockOpenVpnRepo.init());
+          });
+        });
+
+        test('the next connect tears nothing down once that tunnel is gone', () async {
+          final store = await connectedOverWireguard();
+          when(mockWireguardRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          wgStatus.add(VpnConnectionStatus.disconnected);
+          await pumpEventQueue();
+          clearInteractions(mockWireguardRepo);
+
+          await store.manageConnection(location: paris);
+
+          verifyNever(mockWireguardRepo.disconnect());
+          verify(openVpnFetch()).called(1);
+          await store.disposeStore();
+        });
+
+        test('a pick that fails to start is logged, and picking back works', () async {
+          final failure = Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED');
+          final store = await connectedOverWireguard();
+          when(mockOpenVpnRepo.init()).thenThrow(failure);
+
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          expect(pickFailures(), [failure]);
+
+          pickProtocol(ProtocolType.wireguard);
+          await pumpEventQueue();
+          clearInteractions(mockWireguardRepo);
+          await store.manageConnection(location: paris);
+          verify(wireguardFetch()).called(1);
+          verifyNever(openVpnFetch());
+          await store.disposeStore();
+        });
+
+        group('a pick that failed to start', () {
+          late VpnStore store;
+
+          setUp(() async {
+            when(mockOpenVpnRepo.init()).thenThrow(Exception('not ready'));
+            store = buildStore();
+            pickProtocol(ProtocolType.openvpn);
+            await pumpEventQueue();
+          });
+
+          tearDown(() => store.disposeStore());
+
+          test('is started again by the next connect', () async {
+            when(mockOpenVpnRepo.init()).thenAnswer((_) async {});
+
+            await store.manageConnection(location: paris);
+            when(mockOpenVpnRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            ovpnStatus.add(VpnConnectionStatus.connected);
+            await pumpEventQueue();
+
+            verify(openVpnFetch()).called(1);
+            expect(store.isConnected, true);
+          });
+
+          test('fails the next connect if it fails again', () async {
+            clearInteractions(mockOpenVpnRepo);
+
+            await expectLater(
+              store.manageConnection(location: paris),
+              throwsA(isA<TunnelCheckFailedException>()),
+            );
+
+            verify(mockOpenVpnRepo.init()).called(1);
+            verifyNever(openVpnFetch());
+            expect(store.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+            expect(store.isLoading, false);
+          });
+
+          test('is not started again once a tunnel setup made up for it', () async {
+            // What the connect does on Windows, where it installs the TAP driver.
+            await store.setupTunnel();
+            clearInteractions(mockOpenVpnRepo);
+
+            await store.manageConnection(location: paris);
+
+            verifyNever(mockOpenVpnRepo.init());
+            verify(openVpnFetch()).called(1);
+          });
+        });
+
+        test('a pick whose tunnel check threw is started again by the next connect', () async {
+          final checks = [Future<bool>.error(Exception('not ready'))..ignore()];
+          when(mockOpenVpnRepo.isTunnelConfigured())
+              .thenAnswer((_) => checks.isEmpty ? Future.value(true) : checks.removeAt(0));
+          final store = buildStore();
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          expect(ovpnStatus.hasListener, false);
+
+          await store.manageConnection(location: paris);
+
+          expect(ovpnStatus.hasListener, true);
+          verify(openVpnFetch()).called(1);
+          await store.disposeStore();
+        });
+
+        group('a tunnel already up when its protocol is picked, with a slow IP lookup', () {
+          late StreamController<VpnConnectionStatus> events;
+          late Completer<String?> lookup;
+
+          tearDown(() => unawaited(events.close()));
+
+          /// As at launch, where the stored pick loads after the store is built.
+          VpnStore pickTunnelUp(
+            FakeAsync async, {
+            VpnConnectionStatus found = VpnConnectionStatus.connected,
+          }) {
+            stubFakeAsyncStatus();
+            events = StreamController<VpnConnectionStatus>();
+            when(mockOpenVpnRepo.statusStream()).thenAnswer((_) => events.stream);
+            when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) async => found);
+            when(mockConnectionDecision.potentialLocation).thenReturn(paris);
+            lookup = Completer<String?>();
+            when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
+            final store = buildStore();
+            async.flushMicrotasks();
+            pickProtocol(ProtocolType.openvpn);
+            async.flushMicrotasks();
+            return store;
+          }
+
+          void drop(FakeAsync async) {
+            when(mockOpenVpnRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.disconnected);
+            events.add(VpnConnectionStatus.disconnected);
+            async.flushMicrotasks();
+          }
+
+          test('shows the IP when it comes, and a later drop', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              async.elapse(const Duration(seconds: 12));
+
+              lookup.complete('9.9.9.9');
+              async.flushMicrotasks();
+              expect(store.isConnected, true);
+              expect(store.vpnConnection?.connectionIP, '9.9.9.9');
+
+              drop(async);
+              expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+            });
+          });
+
+          test('shows a drop during the lookup', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              expect(store.isConnected, true);
+
+              drop(async);
+              expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+            });
+          });
+
+          test('keeps the tunnel up while the next connect fetches its config', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              async.elapse(const Duration(seconds: 12));
+
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              verifyInOrder([openVpnFetch(), mockOpenVpnRepo.disconnect()]);
+              verify(mockOpenVpnRepo.init()).called(1);
+            });
+          });
+
+          test('does not hold a connect tapped during the lookup', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              verify(openVpnFetch()).called(1);
+            });
+          });
+
+          test('is not ended by a lookup that finds nothing while the next connect runs', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              drop(async);
+              final connecting = Completer<void>();
+              when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                  .thenAnswer((_) => connecting.future);
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              lookup.complete(null);
+              async.flushMicrotasks();
+              connecting.complete();
+              async.flushMicrotasks();
+
+              verifyNever(mockOpenVpnRepo.disconnect());
+              expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+            });
+          });
+
+          for (final ip in ['9.9.9.9', null]) {
+            test('leaves the next connection alone when its lookup ends after it with $ip', () {
+              const berlin = VPNLocation(
+                id: 'berlin',
+                ipType: IPType.datacenter,
+                translations: {},
+                countryCode: 'de',
+              );
+              FakeAsync().run((async) {
+                final store = pickTunnelUp(async);
+                drop(async);
+                unawaited(store.manageConnection(location: berlin));
+                async.flushMicrotasks();
+
+                lookup.complete(ip);
+                async.flushMicrotasks();
+
+                verifyNever(mockOpenVpnRepo.disconnect());
+                expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+                exhaustionStore.registerRefresh(2);
+                expect(exhaustionStore.exhaustionNotice, berlin);
+              });
+            });
+          }
+
+          test('still shows the IP that comes during a switch the backend refuses', () {
+            FakeAsync().run((async) {
+              final store = pickTunnelUp(async);
+              final fetch = Completer<VpnConfig>();
+              when(openVpnFetch()).thenAnswer((_) => fetch.future);
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              lookup.complete('9.9.9.9');
+              async.flushMicrotasks();
+              fetch.completeError(Exception('refused'));
+              async.flushMicrotasks();
+
+              expect(store.isConnected, true);
+              expect(store.vpnConnection?.connectionIP, '9.9.9.9');
+            });
+          });
+
+          test('is still ended by a lookup that finds nothing', () {
+            FakeAsync().run((async) {
+              pickTunnelUp(async);
+
+              lookup.complete(null);
+              async.flushMicrotasks();
+
+              verify(mockOpenVpnRepo.disconnect()).called(1);
+            });
+          });
+
+          test('only logs a teardown that fails after a lookup that finds nothing', () {
+            FakeAsync().run((async) {
+              pickTunnelUp(async);
+              when(mockOpenVpnRepo.disconnect()).thenThrow(PlatformException(code: 'DISCONNECT'));
+
+              lookup.complete(null);
+              async.flushMicrotasks();
+
+              verify(mockLogger.warning(argThat(startsWith('IP lookup failed')))).called(1);
+            });
+          });
+
+          for (final (found, since, ip) in [
+            (VpnConnectionStatus.connected, VpnConnectionStatus.connecting, '9.9.9.9'),
+            (VpnConnectionStatus.connecting, VpnConnectionStatus.connected, '9.9.9.9'),
+            (VpnConnectionStatus.connected, VpnConnectionStatus.disconnected, null),
+          ]) {
+            test('found ${found.name}, but ${since.name} once the recent locations load', () {
+              FakeAsync().run((async) {
+                final recents = Completer<List<VPNLocation>>();
+                when(mockRecentLocations.future)
+                    .thenAnswer((_) => ObservableFuture(recents.future));
+                final store = pickTunnelUp(async, found: found);
+                when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) async => since);
+                events.add(since);
+                async.flushMicrotasks();
+
+                recents.complete([paris]);
+                lookup.complete('9.9.9.9');
+                async.flushMicrotasks();
+
+                expect(store.vpnStatus, since);
+                expect(store.vpnConnection?.connectionIP, ip);
+              });
+            });
+          }
+        });
+
+        test('picks made during a teardown leave the engine on the last one', () async {
+          final store = await connectedOverWireguard();
+          final teardown = Completer<bool>();
+          when(mockWireguardRepo.disconnect()).thenAnswer((_) => teardown.future);
+
+          pickProtocol(ProtocolType.openvpn);
+          await pumpEventQueue();
+          // Back to WireGuard before the teardown for OpenVPN has finished.
+          pickProtocol(ProtocolType.wireguard);
+          teardown.complete(true);
+          await pumpEventQueue();
+
+          verifyNever(mockOpenVpnRepo.init());
+          clearInteractions(mockWireguardRepo);
+          await store.manageConnection(location: paris);
+          verify(wireguardFetch()).called(1);
+          verifyNever(openVpnFetch());
+          await store.disposeStore();
+        });
+
+        group('a connect tapped during the fallback switch', () {
+          late Completer<void> starting;
+          late VpnStore store;
+          late Future<ProtocolSwitchOutcome> switched;
+
+          setUp(() async {
+            store = await connectedOverWireguard();
+            starting = Completer<void>();
+            when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
+            clearInteractions(mockWireguardRepo);
+            switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            await pumpEventQueue();
+          });
+
+          tearDown(() => store.disposeStore());
+
+          test('waits for it, and counts as its reconnect', () async {
+            final tapped = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            starting.complete();
+
+            expect(await switched, ProtocolSwitchOutcome.switched);
+            await tapped;
+            verify(openVpnFetch()).called(1);
+            verifyNever(wireguardFetch());
+          });
+
+          test('counts as a failed reconnect when it fails', () async {
+            when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                .thenThrow(VpnConnectException('OpenVPN failed to start'));
+            final tapped = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            starting.complete();
+
+            expect(await switched, ProtocolSwitchOutcome.notReconnected);
+            await tapped;
+            verify(openVpnFetch()).called(1);
+          });
+        });
+
+        test('a pick made during the fallback switch wins over it', () async {
+          final store = await connectedOverWireguard();
+          final teardown = Completer<bool>();
+          when(mockWireguardRepo.disconnect()).thenAnswer((_) => teardown.future);
+
+          final switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+          await pumpEventQueue();
+          pickProtocol(ProtocolType.vless);
+          teardown.complete(true);
+
+          expect(await switched, ProtocolSwitchOutcome.superseded);
+          await pumpEventQueue();
+          verifyNever(mockVpnProtocolStore.setProtocol(any));
+          verifyNever(mockOpenVpnRepo.init());
+
+          await store.manageConnection(location: paris);
+          verify(vlessFetch()).called(1);
+          verifyNever(openVpnFetch());
+          await store.disposeStore();
+        });
+
+        test('an engine that never starts does not hold the picks after it', () {
+          stubFakeAsyncStatus();
+          FakeAsync().run((async) {
+            when(mockOpenVpnRepo.init()).thenAnswer((_) => Completer<void>().future);
+            final store = buildStore();
+            async.flushMicrotasks();
+
+            pickProtocol(ProtocolType.openvpn);
+            async.flushMicrotasks();
+            pickProtocol(ProtocolType.vless);
+            pickProtocol(ProtocolType.wireguard);
+            async.elapse(const Duration(seconds: 11));
+            expect(pickFailures(), [isA<TimeoutException>()]);
+            verifyNever(mockVlessRepo.init());
+
+            unawaited(store.manageConnection(location: paris));
+            async.flushMicrotasks();
+            verify(wireguardFetch()).called(1);
+            verifyNever(openVpnFetch());
+            expect(successLabels(), [ProtocolType.wireguard]);
+            unawaited(store.disposeStore());
+            async.flushMicrotasks();
+          });
+        });
+
+        test('a pick back to an engine that failed to start starts it again', () {
+          stubFakeAsyncStatus();
+          FakeAsync().run((async) {
+            when(mockOpenVpnRepo.init()).thenAnswer((_) => Completer<void>().future);
+            buildStore();
+            async.flushMicrotasks();
+
+            pickProtocol(ProtocolType.openvpn);
+            async.flushMicrotasks();
+            when(mockOpenVpnRepo.init()).thenAnswer((_) async {});
+            pickProtocol(ProtocolType.vless);
+            pickProtocol(ProtocolType.openvpn);
+            async.elapse(const Duration(seconds: 11));
+
+            verify(mockOpenVpnRepo.init()).called(2);
+            verify(mockOpenVpnRepo.statusStream()).called(1);
+          });
+        });
+
+        test('a pick made while signing in leaves one listener, on its engine', () async {
+          final signingIn = Completer<void>();
+          when(mockWireguardRepo.init()).thenAnswer((_) => signingIn.future);
+          final store = buildStore();
+          pickProtocol(ProtocolType.vless);
+          await pumpEventQueue();
+
+          signingIn.complete();
+          await pumpEventQueue();
+
+          verify(mockVlessRepo.statusStream()).called(1);
+          verifyNever(mockWireguardRepo.statusStream());
+          await store.disposeStore();
+        });
+
+        group('a tunnel setup that ends after a later pick', () {
+          late Completer<void> settingUp;
+          late VpnStore store;
+          late Future<void> setup;
+
+          setUp(() async {
+            settingUp = Completer<void>();
+            when(mockWireguardRepo.setupTunnel()).thenAnswer((_) => settingUp.future);
+            store = buildStore();
+            await pumpEventQueue();
+            setup = store.setupTunnel();
+            pickProtocol(ProtocolType.vless);
+            await pumpEventQueue();
+          });
+
+          tearDown(() => store.disposeStore());
+
+          test('keeps the location of the connect made over it', () async {
+            final connecting = Completer<void>();
+            when(mockVlessRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                .thenAnswer((_) => connecting.future);
+            final connected = store.manageConnection(location: paris);
+            await pumpEventQueue();
+
+            settingUp.complete();
+            await setup;
+
+            expect(store.connectingLocation, paris);
+            verifyNever(mockAnalytics.logTunnelSetupSucceeded(trigger: anyNamed('trigger')));
+            connecting.complete();
+            await connected;
+          });
+
+          test('does not show its error', () async {
+            final failure = Exception('no permission');
+            settingUp.completeError(failure);
+
+            await expectLater(setup, throwsA(failure));
+            expect(store.connectionError, isNull);
+          });
+        });
+
+        group('a tunnel check that outlives its limit', () {
+          setUp(() {
+            stubFakeAsyncStatus();
+            when(mockConnectionDecision.potentialLocation).thenReturn(paris);
+          });
+
+          /// Picks each of [picks] once the check of the one before is past its limit.
+          VpnStore pickPastTheLimit(FakeAsync async, List<ProtocolType> picks) {
+            final store = buildStore();
+            async.flushMicrotasks();
+            for (final protocol in picks) {
+              pickProtocol(protocol);
+              async.elapse(const Duration(seconds: 11));
+            }
+            return store;
+          }
+
+          test('does not set up the engine picked after it', () {
+            FakeAsync().run((async) {
+              final check = Completer<bool>();
+              when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => check.future);
+              pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+              verify(mockVlessRepo.statusStream()).called(1);
+
+              check.complete(true);
+              async.flushMicrotasks();
+
+              verifyNever(mockVlessRepo.statusStream());
+              verifyNever(mockOpenVpnRepo.statusStream());
+            });
+          });
+
+          test('leaves one listener when its protocol is picked again', () {
+            FakeAsync().run((async) {
+              // One check for both starts, as the repository collapses concurrent ones.
+              final check = Completer<bool>();
+              when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) => check.future);
+              final store = pickPastTheLimit(async, [
+                ProtocolType.openvpn,
+                ProtocolType.wireguard,
+                ProtocolType.openvpn,
+              ]);
+
+              check.complete(true);
+              async.flushMicrotasks();
+              verifyNever(mockOpenVpnRepo.statusStream());
+
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+              verify(mockOpenVpnRepo.statusStream()).called(1);
+            });
+          });
+
+          for (final (how, setUpFirst) in [
+            ('that started its engine again', false),
+            ('made after a tunnel setup', true),
+          ]) {
+            test('does not touch the session of a connect $how', () {
+              FakeAsync().run((async) {
+                final status = Completer<VpnConnectionStatus>();
+                when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) => status.future);
+                final events = StreamController<VpnConnectionStatus>();
+                when(mockOpenVpnRepo.statusStream()).thenAnswer((_) => events.stream);
+                final store = pickPastTheLimit(async, [ProtocolType.openvpn]);
+
+                when(mockOpenVpnRepo.currentStatus())
+                    .thenAnswer((_) async => VpnConnectionStatus.disconnected);
+                if (setUpFirst) {
+                  unawaited(store.setupTunnel());
+                  async.flushMicrotasks();
+                }
+                unawaited(store.manageConnection(location: paris));
+                async.flushMicrotasks();
+                when(mockOpenVpnRepo.currentStatus())
+                    .thenAnswer((_) async => VpnConnectionStatus.connected);
+                events.add(VpnConnectionStatus.connected);
+                async.flushMicrotasks();
+                expect(store.isConnected, true);
+
+                status.complete(VpnConnectionStatus.disconnected);
+                async.flushMicrotasks();
+
+                expect(store.isConnected, true);
+                expect(store.location, paris);
+                unawaited(events.close());
+              });
+            });
+          }
+
+          /// Connects for [limit], and expects it to have given up with an error by then.
+          void expectConnectGivesUp(FakeAsync async, VpnStore store, Duration limit) {
+            unawaited(store.manageConnection(location: paris).catchError((_) {}));
+            async.flushMicrotasks();
+            expect(store.isLoading, true);
+            async.elapse(limit);
+
+            expect(store.isLoading, false);
+            expect(store.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+            verifyNever(openVpnFetch());
+          }
+
+          test('fails the next connect in time if it never returns', () {
+            FakeAsync().run((async) {
+              when(mockOpenVpnRepo.isTunnelConfigured())
+                  .thenAnswer((_) => Completer<bool>().future);
+              final store = pickPastTheLimit(async, [ProtocolType.openvpn]);
+
+              expectConnectGivesUp(async, store, const Duration(seconds: 21));
+            });
+          });
+
+          test('fails the next connect in time if its status never returns', () {
+            FakeAsync().run((async) {
+              when(mockOpenVpnRepo.currentStatus())
+                  .thenAnswer((_) => Completer<VpnConnectionStatus>().future);
+              final store = pickPastTheLimit(async, [ProtocolType.openvpn]);
+
+              expectConnectGivesUp(async, store, const Duration(seconds: 11));
+            });
+          });
+
+          test('fails a connect in time when it hangs since launch', () {
+            FakeAsync().run((async) {
+              storedProtocol = Observable(ProtocolType.openvpn);
+              when(mockOpenVpnRepo.isTunnelConfigured())
+                  .thenAnswer((_) => Completer<bool>().future);
+              final store = pickPastTheLimit(async, []);
+
+              expectConnectGivesUp(async, store, const Duration(seconds: 11));
+            });
+          });
+
+          test('fails a connect in time when its status hangs since launch', () {
+            FakeAsync().run((async) {
+              when(mockWireguardRepo.currentStatus())
+                  .thenAnswer((_) => Completer<VpnConnectionStatus>().future);
+              final store = pickPastTheLimit(async, []);
+
+              unawaited(store.manageConnection(location: paris));
+              async.elapse(const Duration(seconds: 9));
+              expect(store.isLoading, true);
+              async.elapse(const Duration(seconds: 2));
+
+              expect(store.isLoading, false);
+              expect(store.connectionError?.type, VpnErrorType.connectionTimeout);
+              verifyNever(wireguardFetch());
+            });
+          });
+
+          test('does not report its status as that of the engine picked after it', () {
+            FakeAsync().run((async) {
+              final status = Completer<VpnConnectionStatus>();
+              when(mockOpenVpnRepo.currentStatus()).thenAnswer((_) => status.future);
+              final store = pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+
+              status.complete(VpnConnectionStatus.connected);
+              async.flushMicrotasks();
+
+              expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+            });
+          });
+
+          /// An OpenVPN tunnel already up when picked, whose IP lookup hangs.
+          Completer<String?> hangingLookup() {
+            final lookup = Completer<String?>();
+            when(mockOpenVpnRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
+            return lookup;
+          }
+
+          test('does not put its IP on the connection made after it', () {
+            FakeAsync().run((async) {
+              final lookup = hangingLookup();
+              final store = pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+
+              lookup.complete('9.9.9.9');
+              async.flushMicrotasks();
+
+              expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+            });
+          });
+
+          test('does not tear down the engine picked after it', () {
+            FakeAsync().run((async) {
+              final lookup = hangingLookup();
+              pickPastTheLimit(async, [ProtocolType.openvpn, ProtocolType.vless]);
+              verify(mockOpenVpnRepo.disconnect()).called(1);
+
+              lookup.completeError(Exception('no answer'));
+              async.flushMicrotasks();
+
+              verifyNever(mockVlessRepo.disconnect());
+            });
+          });
+        });
+
+        group('overtaken while OpenVPN starts', () {
+          late Completer<void> starting;
+          late VpnStore store;
+          late Future<ProtocolSwitchOutcome> switched;
+
+          setUp(() async {
+            store = await connectedOverWireguard();
+            starting = Completer<void>();
+            when(mockOpenVpnRepo.init()).thenAnswer((_) => starting.future);
+            switched = store.switchProtocolAndReconnect(ProtocolType.openvpn);
+            await pumpEventQueue();
+            pickProtocol(ProtocolType.vless);
+            clearInteractions(mockWireguardRepo);
+          });
+
+          tearDown(() => store.disposeStore());
+
+          Future<void> expectEndsOnVless() async {
+            await pumpEventQueue();
+            verifyNever(mockVpnProtocolStore.setProtocol(any));
+            await store.manageConnection(location: paris);
+            verify(vlessFetch()).called(1);
+            verifyNever(openVpnFetch());
+            verifyNever(wireguardFetch());
+          }
+
+          test('the later pick wins once OpenVPN is up', () async {
+            starting.complete();
+
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            await expectEndsOnVless();
+          });
+
+          test('the later pick wins when OpenVPN fails to start', () async {
+            starting.completeError(Exception('not ready'));
+
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            udpBlockedSuggestionStore.onUdpBlocked('timeout');
+            expect(udpBlockedSuggestionStore.suggestionEpoch, 1);
+            await expectEndsOnVless();
+          });
+
+          test('a missing TAP driver still ends the offers, and logs no outcome', () async {
+            starting.completeError(Exception('Failed to initialize VPN: TAP_DRIVER_REQUIRED'));
+
+            expect(await switched, ProtocolSwitchOutcome.superseded);
+            udpBlockedSuggestionStore.onUdpBlocked('timeout');
+            expect(udpBlockedSuggestionStore.suggestionEpoch, 0);
+            verifyNever(
+              mockAnalytics.logEvent(
+                AnalyticsEvent.dpiProtocolFallbackFailed,
+                parameters: anyNamed('parameters'),
+              ),
+            );
+          });
         });
       });
     });
@@ -2783,6 +3996,279 @@ void main() {
       });
     });
 
+    group('status events around a connect', () {
+      const germany = VPNLocation(
+        id: 'de',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'de',
+      );
+
+      const teardown = [VpnConnectionStatus.disconnecting, VpnConnectionStatus.disconnected];
+
+      /// What a connect reports when it restarts a tunnel service that is still running.
+      const restart = [...teardown, VpnConnectionStatus.connecting];
+
+      late StreamController<VpnConnectionStatus> statuses;
+      late VpnConnectionStatus platform;
+      late VpnStore store;
+
+      /// Every status the store went through.
+      late List<VpnConnectionStatus> seen;
+
+      /// Events the platform queues while it connects.
+      late List<VpnConnectionStatus> duringConnect;
+
+      Future<void> report(List<VpnConnectionStatus> events) {
+        events.forEach(statuses.add);
+        return pumpEventQueue();
+      }
+
+      Future<void> connect() async {
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+        await store.manageConnection(location: germany);
+        await pumpEventQueue();
+      }
+
+      setUp(() async {
+        stubConnectFlow();
+        statuses = StreamController<VpnConnectionStatus>.broadcast();
+        addTearDown(statuses.close);
+        platform = VpnConnectionStatus.disconnected;
+        duringConnect = [];
+        when(mockAuthSession.status).thenReturn(AuthStatus.authenticated);
+        when(mockWireguardRepo.init()).thenAnswer((_) async {});
+        when(mockWireguardRepo.statusStream()).thenAnswer((_) => statuses.stream);
+        // A channel round trip, so an event's check is answered after the connect returned.
+        when(mockWireguardRepo.currentStatus())
+            .thenAnswer((_) => Future.delayed(Duration.zero, () => platform));
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenAnswer((_) async {
+          platform = VpnConnectionStatus.connecting;
+          duringConnect.forEach(statuses.add);
+        });
+        when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+          platform = VpnConnectionStatus.disconnected;
+          teardown.forEach(statuses.add);
+          return true;
+        });
+
+        store = buildStore();
+        addTearDown(store.disposeStore);
+        await pumpEventQueue();
+        seen = [];
+        addTearDown(reaction((_) => store.connectionStatus, seen.add).call);
+      });
+
+      for (final (order, before, after) in [
+        ('before the connect returns', restart, <VpnConnectionStatus>[]),
+        ('after the connect returned', <VpnConnectionStatus>[], restart),
+        ('on both sides of the return', restart.sublist(0, 1), restart.sublist(1)),
+      ]) {
+        test('a service restart reported $order keeps the new connection', () async {
+          duringConnect = before;
+          await connect();
+          await report(after);
+
+          expect(store.vpnConnection?.location.countryCode, 'de');
+          expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+
+          platform = VpnConnectionStatus.connected;
+          await report([VpnConnectionStatus.connected]);
+
+          expect(store.isConnected, isTrue);
+          expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+          expect(seen, [VpnConnectionStatus.connecting, VpnConnectionStatus.connected]);
+        });
+      }
+
+      test('a tunnel that dies while the connect is finishing is not kept', () async {
+        final ip = Completer<String?>();
+        when(mockExternalApi.getIPAddress()).thenAnswer((_) => ip.future);
+        when(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: anyNamed('countryOriginate'),
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).thenAnswer(
+          (_) async => const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'de'),
+        );
+        duringConnect = restart;
+        final connecting = connect();
+        await pumpEventQueue();
+        expect(store.vpnConnection, isNotNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report(teardown);
+        ip.complete('3.3.3.3');
+        await connecting;
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+        expect(store.isLoading, isFalse);
+      });
+
+      test('a restarted service that dies at once is not kept', () async {
+        await connect();
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([...restart, ...teardown]);
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      test('a drop right after a restart ends the connection', () async {
+        duringConnect = restart;
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+
+        platform = VpnConnectionStatus.disconnecting;
+        await report([VpnConnectionStatus.disconnecting]);
+        expect(store.isConnected, isFalse);
+        expect(store.vpnConnection, isNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+      });
+
+      test('a drop reported only as `disconnected` ends the connection', () async {
+        duringConnect = restart;
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        expect(store.vpnConnection, isNotNull);
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      Future<void> comeUp() async {
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+      }
+
+      for (final (session, start) in [
+        ('a new connection', comeUp),
+        (
+          'a tunnel already up at launch',
+          () async {
+            platform = VpnConnectionStatus.connected;
+            when(mockConnectionDecision.potentialLocation).thenReturn(germany);
+            store = buildStore();
+            addTearDown(store.disposeStore);
+            await pumpEventQueue();
+          },
+        ),
+        (
+          'a switch that kept the tunnel',
+          () async {
+            await comeUp();
+            await connect();
+            verifyNever(mockWireguardRepo.disconnect());
+          },
+        ),
+        for (final (event, answer) in [
+          (VpnConnectionStatus.connected, VpnConnectionStatus.connecting),
+          (VpnConnectionStatus.connecting, VpnConnectionStatus.connected),
+        ])
+          (
+            'a connection after a missed drop, up by ${event.name} answered ${answer.name}',
+            () async {
+              await comeUp();
+              platform = VpnConnectionStatus.disconnected;
+              await connect();
+              platform = answer;
+              await report([event]);
+              expect(seen, [VpnConnectionStatus.connected]);
+            },
+          ),
+      ]) {
+        // Android OpenVPN goes back to `connecting` when the network is lost.
+        test('a drop after the network was lost ends $session', () async {
+          await start();
+          expect(store.isConnected, isTrue);
+          platform = VpnConnectionStatus.connecting;
+          await report([VpnConnectionStatus.connecting]);
+          expect(store.vpnConnection, isNotNull);
+
+          platform = VpnConnectionStatus.disconnected;
+          await report([VpnConnectionStatus.disconnected]);
+
+          expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+          expect(store.vpnConnection, isNull);
+        });
+      }
+
+      test('a drop first seen during a connect that fails ends the old connection', () async {
+        await comeUp();
+        platform = VpnConnectionStatus.disconnected;
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenAnswer((_) async {
+          await report([VpnConnectionStatus.disconnected]);
+          throw Exception('connect failed');
+        });
+
+        await connect();
+
+        expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+        expect(store.vpnConnection, isNull);
+      });
+
+      // Android OpenVPN says it once on exiting and again when the process is gone.
+      test('the last tunnel repeating `disconnected` keeps the new connection', () async {
+        duringConnect = [VpnConnectionStatus.connecting];
+        await connect();
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+        fetchedConfig = 'cfg-another-gateway';
+        await connect();
+
+        platform = VpnConnectionStatus.disconnected;
+        await report([VpnConnectionStatus.disconnected]);
+        platform = VpnConnectionStatus.connecting;
+        await report([VpnConnectionStatus.connecting]);
+        platform = VpnConnectionStatus.connected;
+        await report([VpnConnectionStatus.connected]);
+
+        verify(mockWireguardRepo.disconnect()).called(1);
+        expect(store.isConnected, isTrue);
+        expect(store.vpnConnection?.connectionIP, '2.2.2.2');
+      });
+
+      for (final from in [VpnConnectionStatus.connecting, VpnConnectionStatus.connected]) {
+        test('a user disconnect while ${from.name} clears the connection', () async {
+          duringConnect = restart;
+          await connect();
+          platform = from;
+          await report([from]);
+          expect(store.vpnConnection, isNotNull);
+
+          when(anyToggleAction()).thenReturn(ConnectionAction.disconnect);
+          await store.manageConnection();
+          await pumpEventQueue();
+
+          expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+          expect(store.vpnConnection, isNull);
+          expect(store.isLoading, isFalse);
+        });
+      }
+    });
+
     group('switching while connected', () {
       const france = VPNLocation(
         id: 'fr',
@@ -2801,6 +4287,7 @@ void main() {
         RequestOptions(path: '/connect'),
         'no answer',
         code: code,
+        kind: code == 0 ? ApiErrorKind.offline : ApiErrorKind.unreachable,
         identifier: 'no answer',
         endpoint: '/connect',
         severity: ExceptionSeverity.low,
@@ -2810,6 +4297,7 @@ void main() {
         RequestOptions(path: '/connect'),
         'refused',
         code: 500,
+        kind: ApiErrorKind.server,
         identifier: 'refused',
         endpoint: '/connect',
         severity: ExceptionSeverity.high,
@@ -2820,12 +4308,17 @@ void main() {
       );
 
       /// An answer from something in between; the backend's own are JSON.
-      ApiException answered(int status, {bool json = false}) {
+      ApiException answered(
+        int status, {
+        bool json = false,
+        ApiErrorKind kind = ApiErrorKind.server,
+      }) {
         final options = RequestOptions(path: '/connect');
         return ApiException(
           options,
           'answered',
           code: status,
+          kind: kind,
           identifier: 'answered',
           endpoint: '/connect',
           severity: ExceptionSeverity.medium,
@@ -2974,6 +4467,12 @@ void main() {
         expect(calls, ['fetch']);
         expect(vpnStore.connectionError, isNotNull);
         expect(vpnStore.location?.countryCode, 'fr');
+      });
+
+      test('reports too many requests when the backend rate-limits the switch', () async {
+        failures = [answered(429, json: true, kind: ApiErrorKind.tooManyRequests)];
+        await vpnStore.manageConnection(location: germany);
+        expect(vpnStore.connectionError?.type, VpnErrorType.tooManyRequests);
       });
 
       test('stays connected when there is no network to try', () async {
@@ -3141,13 +4640,6 @@ void main() {
         await switching;
         expect(calls, ['fetch']);
         expect(vpnStore.isConnected, isTrue);
-      });
-
-      test('a kept tunnel starts its new connection unrated', () async {
-        vpnStore.connectionRated = RateConnectionMode.like;
-        await vpnStore.manageConnection(location: germany);
-        expect(calls, ['fetch']);
-        expect(vpnStore.connectionRated, isNull);
       });
 
       /// The region the pings find, which is the exit's once a tunnel is up.

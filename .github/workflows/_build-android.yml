@@ -41,7 +41,6 @@ jobs:
         with:
           distribution: "zulu"
           java-version: "17.x"
-          cache: "gradle"
 
       - name: Materialize .env files from repo secrets
         shell: bash
@@ -51,32 +50,27 @@ jobs:
           ENV_E2E: ${{ secrets.ENV_E2E }}
         run: bash .github/scripts/materialize-envs.sh
 
+      # Caches Gradle; read-only outside master.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
-        # Enable caching on feature branches
-        #with:
-        #  cache-read-only: false
 
-      - name: Setup Flutter Version Management CLI
-        uses: flutter-actions/setup-fvm@v1.0
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
         with:
-          version: 4.0.5
+          cache-sdk: "true" # Quality Checks saves this cache
 
-      - name: Install Flutter SDK
-        run: echo yes | fvm use
-
-      - name: Print Flutter SDK version
-        run: fvm flutter --version
-
+      # Secrets come in through env and are never printed.
       - name: Setup keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_KEY_ALIAS: ${{ secrets.ANDROID_KEYSTORE_KEY_ALIAS }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/keystore.jks
-
-          echo "storeFile=keystore.jks" > android/key.properties
-          echo "storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> android/key.properties
-          echo "keyPassword=${{ secrets.ANDROID_KEYSTORE_KEY_PASSWORD }}" >> android/key.properties
-          echo "keyAlias=${{ secrets.ANDROID_KEYSTORE_KEY_ALIAS }}" >> android/key.properties
-          cat android/key.properties
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+          printf '%s\n' "storeFile=keystore.jks" "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+            "keyPassword=$ANDROID_KEYSTORE_KEY_PASSWORD" "keyAlias=$ANDROID_KEYSTORE_KEY_ALIAS" \
+            > android/key.properties
 
       - name: Install dependencies
         run: make init

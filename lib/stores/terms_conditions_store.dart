@@ -12,7 +12,6 @@ import 'package:mysterium_vpn/stores/theme_store.dart';
 
 part 'terms_conditions_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class TermsConditionsStore = _TermsConditionsStore with _$TermsConditionsStore;
 
 abstract class _TermsConditionsStore with Store, Disposeable {

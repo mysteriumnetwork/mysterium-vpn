@@ -4,25 +4,16 @@ import 'dart:convert';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/notifications/fcm_notifications_repository.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talker/talker.dart';
 
-import 'fcm_notifications_repository_test.mocks.dart';
+import '../../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<FirebaseMessaging>(),
-  MockSpec<FlutterLocalNotificationsPlugin>(),
-  MockSpec<NotifierService>(),
-  MockSpec<AnalyticsStore>(),
-])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

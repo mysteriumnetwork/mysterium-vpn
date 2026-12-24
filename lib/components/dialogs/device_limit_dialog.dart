@@ -25,7 +25,7 @@ Future<void> showDeviceLimitDialog(BuildContext context) async {
   }
 }
 
-class _DialogContent extends HookConsumerWidget {
+class _DialogContent extends ConsumerWidget {
   const _DialogContent({required this.onDashboardOpened});
 
   final VoidCallback onDashboardOpened;

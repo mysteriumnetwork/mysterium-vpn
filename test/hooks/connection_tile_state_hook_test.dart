@@ -4,29 +4,16 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/hooks/connection_tile_state_hook.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../support/mocks.dart';
 import '../support/test_localizations.dart';
-import 'connection_tile_state_hook_test.mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnStore>(),
-  MockSpec<ConnectionDisplayStore>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<SelectedLocationStore>(),
-  MockSpec<LocationsStore>(),
-  MockSpec<UnavailableLocationsStore>(),
-  MockSpec<ABTestingStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<AuthSessionStore>(),
-])
 void main() {
   // ---------------------------------------------------------------------------
   // Helpers
@@ -73,14 +60,12 @@ void main() {
     // Default stubs — individual tests may override these.
     when(mockConnectionDisplayStore.hasDifferentSelection).thenReturn(false);
     when(mockConnectionDisplayStore.isLoading).thenReturn(false);
-    when(mockConnectionDisplayStore.isConnected).thenReturn(false);
     when(mockConnectionDisplayStore.displayLocation).thenReturn(null);
     when(mockConnectionDisplayStore.parentLocation).thenReturn(null);
     when(mockConnectionDisplayStore.targetLocation).thenReturn(null);
     when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(false);
     when(mockConnectionDisplayStore.connectionIP).thenReturn(null);
     when(mockConnectionDisplayStore.connectionIntent).thenReturn(null);
-    when(mockConnectionDisplayStore.connectionRated).thenReturn(null);
 
     when(mockVpnStore.isConnected).thenReturn(false);
     when(mockVpnStore.isLoading).thenReturn(false);
@@ -150,7 +135,6 @@ void main() {
 
     testWidgets('connected → MainIpCardConnected', (tester) async {
       when(mockVpnStore.isConnected).thenReturn(true);
-      when(mockConnectionDisplayStore.isConnected).thenReturn(true);
       when(mockConnectionDisplayStore.displayLocation).thenReturn(testLocation);
       when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(true);
       when(mockVpnStore.location).thenReturn(testLocation);
@@ -164,7 +148,6 @@ void main() {
 
     testWidgets('loading → MainIpCardConnecting', (tester) async {
       when(mockVpnStore.isConnected).thenReturn(false);
-      when(mockConnectionDisplayStore.isConnected).thenReturn(false);
       when(mockConnectionDisplayStore.isLoading).thenReturn(true);
       when(mockConnectionDisplayStore.displayLocation).thenReturn(testLocation);
       when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(true);
@@ -194,7 +177,6 @@ void main() {
       // reloads on every access-token change — gating it would strand a
       // connected user.
       when(mockVpnStore.isConnected).thenReturn(true);
-      when(mockConnectionDisplayStore.isConnected).thenReturn(true);
       when(mockConnectionDisplayStore.isLoading).thenReturn(false);
       when(mockConnectionDisplayStore.displayLocation).thenReturn(testLocation);
       when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(true);
@@ -210,7 +192,6 @@ void main() {
       tester,
     ) async {
       when(mockVpnStore.isConnected).thenReturn(false);
-      when(mockConnectionDisplayStore.isConnected).thenReturn(false);
       when(mockConnectionDisplayStore.isLoading).thenReturn(false);
       when(mockConnectionDisplayStore.displayLocation).thenReturn(testLocation);
       when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(true);
@@ -238,7 +219,6 @@ void main() {
           countryCode: 'US',
         );
         when(mockVpnStore.isConnected).thenReturn(false);
-        when(mockConnectionDisplayStore.isConnected).thenReturn(false);
         when(mockConnectionDisplayStore.isLoading).thenReturn(false);
         when(mockConnectionDisplayStore.displayLocation).thenReturn(california);
         when(mockConnectionDisplayStore.parentLocation).thenReturn(usCountry);
@@ -270,7 +250,6 @@ void main() {
           countryCode: 'US',
         );
         when(mockVpnStore.isConnected).thenReturn(false);
-        when(mockConnectionDisplayStore.isConnected).thenReturn(false);
         when(mockConnectionDisplayStore.isLoading).thenReturn(true);
         when(mockConnectionDisplayStore.displayLocation).thenReturn(california);
         when(mockConnectionDisplayStore.parentLocation).thenReturn(usCountry);
@@ -327,7 +306,6 @@ void main() {
       when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(true);
       when(mockSubscriptionStore.cityLevelAllowed).thenReturn(false);
       when(mockVpnStore.isConnected).thenReturn(true);
-      when(mockConnectionDisplayStore.isConnected).thenReturn(true);
 
       await tester.pumpWidget(buildHarness());
       await tester.pump();

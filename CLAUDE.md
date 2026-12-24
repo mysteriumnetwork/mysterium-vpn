@@ -8,10 +8,10 @@ Next-gen Mysterium VPN client — a single Flutter codebase targeting mobile (iO
 
 ## Commands
 
-All Flutter/Dart commands **must** be prefixed with `fvm` (Flutter 3.44.7 is pinned in `.fvmrc`). Prefer the `Makefile` targets, which already include `fvm`:
+All Flutter/Dart commands **must** be prefixed with `fvm` (Flutter 3.47.9 is pinned in `.fvmrc`). Prefer the `Makefile` targets, which already include `fvm`:
 
 - `make run-dev` — run the app in the `dev` flavor (runs `pub get` + codegen first)
-- `make generate` — regenerate all codegen (`build_runner` for MobX `.g.dart`, Freezed `.freezed.dart`, JSON, Hive, asset gen) then `dart format --line-length 100`. **Always use this for codegen — do not call `build_runner` directly.**
+- `make generate` — regenerate all codegen (`build_runner` for MobX `.g.dart`, Freezed `.freezed.dart`, JSON, Hive, asset gen, and the gitignored mockito `.mocks.dart`) then `dart format --line-length 100`. **Always use this for codegen — do not call `build_runner` directly.**
 - `make run-unit-tests` — full unit-test suite; runs once with `.env.dev` and once with `.env.prod` (the second pass only re-runs `env_test.dart`)
 - `make clean` — `flutter clean`
 
@@ -55,9 +55,9 @@ Two build flavors, `dev` and `production`, selected at compile time via `--dart-
 - `lib/providers/state_providers.dart` — stores, composed by `watch`-ing service and other store providers
 - `lib/providers/repository_providers.dart` — repositories
 
-Stores stay translation-free: they emit typed errors/state, and the **view layer** translates and surfaces them (see `authError` → `showSnackbar` in `lib/app.dart`). `lib/app.dart` (`MyApp`) is the composition root — it reads providers, sets up MobX reactions (auth, locale) via `flutter_hooks`, and on logout explicitly disposes/invalidates the connection-related stores.
+Stores stay translation-free: they emit typed errors/state, and the **view layer** translates and surfaces them (see `authError` → `showSnackbar` in `lib/app.dart`). `lib/app.dart` (`MyApp`) is the composition root — it reads providers, sets up MobX reactions (auth, locale) via `flutter_hooks`, and on logout runs `SessionTeardown` (`lib/providers/session_teardown.dart`), which disposes/invalidates the session stores. Home can stay mounted through logout, so hooks that read those stores key on the store instance.
 
-**Layers:** `services/` (external I/O: `api`, `auth`, `mqtt`, `location`, `subscription`, `wiregurad`, `news_center`, `data` for local storage) → `repositories/` → `stores/` (state) → `views/` & `pages/` & `components/` (UI). Shared helpers live in `lib/common/` (`enums`, `hooks`, `interceptors`, `router`, `extensions`, `utils`, `forms`, `observers`, `layout_builders`). Barrel files (`stores.dart`, `services.dart`, `components.dart`, `models.dart`) re-export their directories; prefer `package:mysterium_vpn/...` absolute imports (enforced by lint).
+**Layers:** `services/` (external I/O: `api`, `auth`, `mqtt`, `location`, `notifier`, `discovery`, `analytics`, `data` for local storage, …; the VPN engines live in `repositories/vpn`) → `repositories/` → `stores/` (state) → `views/` & `pages/` & `components/` (UI). Shared helpers live in `lib/common/` (`enums`, `hooks`, `interceptors`, `router`, `extensions`, `utils`, `forms`, `observers`, `layout_builders`). Barrel files (`stores.dart`, `services.dart`, `components.dart`, `models.dart`) re-export their directories; prefer `package:mysterium_vpn/...` absolute imports (enforced by lint).
 
 **Networking:** a single Dio instance (`vpnApiDioPOD`) wires a fixed interceptor chain — connection-error handling, bearer-token injection, `RefreshTokenInterceptor`, retry, dev/debug logging, then API-error mapping. The backend client is the external `vpn_api` git package.
 
@@ -77,7 +77,7 @@ UI widgets come from the `mysterium_vpn_design` package, pinned to a git ref in 
 
 ## Conventions
 
-- **Formatting:** `dart format` with `--line-length 100` (also set as `formatter.page_width` in `analysis_options.yaml`). Generated files (`*.g.dart`, `*.freezed.dart`), `lib/gen/`, `lib/generated/`, and `packages/vpn_api/` are excluded from analysis.
+- **Formatting:** `dart format` with `--line-length 100` (also set as `formatter.page_width` in `analysis_options.yaml`). Generated files (`*.g.dart`, `*.freezed.dart`, `*.mocks.dart`), `lib/gen/` and `lib/generated/` are excluded from analysis.
 - **Lints:** strict — `flutter_lints` plus a large custom rule set (`strict-casts`, `strict-raw-types`, `always_use_package_imports`, `always_declare_return_types`, etc.). Run `fvm flutter analyze` before finishing.
 - **Comments:** terse. Default to none; if a comment is needed, keep it to one short line.
-- **Tests** mirror `lib/` under `test/` (`test/stores`, `test/views`, `test/services`, …); `test/support/` holds fakes and helpers, `flutter_test_config.dart` is the shared harness config.
+- **Tests** mirror `lib/` under `test/` (`test/stores`, `test/views`, `test/services`, …); `test/support/` holds fakes and helpers, `test/support/mocks.dart` is the one `@GenerateNiceMocks` list (add new mocks there, not in test files), `flutter_test_config.dart` is the shared harness config.

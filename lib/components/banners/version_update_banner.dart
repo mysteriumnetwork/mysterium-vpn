@@ -6,7 +6,7 @@ import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
-class AppVersionUpdateBanner extends HookConsumerWidget {
+class AppVersionUpdateBanner extends ConsumerWidget {
   const AppVersionUpdateBanner({super.key});
 
   @override

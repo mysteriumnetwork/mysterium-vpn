@@ -5,7 +5,7 @@ import 'package:mysterium_vpn/common/extensions/config_cat_user.dart';
 part 'config_cat_user_custom.freezed.dart';
 part 'config_cat_user_custom.g.dart';
 
-@freezed
+@Freezed(fromJson: false, toJson: true)
 abstract class ConfigCatUserCustom with _$ConfigCatUserCustom {
   const factory ConfigCatUserCustom({
     required String platform,
@@ -19,9 +19,6 @@ abstract class ConfigCatUserCustom with _$ConfigCatUserCustom {
   }) = _ConfigCatUserCustom;
 
   const ConfigCatUserCustom._();
-
-  factory ConfigCatUserCustom.fromJson(Map<String, dynamic> json) =>
-      _$ConfigCatUserCustomFromJson(json);
 
   factory ConfigCatUserCustom.fromConfigCatUser(ConfigCatUser user) => ConfigCatUserCustom(
     platform: user.getAttributeOrNull<String>('platform')!,

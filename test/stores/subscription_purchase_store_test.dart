@@ -4,32 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/subscription_required_exception.dart';
 import 'package:mysterium_vpn/models/models.dart';
-import 'package:mysterium_vpn/repositories/repositories.dart';
-import 'package:mysterium_vpn/services/data/storage.dart';
-import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:mysterium_vpn/stores/subscription_plans_store.dart';
 import 'package:mysterium_vpn/stores/subscription_purchase_store.dart';
-import 'package:talker/talker.dart';
 
-import 'subscription_purchase_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<InAppPurchase>(),
-  MockSpec<SecureStorageService>(),
-  MockSpec<SubscriptionRepository>(),
-  MockSpec<Talker>(),
-  MockSpec<AnalyticsStore>(),
-  MockSpec<AuthSessionStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<SubscriptionPlansStore>(),
-  MockSpec<ProductDetails>(),
-  MockSpec<PurchasableProduct>(),
-])
 void main() {
   late MockInAppPurchase inAppPurchase;
   late MockSubscriptionRepository service;

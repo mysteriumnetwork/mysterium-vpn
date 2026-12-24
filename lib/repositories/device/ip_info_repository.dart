@@ -7,7 +7,6 @@ import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/services/services.dart';
 
 /// Single source of truth for the user's real (untunnelled) IP info.
-// ignore: one_member_abstracts
 abstract class IpInfoRepository {
   /// The user's real IP info.
   ///

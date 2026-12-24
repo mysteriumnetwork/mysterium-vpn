@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/map_extensions.dart';
 import 'package:mysterium_vpn/models/models.dart';
@@ -141,13 +140,6 @@ void main() {
       expect((await click).params, {'banner': BannerType.datacenter.name});
     });
 
-    test('logLocationTabOpen embeds ip_type', () async {
-      final entry = nextLog();
-      await store.logLocationTabOpen(IPType.residential);
-
-      expect((await entry).params, {'ip_type': IPType.residential.name});
-    });
-
     test('logTabChange embeds tab name', () async {
       final entry = nextLog();
       await store.logTabChange(LocationsTab.favorite);
@@ -218,36 +210,6 @@ void main() {
 
       expect((await entry).message, AnalyticsEvent.disconnectFromVpn.formattedName);
       expect((await entry).params!['location'], 'us-1');
-    });
-  });
-
-  group('logProductSelected', () {
-    test('maps each plan to its analytics event', () async {
-      // Add events first, then drain — ReplayStreamController is racy when
-      // listening overlaps with add().
-      await store.logProductSelected(kAnnualPlan, [kAnnualPlan]);
-      await store.logProductSelected(kMonthlyPlan, [kMonthlyPlan]);
-      await store.logProductSelected(ksemiAnnualPlan, [ksemiAnnualPlan]);
-
-      final logs = await store.watchLogs().take(3).toList();
-
-      expect(logs.map((e) => e.message), [
-        AnalyticsEvent.click1YearPlan.formattedName,
-        AnalyticsEvent.click1MonthPlan.formattedName,
-        AnalyticsEvent.click6MonthsPlan.formattedName,
-      ]);
-    });
-
-    test('emits nothing for an unknown product id', () async {
-      // No subscription before call → no entry should arrive.
-      final logs = <AnalyticsLogEntry>[];
-      final sub = store.watchLogs().listen(logs.add);
-
-      await store.logProductSelected('mystery_plan', ['mystery_plan']);
-      await Future.delayed(Duration.zero);
-
-      expect(logs, isEmpty);
-      await sub.cancel();
     });
   });
 

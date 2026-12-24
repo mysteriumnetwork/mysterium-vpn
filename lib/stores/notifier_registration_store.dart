@@ -16,7 +16,6 @@ import 'package:talker/talker.dart';
 
 part 'notifier_registration_store.g.dart';
 
-// ignore: library_private_types_in_public_api
 class NotifierRegistrationStore = _NotifierRegistrationStore with _$NotifierRegistrationStore;
 
 /// Keeps the device registered with Notifier for the currently authenticated

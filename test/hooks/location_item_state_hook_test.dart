@@ -3,7 +3,6 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/hooks/location_item_state_hook.dart';
@@ -12,17 +11,9 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+import '../support/mocks.dart';
 import '../support/test_localizations.dart';
 
-import 'location_item_state_hook_test.mocks.dart';
-
-@GenerateNiceMocks([
-  MockSpec<VpnStore>(),
-  MockSpec<SubscriptionStore>(),
-  MockSpec<UnavailableLocationsStore>(),
-  MockSpec<RemoteConfigStore>(),
-  MockSpec<AuthSessionStore>(),
-])
 void main() {
   // ---------------------------------------------------------------------------
   // Helpers
@@ -56,6 +47,7 @@ void main() {
 
   // Mocks — declared here, initialised in setUp.
   late MockVpnStore mockVpnStore;
+  late VpnStore currentVpnStore;
   late MockSubscriptionStore mockSubscriptionStore;
   late MockUnavailableLocationsStore mockUnavailableLocationsStore;
   late MockRemoteConfigStore mockRemoteConfigStore;
@@ -66,6 +58,7 @@ void main() {
     tappedLocations.clear();
 
     mockVpnStore = MockVpnStore();
+    currentVpnStore = mockVpnStore;
     mockSubscriptionStore = MockSubscriptionStore();
     mockUnavailableLocationsStore = MockUnavailableLocationsStore();
     mockRemoteConfigStore = MockRemoteConfigStore();
@@ -102,7 +95,7 @@ void main() {
 
   Widget buildHarness(VPNLocation location) => ProviderScope(
     overrides: [
-      vpnStorePOD.overrideWithValue(mockVpnStore),
+      vpnStorePOD.overrideWith((_) => currentVpnStore),
       subscriptionStorePOD.overrideWithValue(mockSubscriptionStore),
       unavailableLocationsStorePOD.overrideWithValue(mockUnavailableLocationsStore),
       remoteConfigStorePOD.overrideWithValue(mockRemoteConfigStore),
@@ -150,6 +143,25 @@ void main() {
 
       expect(capturedState, isNotNull);
       expect(capturedState!.countryStatus, IpCardStatus.connected);
+    });
+
+    testWidgets('follows a VpnStore rebuilt on logout', (tester) async {
+      final location = makeLocation();
+      when(mockVpnStore.isConnected).thenReturn(true);
+      when(mockVpnStore.location).thenReturn(location);
+      await tester.pumpWidget(buildHarness(location));
+      await tester.pump();
+      expect(capturedState!.countryStatus, IpCardStatus.connected);
+
+      final rebuilt = MockVpnStore();
+      when(rebuilt.isConnected).thenReturn(false);
+      when(rebuilt.isLoading).thenReturn(false);
+      currentVpnStore = rebuilt;
+      ProviderScope.containerOf(tester.element(find.byType(_HookHarness))).invalidate(vpnStorePOD);
+      await tester.pump();
+      await tester.pump();
+
+      expect(capturedState!.countryStatus, IpCardStatus.idle);
     });
 
     testWidgets('disabled for unavailable location', (tester) async {

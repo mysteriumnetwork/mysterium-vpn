@@ -3,20 +3,15 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/repositories/vpn/openvpn_repository.dart';
-import 'package:mysterium_vpn/services/services.dart';
-import 'package:openvpn_dart/openvpn_dart.dart';
 import 'package:openvpn_dart/vpn_statistics.dart';
 import 'package:openvpn_dart/vpn_status.dart';
-import 'package:talker/talker.dart';
 
-import 'openvpn_repository_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<OpenVPNDart>(), MockSpec<ApiService>(), MockSpec<Talker>()])
 void main() {
   late MockOpenVPNDart service;
   late MockApiService api;
@@ -184,37 +179,7 @@ void main() {
   });
 
   group('BaseVpnRepository methods (inherited)', () {
-    test('rateConnection forwards to apiService', () async {
-      when(api.rateConnection(request: anyNamed('request'))).thenAnswer((_) async {});
-
-      await repo.rateConnection(
-        ipType: 'residential',
-        country: 'US',
-        feedback: 'great',
-        reasons: 'fast',
-        mode: RateConnectionMode.like,
-      );
-
-      verify(api.rateConnection(request: anyNamed('request'))).called(1);
-    });
-
     // Repositories rethrow without reporting; the store that catches decides.
-    test('rateConnection rethrows on failure without reporting it', () async {
-      when(api.rateConnection(request: anyNamed('request'))).thenThrow(Exception('boom'));
-
-      await expectLater(
-        repo.rateConnection(
-          ipType: 'residential',
-          country: 'US',
-          feedback: null,
-          reasons: null,
-          mode: RateConnectionMode.dislike,
-        ),
-        throwsA(isA<Exception>()),
-      );
-      verifyNever(logger.handle(any));
-    });
-
     // Nothing waits on it, and a failure on a settling network is expected.
     test('notifyApiVpnDisconnected swallows errors as a warning', () async {
       when(api.disconnect(within: anyNamed('within'))).thenThrow(Exception('boom'));
@@ -239,22 +204,14 @@ void main() {
       });
     });
 
-    test('disconnectAllDevices delegates to apiService and rethrows on failure', () async {
-      when(api.disconnectAllDevices()).thenAnswer((_) async {});
-      await repo.disconnectAllDevices();
-      verify(api.disconnectAllDevices()).called(1);
-
-      when(api.disconnectAllDevices()).thenThrow(Exception('boom'));
-      await expectLater(repo.disconnectAllDevices(), throwsA(isA<Exception>()));
-    });
-
-    test('udpBlockedCheck logs success info and rethrows on error', () async {
+    test('udpBlockedCheck logs success info and leaves errors to the caller', () async {
       when(api.udpBlockedCheck()).thenAnswer((_) async {});
       await repo.udpBlockedCheck();
       verify(logger.info(any)).called(1);
 
-      when(api.udpBlockedCheck()).thenThrow(Exception('boom'));
-      await expectLater(repo.udpBlockedCheck(), throwsA(isA<Exception>()));
+      when(api.udpBlockedCheck()).thenThrow(TimeoutException('no STUN reply'));
+      await expectLater(repo.udpBlockedCheck(), throwsA(isA<TimeoutException>()));
+      verifyNever(logger.handle(any, any, any));
     });
   });
 

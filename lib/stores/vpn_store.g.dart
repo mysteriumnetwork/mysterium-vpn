@@ -215,30 +215,6 @@ mixin _$VpnStore on _VpnStore, Store {
     });
   }
 
-  late final _$_resolveConnectionLocationFutureAtom = Atom(
-    name: '_VpnStore._resolveConnectionLocationFuture',
-    context: context,
-  );
-
-  ObservableFuture<void>? get resolveConnectionLocationFuture {
-    _$_resolveConnectionLocationFutureAtom.reportRead();
-    return super._resolveConnectionLocationFuture;
-  }
-
-  @override
-  ObservableFuture<void>? get _resolveConnectionLocationFuture => resolveConnectionLocationFuture;
-
-  @override
-  set _resolveConnectionLocationFuture(ObservableFuture<void>? value) {
-    _$_resolveConnectionLocationFutureAtom.reportWrite(
-      value,
-      super._resolveConnectionLocationFuture,
-      () {
-        super._resolveConnectionLocationFuture = value;
-      },
-    );
-  }
-
   late final _$_fetchLocationFutureAtom = Atom(
     name: '_VpnStore._fetchLocationFuture',
     context: context,
@@ -279,26 +255,6 @@ mixin _$VpnStore on _VpnStore, Store {
     });
   }
 
-  late final _$_disconnectAllDevicesFutureAtom = Atom(
-    name: '_VpnStore._disconnectAllDevicesFuture',
-    context: context,
-  );
-
-  ObservableFuture<void>? get disconnectAllDevicesFuture {
-    _$_disconnectAllDevicesFutureAtom.reportRead();
-    return super._disconnectAllDevicesFuture;
-  }
-
-  @override
-  ObservableFuture<void>? get _disconnectAllDevicesFuture => disconnectAllDevicesFuture;
-
-  @override
-  set _disconnectAllDevicesFuture(ObservableFuture<void>? value) {
-    _$_disconnectAllDevicesFutureAtom.reportWrite(value, super._disconnectAllDevicesFuture, () {
-      super._disconnectAllDevicesFuture = value;
-    });
-  }
-
   late final _$_resetAppFutureAtom = Atom(name: '_VpnStore._resetAppFuture', context: context);
 
   ObservableFuture<void>? get resetAppFuture {
@@ -313,21 +269,6 @@ mixin _$VpnStore on _VpnStore, Store {
   set _resetAppFuture(ObservableFuture<void>? value) {
     _$_resetAppFutureAtom.reportWrite(value, super._resetAppFuture, () {
       super._resetAppFuture = value;
-    });
-  }
-
-  late final _$connectionRatedAtom = Atom(name: '_VpnStore.connectionRated', context: context);
-
-  @override
-  RateConnectionMode? get connectionRated {
-    _$connectionRatedAtom.reportRead();
-    return super.connectionRated;
-  }
-
-  @override
-  set connectionRated(RateConnectionMode? value) {
-    _$connectionRatedAtom.reportWrite(value, super.connectionRated, () {
-      super.connectionRated = value;
     });
   }
 
@@ -409,11 +350,20 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _applyProtocol(
+  Future<bool> _applyProtocol(
     ProtocolType protocol, {
     VpnDisconnectReason reason = VpnDisconnectReason.user,
+    bool stored = true,
+    bool beforeConnect = false,
   }) {
-    return _$_applyProtocolAsyncAction.run(() => super._applyProtocol(protocol, reason: reason));
+    return _$_applyProtocolAsyncAction.run(
+      () => super._applyProtocol(
+        protocol,
+        reason: reason,
+        stored: stored,
+        beforeConnect: beforeConnect,
+      ),
+    );
   }
 
   late final _$switchProtocolAndReconnectAsyncAction = AsyncAction(
@@ -422,7 +372,7 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<bool> switchProtocolAndReconnect(ProtocolType protocol) {
+  Future<ProtocolSwitchOutcome> switchProtocolAndReconnect(ProtocolType protocol) {
     return _$switchProtocolAndReconnectAsyncAction.run(
       () => super.switchProtocolAndReconnect(protocol),
     );
@@ -431,8 +381,8 @@ mixin _$VpnStore on _VpnStore, Store {
   late final _$_initTunnelAsyncAction = AsyncAction('_VpnStore._initTunnel', context: context);
 
   @override
-  Future<void> _initTunnel() {
-    return _$_initTunnelAsyncAction.run(() => super._initTunnel());
+  Future<void> _initTunnel(_Engine engine) {
+    return _$_initTunnelAsyncAction.run(() => super._initTunnel(engine));
   }
 
   late final _$setupTunnelAsyncAction = AsyncAction('_VpnStore.setupTunnel', context: context);
@@ -448,9 +398,9 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _setupAndListenToConnectionStatus() {
+  Future<void> _setupAndListenToConnectionStatus(_Engine engine) {
     return _$_setupAndListenToConnectionStatusAsyncAction.run(
-      () => super._setupAndListenToConnectionStatus(),
+      () => super._setupAndListenToConnectionStatus(engine),
     );
   }
 
@@ -550,16 +500,6 @@ mixin _$VpnStore on _VpnStore, Store {
     return _$disconnectTunnelAsyncAction.run(() => super.disconnectTunnel(reason: reason));
   }
 
-  late final _$disconnectAllDevicesAsyncAction = AsyncAction(
-    '_VpnStore.disconnectAllDevices',
-    context: context,
-  );
-
-  @override
-  Future<void> disconnectAllDevices() {
-    return _$disconnectAllDevicesAsyncAction.run(() => super.disconnectAllDevices());
-  }
-
   late final _$_handleConnectionUpdateAsyncAction = AsyncAction(
     '_VpnStore._handleConnectionUpdate',
     context: context,
@@ -587,22 +527,6 @@ mixin _$VpnStore on _VpnStore, Store {
   @override
   Future<void> resetApp() {
     return _$resetAppAsyncAction.run(() => super.resetApp());
-  }
-
-  late final _$submitRateConnectionAsyncAction = AsyncAction(
-    '_VpnStore.submitRateConnection',
-    context: context,
-  );
-
-  @override
-  Future<void> submitRateConnection({
-    required RateConnectionMode mode,
-    required String? reasons,
-    required String? feedback,
-  }) {
-    return _$submitRateConnectionAsyncAction.run(
-      () => super.submitRateConnection(mode: mode, reasons: reasons, feedback: feedback),
-    );
   }
 
   late final _$_VpnStoreActionController = ActionController(name: '_VpnStore', context: context);
@@ -658,7 +582,6 @@ mixin _$VpnStore on _VpnStore, Store {
   @override
   String toString() {
     return '''
-connectionRated: ${connectionRated},
 vpnStatus: ${vpnStatus},
 isConnected: ${isConnected},
 isLoading: ${isLoading},

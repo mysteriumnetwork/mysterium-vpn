@@ -1,3 +1,5 @@
+import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+
 /// A user-facing auth failure surfaced by `AuthStore`.
 ///
 /// The store sets this (translation-free); the UI layer maps it to a localized
@@ -11,18 +13,18 @@ enum AuthErrorType {
   sessionExpired,
   generic,
 
-  /// A raw, already-localized message from the backend (e.g. `ApiException`).
-  serverMessage,
+  /// A failed request; the UI describes [AuthError.apiError].
+  apiError,
 }
 
 class AuthError {
-  const AuthError(this.type, [this.message]);
+  const AuthError(this.type, [this.apiError]);
 
   /// Convenience for the common "something went wrong" case.
   static const generic = AuthError(AuthErrorType.generic);
 
   final AuthErrorType type;
 
-  /// Present only for [AuthErrorType.serverMessage].
-  final String? message;
+  /// Present only for [AuthErrorType.apiError].
+  final ApiException? apiError;
 }

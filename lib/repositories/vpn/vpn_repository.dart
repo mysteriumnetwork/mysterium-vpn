@@ -25,13 +25,6 @@ abstract class VpnRepository {
   Future<void> removeTunnelConfiguration();
   Future<void> init();
   Future<void> notifyApiVpnDisconnected();
-  Future<void> rateConnection({
-    required String ipType,
-    required String country,
-    required String? feedback,
-    required String? reasons,
-    required RateConnectionMode mode,
-  });
   Future<VpnConfig> fetchVpnConfig({
     required String? countryOriginate,
     required String? country,
@@ -44,6 +37,5 @@ abstract class VpnRepository {
     String? targetIp,
   });
   Future<void> resetApp();
-  Future<void> disconnectAllDevices();
   Future<void> udpBlockedCheck();
 }

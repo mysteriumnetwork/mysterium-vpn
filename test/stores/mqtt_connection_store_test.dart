@@ -1,30 +1,50 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
-import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
-import 'package:talker/talker.dart';
 
-import 'mqtt_connection_store_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([MockSpec<MQTTService>(), MockSpec<AnalyticsStore>(), MockSpec<Talker>()])
 void main() {
   late MockMQTTService mqtt;
   late MockAnalyticsStore analytics;
   late MockTalker logger;
   late MqttConnectionStore store;
 
+  /// What `mqtt.isOpen` reports: set by a successful start, cleared by stop.
+  late bool open;
+
+  MqttConnectionStore newStore({bool closesInBackground = true}) => MqttConnectionStore(
+    mqtt: mqtt,
+    analytics: analytics,
+    logger: logger,
+    closesInBackground: closesInBackground,
+  );
+
+  void startSucceeds() => when(mqtt.start()).thenAnswer((_) async {
+    open = true;
+  });
+
+  // start() is async, so it fails through its future, never synchronously.
+  void failStart() =>
+      when(mqtt.start()).thenAnswer((_) => Future<void>.error(Exception('broker down')));
+
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     mqtt = MockMQTTService();
     analytics = MockAnalyticsStore();
     logger = MockTalker();
-    when(mqtt.start()).thenAnswer((_) async {});
-    store = MqttConnectionStore(mqtt: mqtt, analytics: analytics, logger: logger);
+    open = false;
+    startSucceeds();
+    when(mqtt.isOpen).thenAnswer((_) => open);
+    when(mqtt.stop()).thenAnswer((_) {
+      open = false;
+    });
+    store = newStore();
   });
 
   tearDown(() => store.dispose());
@@ -32,6 +52,11 @@ void main() {
   /// Every test but the backgrounded ones starts foregrounded; the binding's
   /// own lifecycle state is not drivable from a plain `test()`.
   Future<void> initForeground() => store.init(lifecycleState: AppLifecycleState.resumed);
+
+  /// Inactive and back: the notification shade, app switcher or a desktop focus change.
+  void bounce() => store
+    ..didChangeAppLifecycleState(AppLifecycleState.inactive)
+    ..didChangeAppLifecycleState(AppLifecycleState.resumed);
 
   Map<String, dynamic> captureDropParams() =>
       verify(
@@ -41,6 +66,10 @@ void main() {
             ),
           ).captured.single
           as Map<String, dynamic>;
+
+  void verifyNoDropReport() => verifyNever(
+    analytics.logEvent(AnalyticsEvent.mqttReconnects, parameters: anyNamed('parameters')),
+  );
 
   test('init connects and registers for lifecycle changes', () async {
     await initForeground();
@@ -68,18 +97,30 @@ void main() {
     verify(mqtt.start()).called(1);
   });
 
-  // Flutter expands paused -> resumed into hidden -> inactive -> resumed, so
-  // only the first non-resumed state may close the connection.
-  test('a hidden/inactive sequence closes the connection once', () async {
+  // Going away is inactive -> hidden -> paused; only hidden may close it.
+  test('going away closes the connection once, at hidden', () async {
     await initForeground();
     clearInteractions(mqtt);
 
+    store.didChangeAppLifecycleState(AppLifecycleState.inactive);
+    verifyNever(mqtt.stop());
+
     store
       ..didChangeAppLifecycleState(AppLifecycleState.hidden)
-      ..didChangeAppLifecycleState(AppLifecycleState.inactive)
       ..didChangeAppLifecycleState(AppLifecycleState.paused);
 
     verify(mqtt.stop()).called(1);
+  });
+
+  test('an inactive spell keeps the connection and does not reopen it', () async {
+    await initForeground();
+    clearInteractions(mqtt);
+
+    bounce();
+    await Future<void>.delayed(Duration.zero);
+
+    verifyNever(mqtt.stop());
+    verifyNever(mqtt.start());
   });
 
   test('a cold-start resumed does not reconnect', () async {
@@ -93,7 +134,7 @@ void main() {
   });
 
   test('a failed connect is reported, not thrown', () async {
-    when(mqtt.start()).thenThrow(Exception('broker down'));
+    failStart();
 
     await expectLater(initForeground(), completes);
 
@@ -107,6 +148,250 @@ void main() {
     await store.dispose();
 
     verify(mqtt.stop()).called(1);
+  });
+
+  // start() returns without connecting while the MQTT experiment flag is off.
+  test('a start that did not connect is tried again on the next return', () async {
+    when(mqtt.start()).thenAnswer((_) async {});
+    await initForeground();
+    clearInteractions(mqtt);
+
+    bounce();
+    await Future<void>.delayed(Duration.zero);
+
+    verify(mqtt.start()).called(1);
+  });
+
+  group('a failed connect', () {
+    test(
+      'is retried after 5 s, then 10 s',
+      () => fakeAsync((async) {
+        failStart();
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        verify(mqtt.start()).called(1);
+
+        async.elapse(const Duration(seconds: 5));
+        verify(mqtt.start()).called(1);
+
+        async.elapse(const Duration(seconds: 9));
+        verifyNever(mqtt.start());
+        async.elapse(const Duration(seconds: 1));
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    test(
+      'backs off to once a minute',
+      () => fakeAsync((async) {
+        failStart();
+        unawaited(initForeground());
+        // Attempts at 0, 5, 15, 35 and 75 s.
+        async.elapse(const Duration(seconds: 75));
+        clearInteractions(mqtt);
+
+        async.elapse(const Duration(seconds: 59));
+        verifyNever(mqtt.start());
+        async.elapse(const Duration(seconds: 1));
+        verify(mqtt.start()).called(1);
+        async.elapse(const Duration(seconds: 60));
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    test(
+      'is warned about once per outage',
+      () => fakeAsync((async) {
+        failStart();
+        unawaited(initForeground());
+        async.elapse(const Duration(minutes: 5));
+
+        verify(logger.warning(any, any, any)).called(1);
+      }),
+    );
+
+    test(
+      'stops retrying once a retry succeeds',
+      () => fakeAsync((async) {
+        failStart();
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        startSucceeds();
+        async.elapse(const Duration(minutes: 10));
+
+        verify(mqtt.start()).called(2);
+      }),
+    );
+
+    test(
+      'is not retried once the app is hidden',
+      () => fakeAsync((async) {
+        failStart();
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        store
+          ..didChangeAppLifecycleState(AppLifecycleState.inactive)
+          ..didChangeAppLifecycleState(AppLifecycleState.hidden);
+        async.elapse(const Duration(minutes: 10));
+
+        verifyNever(mqtt.start());
+      }),
+    );
+  });
+
+  group('on desktop', () {
+    setUp(() => store = newStore(closesInBackground: false));
+
+    test('going away keeps the connection, and a return does not reopen it', () async {
+      await initForeground();
+      clearInteractions(mqtt);
+
+      store
+        ..didChangeAppLifecycleState(AppLifecycleState.inactive)
+        ..didChangeAppLifecycleState(AppLifecycleState.hidden)
+        ..didChangeAppLifecycleState(AppLifecycleState.paused)
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await Future<void>.delayed(Duration.zero);
+
+      verifyNever(mqtt.stop());
+      verifyNever(mqtt.start());
+    });
+
+    test('init connects even when the app is not in the foreground', () async {
+      await store.init(lifecycleState: AppLifecycleState.hidden);
+
+      verify(mqtt.start()).called(1);
+    });
+
+    test(
+      'a return retries a failed connect at once',
+      () => fakeAsync((async) {
+        failStart();
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        startSucceeds();
+
+        bounce();
+        async.flushMicrotasks();
+        verify(mqtt.start()).called(2);
+
+        // The pending retry was replaced, not left to fire as well.
+        async.elapse(const Duration(minutes: 10));
+        verifyNever(mqtt.start());
+      }),
+    );
+
+    test('drops are still reported per foreground period', () async {
+      await initForeground();
+      store
+        ..handleConnectionChanged(connected: true)
+        ..handleConnectionChanged(connected: false)
+        ..didChangeAppLifecycleState(AppLifecycleState.inactive);
+
+      expect(captureDropParams()['count'], 1);
+    });
+  });
+
+  group('a drop the client will not recover from', () {
+    // A broker DISCONNECT tears the client down without auto-reconnecting.
+    test(
+      'is retried when nobody asked for it',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        open = false;
+        store.handleConnectionChanged(connected: false);
+        async.elapse(const Duration(seconds: 5));
+
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    test('lets a return reconnect at once', () async {
+      await initForeground();
+      clearInteractions(mqtt);
+
+      open = false;
+      store.handleConnectionChanged(connected: false);
+      bounce();
+      await Future<void>.delayed(Duration.zero);
+
+      verify(mqtt.start()).called(1);
+    });
+
+    test(
+      'is not retried after a deliberate close',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        store.didChangeAppLifecycleState(AppLifecycleState.hidden);
+        clearInteractions(mqtt);
+
+        store.handleConnectionChanged(connected: false);
+        async.elapse(const Duration(minutes: 10));
+
+        verifyNever(mqtt.start());
+      }),
+    );
+
+    test(
+      'leaves an auto-reconnect to the client',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        store.handleConnectionChanged(connected: false);
+        async.elapse(const Duration(minutes: 10));
+        verifyNever(mqtt.start());
+
+        // Its success resets the backoff: a later real close is retried after 5 s.
+        store.handleConnectionChanged(connected: true);
+        open = false;
+        store.handleConnectionChanged(connected: false);
+        async.elapse(const Duration(seconds: 5));
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    // A rejected reconnect ends the client's recovery without a callback.
+    test(
+      'is retried once the client gives up silently',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        store.handleConnectionChanged(connected: false);
+        async.elapse(const Duration(seconds: 5));
+        verifyNever(mqtt.start());
+
+        open = false;
+        async.elapse(const Duration(seconds: 10));
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    test(
+      'stops being watched once the client recovers',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+
+        store
+          ..handleConnectionChanged(connected: false)
+          ..handleConnectionChanged(connected: true);
+        open = false;
+        async.elapse(const Duration(minutes: 10));
+
+        verifyNever(mqtt.start());
+      }),
+    );
   });
 
   group('registration while already backgrounded', () {
@@ -126,12 +411,16 @@ void main() {
   });
 
   group('a connect that outlives the foreground', () {
+    late Completer<void> handshake;
+
+    setUp(() {
+      handshake = Completer<void>();
+      when(mqtt.start()).thenAnswer((_) => handshake.future);
+    });
+
     // stop() cannot cancel a handshake already in flight, so the intent is
     // re-read once it lands; otherwise a late success leaves MQTT running.
     test('is closed again once it lands', () async {
-      final handshake = Completer<void>();
-      when(mqtt.start()).thenAnswer((_) => handshake.future);
-
       final pending = initForeground();
       store.didChangeAppLifecycleState(AppLifecycleState.paused);
       handshake.complete();
@@ -141,10 +430,25 @@ void main() {
       verify(mqtt.stop()).called(2);
     });
 
-    test('a resume mid-handshake joins it, then replaces the voided attempt', () async {
-      final handshake = Completer<void>();
-      when(mqtt.start()).thenAnswer((_) => handshake.future);
+    test('settling while hidden does not void the next connect', () async {
+      final pending = initForeground();
+      store.didChangeAppLifecycleState(AppLifecycleState.hidden);
+      handshake.complete();
+      await pending;
+      startSucceeds();
+      clearInteractions(mqtt);
 
+      store.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await Future<void>.delayed(Duration.zero);
+      // One start, kept: a stale void would throw it away and start again.
+      verify(mqtt.start()).called(1);
+
+      bounce();
+      await Future<void>.delayed(Duration.zero);
+      verifyNever(mqtt.start());
+    });
+
+    test('a resume mid-handshake joins it, then replaces the voided attempt', () async {
       final pending = initForeground();
       store
         ..didChangeAppLifecycleState(AppLifecycleState.paused)
@@ -174,9 +478,7 @@ void main() {
         ..handleConnectionChanged(connected: true)
         ..handleConnectionChanged(connected: false);
 
-      verifyNever(
-        analytics.logEvent(AnalyticsEvent.mqttReconnects, parameters: anyNamed('parameters')),
-      );
+      verifyNoDropReport();
 
       store.didChangeAppLifecycleState(AppLifecycleState.paused);
 
@@ -193,9 +495,19 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       store.didChangeAppLifecycleState(AppLifecycleState.paused);
 
-      verifyNever(
-        analytics.logEvent(AnalyticsEvent.mqttReconnects, parameters: anyNamed('parameters')),
-      );
+      verifyNoDropReport();
+    });
+
+    test('drops while away are not counted', () async {
+      await initForeground();
+      store
+        ..handleConnectionChanged(connected: true)
+        ..didChangeAppLifecycleState(AppLifecycleState.inactive)
+        ..handleConnectionChanged(connected: false);
+      bounce();
+      store.didChangeAppLifecycleState(AppLifecycleState.inactive);
+
+      verifyNoDropReport();
     });
 
     test('a clean foreground period reports nothing', () async {
@@ -203,9 +515,7 @@ void main() {
 
       store.didChangeAppLifecycleState(AppLifecycleState.paused);
 
-      verifyNever(
-        analytics.logEvent(AnalyticsEvent.mqttReconnects, parameters: anyNamed('parameters')),
-      );
+      verifyNoDropReport();
     });
 
     test('dispose reports what the last foreground period accrued', () async {

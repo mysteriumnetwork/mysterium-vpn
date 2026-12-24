@@ -40,7 +40,7 @@ class MQTTService {
 
     // Client ID length can not exceed 23, see http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
     if (_mqtt.clientIdentifier.length > 23) {
-      throw MQQTException();
+      throw MQTTException();
     }
 
     _mqtt
@@ -60,6 +60,9 @@ class MQTTService {
         onConnectionChanged?.call(connected: true);
       }
       ..onDisconnected = () {
+        if (_discardingFailedConnect) {
+          return;
+        }
         _logger.debug('MQTT disconnected');
         onConnectionChanged?.call(connected: false);
       }
@@ -85,6 +88,8 @@ class MQTTService {
   /// tell a deliberate close from a dropped socket.
   void Function({required bool connected})? onConnectionChanged;
 
+  bool _discardingFailedConnect = false;
+
   Future<void> start() async {
     if (!_experimentFlag()) {
       return;
@@ -92,8 +97,14 @@ class MQTTService {
 
     try {
       await _mqtt.connect(_username, _password);
-    } catch (e, stackTrace) {
-      _logger.warning('MQTT connect failed', e, stackTrace);
+    } catch (_) {
+      // A failed connect leaves the client's keepalive timer running; disconnect() stops it.
+      _discardingFailedConnect = true;
+      try {
+        _mqtt.disconnect();
+      } finally {
+        _discardingFailedConnect = false;
+      }
       rethrow;
     }
   }
@@ -118,6 +129,14 @@ class MQTTService {
   }
 
   bool isStarted() => _mqtt.connectionStatus!.state == MqttConnectionState.connected;
+
+  /// Connected, or the client is still recovering by itself.
+  bool get isOpen => switch (_mqtt.connectionStatus?.state) {
+    MqttConnectionState.connected ||
+    MqttConnectionState.connecting ||
+    MqttConnectionState.disconnecting => true,
+    _ => false,
+  };
 
   /// Listens to messages on a specified MQTT topic.
   ///

@@ -7,7 +7,9 @@ import 'package:mysterium_vpn/stores/vpn_protocol_store.dart';
 
 part 'udp_blocked_suggestion_store.g.dart';
 
-// ignore: library_private_types_in_public_api
+/// Only in the error's text: openvpn_dart wraps the platform exception that carries it.
+const _tapDriverMissing = 'TAP_DRIVER_REQUIRED';
+
 class UdpBlockedSuggestionStore = _UdpBlockedSuggestionStore with _$UdpBlockedSuggestionStore;
 
 /// Decides whether a blocked-UDP result is worth acting on, raises a one-shot
@@ -46,9 +48,12 @@ abstract class _UdpBlockedSuggestionStore with Store {
   @observable
   int suggestionEpoch = 0;
 
+  /// Set once OpenVPN turned out to have no driver, which fails every later switch too.
+  bool _openVpnUnusable = false;
+
   @action
   void onUdpBlocked(String error) {
-    final suggest = isOpenVpnAvailable;
+    final suggest = isOpenVpnAvailable && !_openVpnUnusable;
     // Raw detection — logged even when the fallback is unavailable, so the
     // blocked-network rate stays measurable independently of the remote flag.
     _analyticsStore.logEvent(
@@ -73,8 +78,28 @@ abstract class _UdpBlockedSuggestionStore with Store {
         : AnalyticsEvent.dpiProtocolFallbackDeclined,
   );
 
-  void onFallbackOutcome({required bool reconnected, Object? error}) => _analyticsStore.logEvent(
-    error == null && reconnected
+  void onFallbackOutcome(ProtocolSwitchOutcome outcome) {
+    // The user or a flag took it elsewhere, which says nothing about the fallback.
+    if (outcome == ProtocolSwitchOutcome.superseded) {
+      return;
+    }
+    _logOutcome(reconnected: outcome == ProtocolSwitchOutcome.switched);
+  }
+
+  void onFallbackError(Object error) {
+    onOpenVpnError(error);
+    _logOutcome(reconnected: false, error: error);
+  }
+
+  /// Enough on its own for a fallback that a later pick overtook, which has no outcome to log.
+  void onOpenVpnError(Object error) {
+    if (error.toString().contains(_tapDriverMissing)) {
+      _openVpnUnusable = true;
+    }
+  }
+
+  void _logOutcome({required bool reconnected, Object? error}) => _analyticsStore.logEvent(
+    reconnected
         ? AnalyticsEvent.dpiProtocolFallbackSucceeded
         : AnalyticsEvent.dpiProtocolFallbackFailed,
     parameters: {

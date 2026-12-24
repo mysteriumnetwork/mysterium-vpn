@@ -3,23 +3,15 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/services/api/rest_api_service.dart';
-import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
 
-import 'rest_api_service_test.mocks.dart';
+import '../support/mocks.dart';
 
-@GenerateNiceMocks([
-  MockSpec<VpnApi>(),
-  MockSpec<Connection>(),
-  MockSpec<EmailMarketing>(),
-  MockSpec<Talker>(),
-])
 void main() {
   late MockVpnApi api;
   late MockConnection connection;
@@ -57,7 +49,7 @@ void main() {
     });
   });
 
-  group('disconnect / disconnectAllDevices', () {
+  group('disconnect', () {
     test('disconnect delegates and opts out of retries', () async {
       when(connection.disconnect(extra: anyNamed('extra'), cancelToken: anyNamed('cancelToken')))
           .thenAnswer((_) async => response(200, null));
@@ -119,51 +111,6 @@ void main() {
           .thenThrow(Exception('boom'));
       await expectLater(service.disconnect(), throwsA(isA<Exception>()));
       verifyNever(logger.handle(any, any));
-    });
-
-    test('disconnectAllDevices delegates and logs', () async {
-      when(connection.disconnectAll()).thenAnswer((_) async => response(200, null));
-      await service.disconnectAllDevices();
-      verify(connection.disconnectAll()).called(1);
-    });
-
-    test('disconnectAllDevices rethrows on failure', () async {
-      when(connection.disconnectAll()).thenThrow(Exception('boom'));
-      await expectLater(service.disconnectAllDevices(), throwsA(isA<Exception>()));
-    });
-  });
-
-  group('rateConnection', () {
-    test('delegates to Connection.rateConnection', () async {
-      when(connection.rateConnection(rateConnectionRequest: anyNamed('rateConnectionRequest')))
-          .thenAnswer((_) async => response(200, null));
-
-      await service.rateConnection(
-        request: RateConnectionRequest(
-          mode: RateConnectionRequestModeEnum.like,
-          country: 'US',
-          ipType: 'residential',
-        ),
-      );
-
-      verify(connection.rateConnection(rateConnectionRequest: anyNamed('rateConnectionRequest')))
-          .called(1);
-    });
-
-    test('rethrows on failure', () async {
-      when(connection.rateConnection(rateConnectionRequest: anyNamed('rateConnectionRequest')))
-          .thenThrow(Exception('boom'));
-
-      await expectLater(
-        service.rateConnection(
-          request: RateConnectionRequest(
-            mode: RateConnectionRequestModeEnum.dislike,
-            country: 'US',
-            ipType: 'residential',
-          ),
-        ),
-        throwsA(isA<Exception>()),
-      );
     });
   });
 
@@ -266,6 +213,7 @@ void main() {
           RequestOptions(),
           'limit',
           code: 403,
+          kind: ApiErrorKind.server,
           identifier: 'device_limit',
           endpoint: '/connection/connect-vless',
           severity: ExceptionSeverity.high,
