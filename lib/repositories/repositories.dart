@@ -1,4 +1,5 @@
 export 'auth/auth.dart';
+export 'crash_reporting/crash_reporting.dart';
 export 'device/device.dart';
 export 'favorite_ips/favorite_ips.dart';
 export 'locations/locations.dart';
