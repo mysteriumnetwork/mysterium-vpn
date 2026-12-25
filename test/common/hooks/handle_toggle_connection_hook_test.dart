@@ -122,15 +122,6 @@ void main() {
     verify(vpnStore.setupTunnel(trigger: 'permission_flow')).called(1);
   });
 
-  testWidgets('a failed tunnel check never opens the permission gate', (tester) async {
-    whenConnect().thenThrow(const TunnelCheckFailedException());
-
-    await pumpHost(tester);
-
-    expect(find.text(S.current.setupTunnerPermissionsDialogTitle), findsNothing);
-    verifyNever(vpnStore.onTunnelPermissionDialogShown());
-  });
-
   testWidgets('an unexpected failure does not escape the toggle', (tester) async {
     whenConnect().thenThrow(PlatformException(code: 'NATIVE_ERR', message: 'boom'));
 

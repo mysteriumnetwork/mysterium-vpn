@@ -257,6 +257,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "favoriteIpLimitReached": MessageLookupByLibrary.simpleMessage("收藏 IP 已达上限。请移除一个 IP 后再保存新的。"),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("从收藏的 IP 中移除"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("已将 IP 从收藏中移除"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage("此收藏 IP 已不可用。"),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "已保存 IP 的可用性可能会随时间变化。你的收藏 IP 已不可用，因此我们为你连接了最近的可用位置。",
     ),

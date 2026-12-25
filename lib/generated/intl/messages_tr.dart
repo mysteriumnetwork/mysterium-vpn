@@ -312,6 +312,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("Favori IP\'lerden çıkar"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("IP favorilerden kaldırıldı"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage(
+      "Bu favori IP artık kullanılamıyor.",
+    ),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "Kayıtlı IP\'lerin kullanılabilirliği zamanla değişebilir. Favori IP\'n kullanılamaz hale geldi, bu yüzden seni en yakın kullanılabilir konuma bağladık.",
     ),
@@ -675,7 +678,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sunucuya bağlanılamıyor. Lütfen internet bağlantını kontrol et ve tekrar dene.",
     ),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
-      "Geçici ağ sorunları yaşıyoruz. Lütfen daha sonra tekrar dene..",
+      "Geçici ağ sorunları yaşıyoruz. Lütfen daha sonra tekrar dene.",
     ),
     "settingManageBtn": MessageLookupByLibrary.simpleMessage("Yönet"),
     "settings": MessageLookupByLibrary.simpleMessage("Ayarlar"),

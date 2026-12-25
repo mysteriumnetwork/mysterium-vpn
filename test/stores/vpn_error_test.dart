@@ -73,6 +73,22 @@ void main() {
     );
   });
 
+  test('an unavailable favorite IP shows its own error and logs as an unavailable location', () {
+    const location = VPNLocation(
+      id: 'fr',
+      ipType: IPType.datacenter,
+      translations: {},
+      countryCode: 'fr',
+    );
+    expectFailure(
+      const UnavailableLocationException(location, targetIp: '5.5.5.5'),
+      code: 1113,
+      label: 'locationUnavailable',
+      type: VpnErrorType.favoriteIpUnavailable,
+      detail: const UnavailableLocationException(location).toString(),
+    );
+  });
+
   test('the device limit shows no error, as its dialog does', () {
     expectFailure(
       const DeviceLimitReachedException(),

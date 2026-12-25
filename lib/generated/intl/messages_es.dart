@@ -314,6 +314,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("Quitar de IP favoritas"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("IP eliminada de Favoritas"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage(
+      "Esta IP favorita ya no está disponible.",
+    ),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "La disponibilidad de las IP guardadas puede cambiar con el tiempo. Tu IP favorita dejó de estar disponible, así que te conectamos a la ubicación disponible más cercana.",
     ),
@@ -687,7 +690,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "No se puede conectar con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.",
     ),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
-      "Estamos teniendo problemas temporales de red. Inténtalo de nuevo más tarde..",
+      "Estamos teniendo problemas temporales de red. Inténtalo de nuevo más tarde.",
     ),
     "settingManageBtn": MessageLookupByLibrary.simpleMessage("Gestionar"),
     "settings": MessageLookupByLibrary.simpleMessage("Ajustes"),

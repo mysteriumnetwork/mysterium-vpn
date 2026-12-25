@@ -35,7 +35,14 @@ void main() {
     expect(vpnErrorMessage(_failed(500, ApiErrorKind.server)), S.current.failedToConnectError(500));
   });
 
+  test('an unavailable favorite IP says so', () {
+    expect(
+      vpnErrorMessage(VpnError(VpnErrorType.favoriteIpUnavailable)),
+      S.current.favoriteIpUnavailableError,
+    );
+  });
+
   test('a request failure without its exception falls back to the generic message', () {
-    expect(vpnErrorMessage(const VpnError(VpnErrorType.apiError)), S.current.somethingWentWrong);
+    expect(vpnErrorMessage(VpnError(VpnErrorType.apiError)), S.current.somethingWentWrong);
   });
 }

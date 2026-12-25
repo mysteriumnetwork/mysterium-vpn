@@ -814,7 +814,9 @@ void main() {
             refreshIP: false,
             targetIp: '5.5.5.5',
           ),
-          throwsA(isA<UnavailableLocationException>()),
+          throwsA(
+            isA<UnavailableLocationException>().having((e) => e.targetIp, 'targetIp', '5.5.5.5'),
+          ),
         );
 
         verifyNever(
@@ -2189,6 +2191,60 @@ void main() {
       });
     });
 
+    group('a failure before the attempt', () {
+      const country = VPNLocation(
+        id: 'fr',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'fr',
+      );
+
+      setUp(() {
+        stubConnectFlow();
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+      });
+
+      void expectNoConnectFailureLogged() => verifyNever(
+        mockAnalytics.logConnectFailure(
+          time: anyNamed('time'),
+          error: anyNamed('error'),
+          errorType: anyNamed('errorType'),
+          protocol: anyNamed('protocol'),
+          errorCode: anyNamed('errorCode'),
+          errorMessage: anyNamed('errorMessage'),
+        ),
+      );
+
+      test('a subscription that cannot load is shown, not dropped', () async {
+        when(mockSubscriptionStore.subscriptionFuture)
+            .thenAnswer((_) => ObservableFuture(Future<Subscription>.error(noAnswer(0))));
+
+        await vpnStore.manageConnection(location: country);
+
+        expect(vpnStore.connectionError?.type, VpnErrorType.apiError);
+        expect(vpnStore.connectionError?.apiError?.kind, ApiErrorKind.offline);
+        expectNoConnectFailureLogged();
+      });
+
+      test(
+        'a closest location that cannot be found is shown and keeps the earlier request',
+        () async {
+          await vpnStore.manageConnection(location: country);
+          when(mockUserIntents.userIntent).thenReturn(UserIntent.bestSpeed);
+          when(mockConnectionDecision.shouldResolveClosestLocation(any)).thenReturn(true);
+          when(mockLocationsStore.findClosest(any)).thenAnswer((_) async => throw noAnswer(0));
+          clearInteractions(mockUserIntents);
+
+          await vpnStore.manageConnection(location: VPNLocation.closest);
+
+          expect(vpnStore.connectionError?.type, VpnErrorType.apiError);
+          expect(vpnStore.requestedLocation, country);
+          verify(mockUserIntents.userIntent = UserIntent.bestSpeed).called(1);
+          expectNoConnectFailureLogged();
+        },
+      );
+    });
+
     group('Device & App Management', () {
       test('markDeviceLimitErrorAsShown flips the flag', () {
         expect(vpnStore.isDeviceLimitErrorShown, isFalse);
@@ -2748,6 +2804,24 @@ void main() {
           },
         );
 
+        test('a reconnect whose tunnel check fails reports it once, not by throwing', () async {
+          final store = await connectedOverWireguard();
+          // The switch's own check passes; the reconnect's fails.
+          var checks = 0;
+          when(mockOpenVpnRepo.isTunnelConfigured()).thenAnswer((_) async {
+            if (checks++ == 0) {
+              return true;
+            }
+            throw StateError('lookup failed');
+          });
+
+          final outcome = await store.switchProtocolAndReconnect(ProtocolType.openvpn);
+
+          expect(outcome, ProtocolSwitchOutcome.notReconnected);
+          expect(store.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+          await store.disposeStore();
+        });
+
         test('reports a reconnect that landed after a later pick as superseded', () async {
           final store = await connectedOverWireguard();
           final connecting = Completer<void>();
@@ -3273,10 +3347,7 @@ void main() {
           test('fails the next connect if it fails again', () async {
             clearInteractions(mockOpenVpnRepo);
 
-            await expectLater(
-              store.manageConnection(location: paris),
-              throwsA(isA<TunnelCheckFailedException>()),
-            );
+            await store.manageConnection(location: paris);
 
             verify(mockOpenVpnRepo.init()).called(1);
             verifyNever(openVpnFetch());
@@ -5240,14 +5311,23 @@ void main() {
         when(mockWireguardRepo.isTunnelConfigured())
             .thenThrow(PlatformException(code: 'NATIVE_ERR', message: 'lookup failed'));
 
-        await expectLater(
-          vpnStore.manageConnection(location: location),
-          throwsA(isA<TunnelCheckFailedException>()),
-        );
+        await vpnStore.manageConnection(location: location);
 
         // A missing configuration asks for permission; a failed read must not,
         // or the user is prompted for permission they already granted.
         expect(vpnStore.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+      });
+
+      test('the same failure twice notifies twice, even unconsumed', () async {
+        when(mockWireguardRepo.isTunnelConfigured())
+            .thenThrow(PlatformException(code: 'NATIVE_ERR', message: 'lookup failed'));
+        var notified = 0;
+        addTearDown(reaction((_) => vpnStore.connectionError, (_) => notified++).call);
+
+        await vpnStore.manageConnection(location: location);
+        await vpnStore.manageConnection(location: location);
+
+        expect(notified, 2);
       });
 
       test('a missing configuration still asks for permission', () async {

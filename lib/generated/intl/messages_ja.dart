@@ -273,6 +273,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("お気に入り IP から削除"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("IP をお気に入りから削除しました"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage("このお気に入りの IP は利用できなくなりました。"),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "保存した IP の利用可否は時間とともに変わることがあります。お気に入りの IP が利用できなくなったため、最も近い利用可能なロケーションに接続しました。",
     ),

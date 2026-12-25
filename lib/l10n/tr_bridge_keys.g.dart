@@ -117,6 +117,7 @@ final Map<String, String Function(S)> kTrBridge = {
   'favoriteIpLimitReached': (s) => s.favoriteIpLimitReached,
   'favoriteIpRemoveAction': (s) => s.favoriteIpRemoveAction,
   'favoriteIpRemovedToast': (s) => s.favoriteIpRemovedToast,
+  'favoriteIpUnavailableError': (s) => s.favoriteIpUnavailableError,
   'favoriteIpsDisclaimer': (s) => s.favoriteIpsDisclaimer,
   'favoriteIpsEmptyBody': (s) => s.favoriteIpsEmptyBody,
   'favoriteIpsEmptyTitle': (s) => s.favoriteIpsEmptyTitle,
