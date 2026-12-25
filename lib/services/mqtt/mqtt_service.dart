@@ -16,7 +16,8 @@ class MQTTService {
     Talker logger,
     MqttExperimentFlag experimentFlag,
   ) : this.withClient(
-        MqttServerClient(url, clientID, maxConnectionAttempts: 2),
+        // One attempt: a second shares the client, so the first's late close would drop it.
+        () => MqttServerClient(url, clientID, maxConnectionAttempts: 1),
         url,
         username,
         password,
@@ -26,95 +27,92 @@ class MQTTService {
 
   @visibleForTesting
   MQTTService.withClient(
-    this._mqtt,
+    this._newClient,
     String url,
     String username,
     String password,
     Talker logger,
     MqttExperimentFlag experimentFlag,
-  ) : _username = username,
+  ) : _port = Uri.parse(url).port,
+      _username = username,
       _password = password,
       _logger = logger,
       _experimentFlag = experimentFlag {
-    final uri = Uri.parse(url);
+    _mqtt = _configure(_newClient());
 
     // Client ID length can not exceed 23, see http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
     if (_mqtt.clientIdentifier.length > 23) {
       throw MQTTException();
     }
+    if (kDebugMode) {
+      _mqtt.logging(on: false);
+    }
+  }
 
-    _mqtt
-      ..port = uri.port
-      ..autoReconnect = true
-      ..resubscribeOnAutoReconnect = true
+  final MqttServerClient Function() _newClient;
+  final int _port;
+  late MqttServerClient _mqtt;
+  final String _username;
+  final String _password;
+  final Talker _logger;
+  final MqttExperimentFlag _experimentFlag;
+
+  // No autoReconnect: its loop never backs off; the owner reconnects on onDisconnected instead.
+  MqttServerClient _configure(MqttServerClient client) {
+    client
+      ..port = _port
       ..useWebSocket = true
       ..keepAlivePeriod = 50
-      // One breadcrumb per side of a flap. onConnected fires on auto-reconnects
-      // too, so logging onAutoReconnect as well tripled the volume — and every
-      // breadcrumb is a platform hop on the main thread.
-      // onFailedConnectionAttempt is omitted: the client never calls it while
-      // autoReconnect is set.
+      // One breadcrumb per side of a flap: every one is a platform hop on the main thread.
       ..onConnected = () {
         _logger.debug('MQTT connected');
         _subscriptions.forEach(_subscribeReal);
         onConnectionChanged?.call(connected: true);
       }
       ..onDisconnected = () {
-        if (_discardingFailedConnect) {
-          return;
-        }
         _logger.debug('MQTT disconnected');
         onConnectionChanged?.call(connected: false);
-      }
-      // Forwarded unlogged. An unsolicited drop never reaches onDisconnected
-      // while autoReconnect is set: the client fires MqttAutoReconnect instead
-      // and returns, so this is the only signal a dropped socket gives.
-      ..onAutoReconnect = () => onConnectionChanged?.call(connected: false);
-    if (kDebugMode) {
-      _mqtt.logging(on: false);
-    }
+      };
+    return client;
   }
-
-  final MqttServerClient _mqtt;
-  final String _username;
-  final String _password;
-  final Talker _logger;
-  final MqttExperimentFlag _experimentFlag;
 
   final Map<String, StreamController<String>> _subscriptions = {};
   final Map<String, StreamSubscription<String>> _forwards = {};
 
-  /// Notified on every transition, auto-reconnects included, so the owner can
-  /// tell a deliberate close from a dropped socket.
+  /// Notified on every transition, so the owner can tell a deliberate close
+  /// from a dropped socket, and reconnect after one.
   void Function({required bool connected})? onConnectionChanged;
-
-  bool _discardingFailedConnect = false;
 
   Future<void> start() async {
     if (!_experimentFlag()) {
       return;
     }
 
+    final client = _renewClient();
     try {
-      await _mqtt.connect(_username, _password);
+      await client.connect(_username, _password);
     } catch (_) {
       // A failed connect leaves the client's keepalive timer running; disconnect() stops it.
-      _discardingFailedConnect = true;
-      try {
-        _mqtt.disconnect();
-      } finally {
-        _discardingFailedConnect = false;
-      }
+      _detach(client).disconnect();
       rethrow;
     }
   }
 
+  /// A socket left open by an earlier connect, closing late, tears down only the client that opened it.
+  MqttServerClient _renewClient() {
+    _detach(_mqtt);
+    return _mqtt = _configure(_newClient());
+  }
+
+  MqttServerClient _detach(MqttServerClient client) => client
+    ..onConnected = null
+    ..onDisconnected = null;
+
   /// Closes the connection, from any state but already-disconnected.
   ///
-  /// Narrowing this to `connected` made it a no-op mid-handshake and while
-  /// auto-reconnecting, so a backgrounding left the socket to open anyway and
-  /// the retry loop to run on. `disconnect()` is null-safe throughout and
-  /// destroys the event bus that drives auto-reconnect.
+  /// Narrowing this to `connected` made it a no-op mid-handshake, so a
+  /// backgrounding left the socket to open anyway. `disconnect()` is null-safe
+  /// throughout.
   void stop() {
     if (_mqtt.connectionStatus?.state == MqttConnectionState.disconnected) {
       return;
@@ -129,14 +127,6 @@ class MQTTService {
   }
 
   bool isStarted() => _mqtt.connectionStatus!.state == MqttConnectionState.connected;
-
-  /// Connected, or the client is still recovering by itself.
-  bool get isOpen => switch (_mqtt.connectionStatus?.state) {
-    MqttConnectionState.connected ||
-    MqttConnectionState.connecting ||
-    MqttConnectionState.disconnecting => true,
-    _ => false,
-  };
 
   /// Listens to messages on a specified MQTT topic.
   ///

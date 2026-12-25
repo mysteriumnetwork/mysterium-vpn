@@ -79,14 +79,42 @@ void main() {
     when(remoteConfig.mqttExperiment).thenReturn(true);
   });
 
-  MQTTService newService() => MQTTService.withClient(
-    client,
+  MQTTService newService({MqttServerClient Function()? newClient}) => MQTTService.withClient(
+    newClient ?? () => client,
     'wss://broker.test:443',
     'user',
     'pass',
     logger,
     () => remoteConfig.mqttExperiment,
   );
+
+  // MqttConnectionStore retries with a backoff; the client's own loop has none.
+  test('leaves reconnecting to its owner', () {
+    newService();
+
+    expect(client.autoReconnect, isFalse);
+  });
+
+  // A socket left open by an earlier connect reports its close to the client that opened it.
+  test('connects each start on a fresh client, cut off from the earlier one', () async {
+    final clients = <FakeMqttClient>[];
+    final service = newService(
+      newClient: () {
+        final client = FakeMqttClient();
+        clients.add(client);
+        return client;
+      },
+    );
+
+    await service.start();
+    await service.start();
+
+    expect(clients, hasLength(3));
+    final [_, earlier, current] = clients;
+    expect(earlier.onConnected, isNull);
+    expect(earlier.onDisconnected, isNull);
+    expect(current.onDisconnected, isNotNull);
+  });
 
   test('delivers messages for a subscribed topic', () async {
     final service = newService();
@@ -129,7 +157,7 @@ void main() {
     final received = <String>[];
     service.subscribe('healthcheck').listen(received.add);
 
-    // auto-reconnect: broker CONNACK fires onConnected again on the same updates stream
+    // A later connect fires onConnected again on the same updates stream.
     client.onConnected!();
     await Future<void>.delayed(Duration.zero);
 
@@ -175,23 +203,6 @@ void main() {
     client.onConnected!();
 
     expect(client.subscribeCalls, 0);
-  });
-
-  test('is open while connected or recovering, not once torn down', () {
-    final service = newService();
-    final open = <MqttConnectionState>{};
-    for (final state in MqttConnectionState.values) {
-      client.state = state;
-      if (service.isOpen) {
-        open.add(state);
-      }
-    }
-
-    expect(open, {
-      MqttConnectionState.connected,
-      MqttConnectionState.connecting,
-      MqttConnectionState.disconnecting,
-    });
   });
 
   // A failed connect leaves the client's keepalive timer running until disconnect().

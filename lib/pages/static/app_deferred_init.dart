@@ -56,7 +56,7 @@ final _appStartupPOD = FutureProvider<void>((ref) async {
   // Start MQTT here — after the Future.wait above, remote config is loaded so
   // `mqttExperiment` holds its real value (not the default false). Not awaited:
   // connecting must not gate app startup. The store then follows the app
-  // lifecycle, so a backgrounded app isn't left auto-reconnecting.
+  // lifecycle, so a backgrounded app isn't left reconnecting.
   unawaited(ref.read(mqttConnectionStorePOD).init());
   // After remote config too, so its kill switch and interval apply. Never awaited.
   unawaited(ref.read(domainDiscoveryPOD).warmBrowserHosts());
