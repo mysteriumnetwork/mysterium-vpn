@@ -5,12 +5,15 @@ import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart' show ProviderContainer;
 import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
-import 'package:mysterium_vpn/providers/connect_haptic.dart';
+import 'package:mysterium_vpn/providers/repository_providers.dart';
+import 'package:mysterium_vpn/providers/service_providers.dart';
+import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
@@ -67,40 +70,45 @@ void main() {
     severity: ExceptionSeverity.low,
   );
 
-  /// Records haptics as the app fires them, through the reaction set up beside [store].
-  List<String> recordConnectHaptics(VpnStore store) {
-    addTearDown(connectHapticReaction(store).call);
-    return recordHaptics();
+  /// Serves [vpnStorePOD] from this file's mocks, so the provider's wiring runs as in the app.
+  ProviderContainer storeContainer() {
+    final container = ProviderContainer(
+      overrides: [
+        connectionSettingsRepositoryPOD.overrideWithValue(
+          LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
+        ),
+        externalApiServicePOD.overrideWithValue(mockExternalApi),
+        vpnApiMQTTPOD.overrideWithValue(mockMqtt),
+        locationsStorePOD.overrideWithValue(mockLocationsStore),
+        locationsServicePOD.overrideWithValue(mockLocationsService),
+        subscriptionStorePOD.overrideWithValue(mockSubscriptionStore),
+        loggerPOD.overrideWithValue(mockLogger),
+        analyticsStorePOD.overrideWithValue(mockAnalytics),
+        authSessionStorePOD.overrideWithValue(mockAuthSession),
+        realIPInfoStorePOD.overrideWithValue(mockRealIPInfo),
+        dnsStorePOD.overrideWithValue(mockDns),
+        refreshIPStorePOD.overrideWithValue(mockRefreshIP),
+        recentLocationsStorePOD.overrideWithValue(mockRecentLocations),
+        locationsQueryStorePOD.overrideWithValue(mockLocationsQuery),
+        unavailableLocationsStorePOD.overrideWithValue(mockUnavailableLocations),
+        userIntentsStorePOD.overrideWithValue(mockUserIntents),
+        connectionsLimitStorePOD.overrideWithValue(mockConnectionsLimit),
+        wireguardRepositoryPOD.overrideWithValue(mockWireguardRepo),
+        openVpnRepositoryPOD.overrideWithValue(mockOpenVpnRepo),
+        vlessRepositoryPOD.overrideWithValue(mockVlessRepo),
+        connectionDecisionStorePOD.overrideWithValue(mockConnectionDecision),
+        vpnProtocolStorePOD.overrideWithValue(mockVpnProtocolStore),
+        ipRefreshExhaustionStorePOD.overrideWithValue(exhaustionStore),
+        ipRefreshCooldownStorePOD.overrideWithValue(cooldownStore),
+        udpBlockedSuggestionStorePOD.overrideWithValue(udpBlockedSuggestionStore),
+        remoteConfigStorePOD.overrideWithValue(mockRemoteConfig),
+      ],
+    );
+    addTearDown(container.dispose);
+    return container;
   }
 
-  VpnStore buildStore() => VpnStore(
-    settings: LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
-    externalApiService: mockExternalApi,
-    mqtt: mockMqtt,
-    locationsStore: mockLocationsStore,
-    locationsService: mockLocationsService,
-    subscriptionStore: mockSubscriptionStore,
-    logger: mockLogger,
-    analyticsStore: mockAnalytics,
-    authSessionStore: mockAuthSession,
-    realIPInfo: mockRealIPInfo,
-    dnsStore: mockDns,
-    refreshIPStore: mockRefreshIP,
-    recentLocationsStore: mockRecentLocations,
-    locationsQueryStore: mockLocationsQuery,
-    unavailableLocationsStore: mockUnavailableLocations,
-    userIntentsStore: mockUserIntents,
-    connectionsLimitStore: mockConnectionsLimit,
-    wireguardRepository: mockWireguardRepo,
-    openVpnRepository: mockOpenVpnRepo,
-    vlessRepository: mockVlessRepo,
-    connectionDecisionStore: mockConnectionDecision,
-    protocolStore: mockVpnProtocolStore,
-    ipRefreshExhaustionStore: exhaustionStore,
-    ipRefreshCooldownStore: cooldownStore,
-    udpBlockedSuggestionStore: udpBlockedSuggestionStore,
-    remoteConfigStore: mockRemoteConfig,
-  );
+  VpnStore buildStore() => storeContainer().read(vpnStorePOD);
 
   setUp(() async {
     prefsService = await initTestPrefs();
@@ -934,13 +942,13 @@ void main() {
       });
 
       test('restores the persisted connectedAt when the tunnel is already up at launch', () async {
+        final fired = recordHaptics();
         final storedAt = DateTime.now().subtract(const Duration(minutes: 5));
         await prefsService.setInt(StorageKeys.connectedAt.name, storedAt.millisecondsSinceEpoch);
         when(mockWireguardRepo.currentStatus())
             .thenAnswer((_) async => VpnConnectionStatus.connected);
 
         final store = buildStore();
-        final fired = recordConnectHaptics(store);
         await pumpEventQueue();
 
         expect(store.vpnStatus, VpnConnectionStatus.connected);
@@ -975,7 +983,7 @@ void main() {
             .thenAnswer((_) async => VpnConnectionStatus.disconnected);
         final store = buildStore();
         await pumpEventQueue();
-        final fired = recordConnectHaptics(store);
+        final fired = recordHaptics();
 
         await store.manageConnection(location: loc);
         statusController.add(VpnConnectionStatus.connected);
@@ -986,14 +994,34 @@ void main() {
         await store.disposeStore();
       });
 
+      test('invalidating the provider stops the success feedback', () async {
+        stubConnectFlow();
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+        when(mockWireguardRepo.currentStatus())
+            .thenAnswer((_) async => VpnConnectionStatus.disconnected);
+        final container = storeContainer();
+        final store = container.read(vpnStorePOD);
+        await pumpEventQueue();
+        final fired = recordHaptics();
+
+        container.invalidate(vpnStorePOD);
+        await store.manageConnection(location: loc);
+        statusController.add(VpnConnectionStatus.connected);
+        await pumpEventQueue();
+
+        expect(fired, isEmpty);
+
+        await store.disposeStore();
+      });
+
       // Launching onto a live tunnel with no stamp (e.g. upgrading from a
       // build that never wrote one) must not feel like a connection.
       test('an already-up tunnel with no stored stamp stays silent', () async {
+        final fired = recordHaptics();
         when(mockWireguardRepo.currentStatus())
             .thenAnswer((_) async => VpnConnectionStatus.connected);
 
         final store = buildStore();
-        final fired = recordConnectHaptics(store);
         await pumpEventQueue();
 
         expect(store.connectedAt, isNotNull);
@@ -4496,7 +4524,7 @@ void main() {
       });
 
       test('keeps the tunnel when the gateway hands back the running config', () async {
-        final fired = recordConnectHaptics(vpnStore);
+        final fired = recordHaptics();
         await vpnStore.manageConnection(location: germany);
         expect(calls, ['fetch']);
         expect(vpnStore.location?.countryCode, 'de');
@@ -4510,7 +4538,7 @@ void main() {
       });
 
       test('an IP refresh that keeps the tunnel fires success feedback', () async {
-        final fired = recordConnectHaptics(vpnStore);
+        final fired = recordHaptics();
         when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
         await vpnStore.manageConnection(refreshIP: true);
         expect(fired, ['HapticFeedbackType.successNotification']);
