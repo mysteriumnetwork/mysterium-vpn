@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -62,6 +63,25 @@ void main() {
 
   test('a Google sign-in still fails loudly when it cannot be initialised', () async {
     await expectLater(build().signInWithGoogle(), throwsA(anything));
+  });
+
+  group('Google sign-in', () {
+    late GoogleSignInPlatform original;
+    setUp(() => original = GoogleSignInPlatform.instance);
+    tearDown(() => GoogleSignInPlatform.instance = original);
+
+    test('a cancelled sign-in is an abort, not an error', () async {
+      GoogleSignInPlatform.instance = _FakeGoogleSignIn(
+        const GoogleSignInException(code: GoogleSignInExceptionCode.canceled),
+      );
+      await expectLater(build().signInWithGoogle(), throwsA(isA<SignInAborted>()));
+    });
+
+    test('any other failure is passed on as it is', () async {
+      const failure = GoogleSignInException(code: GoogleSignInExceptionCode.uiUnavailable);
+      GoogleSignInPlatform.instance = _FakeGoogleSignIn(failure);
+      await expectLater(build().signInWithGoogle(), throwsA(same(failure)));
+    });
   });
 
   test('sends the resolved origin when discovery moved the web app', () async {
@@ -143,4 +163,44 @@ void main() {
     expect(code, 'code');
     expect(sentOrigins(), [null]);
   });
+}
+
+/// A Google Sign-In whose interactive sign-in always ends in [failure].
+class _FakeGoogleSignIn extends GoogleSignInPlatform {
+  _FakeGoogleSignIn(this.failure);
+
+  final GoogleSignInException failure;
+
+  @override
+  Future<void> init(InitParameters params) async {}
+
+  @override
+  bool supportsAuthenticate() => true;
+
+  @override
+  Future<AuthenticationResults> authenticate(AuthenticateParameters params) async => throw failure;
+
+  @override
+  Future<AuthenticationResults?> attemptLightweightAuthentication(
+    AttemptLightweightAuthenticationParameters params,
+  ) async => null;
+
+  @override
+  bool authorizationRequiresUserInteraction() => false;
+
+  @override
+  Future<ClientAuthorizationTokenData?> clientAuthorizationTokensForScopes(
+    ClientAuthorizationTokensForScopesParameters params,
+  ) async => null;
+
+  @override
+  Future<ServerAuthorizationTokenData?> serverAuthorizationTokensForScopes(
+    ServerAuthorizationTokensForScopesParameters params,
+  ) async => null;
+
+  @override
+  Future<void> signOut(SignOutParams params) async {}
+
+  @override
+  Future<void> disconnect(DisconnectParams params) async {}
 }

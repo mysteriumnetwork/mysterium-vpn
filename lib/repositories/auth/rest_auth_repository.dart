@@ -225,10 +225,16 @@ class RestAuthRepository extends AuthRepository {
     if (!googleSignIn.supportsAuthenticate()) {
       throw NotAvailableException();
     }
-    final googleUser = await googleSignIn.authenticate(
-      scopeHint: ['https://www.googleapis.com/auth/userinfo.email'],
-    );
-    final googleAuth = googleUser.authentication;
-    return googleAuth.idToken!;
+    try {
+      final googleUser = await googleSignIn.authenticate(
+        scopeHint: ['https://www.googleapis.com/auth/userinfo.email'],
+      );
+      return googleUser.authentication.idToken!;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw SignInAborted();
+      }
+      rethrow;
+    }
   }
 }
