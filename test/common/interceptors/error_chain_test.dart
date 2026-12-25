@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
@@ -8,22 +8,7 @@ import 'package:mysterium_vpn/common/interceptors/api_errors.dart';
 import 'package:mysterium_vpn/common/interceptors/connection_errors.dart';
 
 import '../../support/fake_connectivity.dart';
-
-class _StubAdapter implements HttpClientAdapter {
-  _StubAdapter(this.respond);
-
-  final Future<ResponseBody> Function(RequestOptions options) respond;
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) => respond(options);
-
-  @override
-  void close({bool force = false}) {}
-}
+import '../../support/stub_http_adapter.dart';
 
 class _ErrorRecorder extends Interceptor {
   final errors = <DioException>[];
@@ -35,18 +20,10 @@ class _ErrorRecorder extends Interceptor {
   }
 }
 
-ResponseBody _json(String body, int status) => ResponseBody.fromString(
-  body,
-  status,
-  headers: {
-    Headers.contentTypeHeader: [Headers.jsonContentType],
-  },
-);
-
 void main() {
   setUp(installFakeConnectivity);
 
-  Dio dioWith(List<Interceptor> interceptors, _StubAdapter adapter) => Dio()
+  Dio dioWith(List<Interceptor> interceptors, StubHttpAdapter adapter) => Dio()
     ..httpClientAdapter = adapter
     ..interceptors.addAll(interceptors);
 
@@ -59,7 +36,7 @@ void main() {
     fail('expected an ApiException');
   }
 
-  final refused = _StubAdapter(
+  final refused = StubHttpAdapter(
     (o) => throw DioException.connectionError(requestOptions: o, reason: 'refused'),
   );
 
@@ -73,7 +50,7 @@ void main() {
 
     test('after ApiErrorsInterceptor', () async {
       final recorder = _ErrorRecorder();
-      final adapter = _StubAdapter((_) async => _json('{"status":503}', 503));
+      final adapter = StubHttpAdapter((_) async => jsonResponse('{"status":503}', 503));
       await failure(dioWith([ApiErrorsInterceptor(), recorder], adapter));
 
       expect(recorder.errors.single, isA<ApiException>());
@@ -107,28 +84,63 @@ void main() {
       // Analytics sends message; the transport detail would split it per host.
       expect(error.message, 'Server unreachable');
     });
+
+    test('a timeout is left to ApiErrorsInterceptor', () async {
+      // The Notifier chain has no ApiErrorsInterceptor and tells timeouts apart by type.
+      final timedOut = StubHttpAdapter(
+        (o) => throw DioException(requestOptions: o, type: DioExceptionType.receiveTimeout),
+      );
+
+      await expectLater(
+        dioWith([ConnectionErrorsInterceptor()], timedOut).get<void>('/x'),
+        throwsA(
+          isA<DioException>()
+              .having((e) => e, 'error', isNot(isA<ApiException>()))
+              .having((e) => e.type, 'type', DioExceptionType.receiveTimeout),
+        ),
+      );
+    });
   });
 
   group('ApiErrorsInterceptor kinds', () {
     Future<ApiException> answered(ResponseBody body) =>
-        failure(dioWith([ApiErrorsInterceptor()], _StubAdapter((_) async => body)));
+        failure(dioWith([ApiErrorsInterceptor()], StubHttpAdapter((_) async => body)));
+
+    for (final (name, type, error) in [
+      ('a connect timeout', DioExceptionType.connectionTimeout, null),
+      ('a send timeout', DioExceptionType.sendTimeout, null),
+      ('a receive timeout', DioExceptionType.receiveTimeout, null),
+      ('a failed TLS handshake', DioExceptionType.unknown, const HandshakeException('reset')),
+    ]) {
+      test('$name is unreachable, not a server error', () async {
+        final failing = StubHttpAdapter(
+          (o) => throw DioException(requestOptions: o, type: type, error: error),
+        );
+        final mapped = await failure(dioWith([ApiErrorsInterceptor()], failing));
+
+        expect(mapped.kind, ApiErrorKind.unreachable);
+        expect(mapped.code, 1);
+      });
+    }
 
     test('a 503 is unavailable', () async {
-      final error = await answered(_json('{"status":503}', 503));
+      final error = await answered(jsonResponse('{"status":503}', 503));
 
       expect(error.kind, ApiErrorKind.unavailable);
       expect(error.serverMessage, isNull);
     });
 
     test('a 503 in the body is unavailable', () async {
-      final error = await answered(_json('{"status":503}', 500));
+      final error = await answered(jsonResponse('{"status":503}', 500));
 
       expect(error.kind, ApiErrorKind.unavailable);
     });
 
     test('HTTP 429 and the backend 4029 are too many requests', () async {
-      final http = await answered(_json('{}', 429));
-      final backend = await answered(_json('{"error":{"code":"4029","message":"Slow down"}}', 400));
+      final http = await answered(jsonResponse('{}', 429));
+      final backend = await answered(
+        jsonResponse('{"error":{"code":"4029","message":"Slow down"}}', 400),
+      );
 
       expect(http.kind, ApiErrorKind.tooManyRequests);
       expect(backend.kind, ApiErrorKind.tooManyRequests);
@@ -141,7 +153,7 @@ void main() {
     });
 
     test('a body without an error key is a server error with no message', () async {
-      final error = await answered(_json('{"detail":"x"}', 500));
+      final error = await answered(jsonResponse('{"detail":"x"}', 500));
 
       expect(error.kind, ApiErrorKind.server);
       expect(error.serverMessage, isNull);
@@ -157,7 +169,7 @@ void main() {
 
     test('a server-provided message is kept', () async {
       final error = await answered(
-        _json('{"error":{"code":"4001","message":"Plan expired"}}', 400),
+        jsonResponse('{"error":{"code":"4001","message":"Plan expired"}}', 400),
       );
 
       expect(error.kind, ApiErrorKind.server);
@@ -167,13 +179,13 @@ void main() {
     });
 
     test('a server message that is not text is ignored', () async {
-      final error = await answered(_json('{"error":{"message":42}}', 400));
+      final error = await answered(jsonResponse('{"error":{"message":42}}', 400));
 
       expect(error.serverMessage, isNull);
     });
 
     test('a blank server message is ignored', () async {
-      final error = await answered(_json('{"error":{"code":"4001","message":" "}}', 400));
+      final error = await answered(jsonResponse('{"error":{"code":"4001","message":" "}}', 400));
 
       expect(error.serverMessage, isNull);
     });

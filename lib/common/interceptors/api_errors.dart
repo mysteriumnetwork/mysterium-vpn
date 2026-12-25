@@ -1,13 +1,28 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/common/interceptors/connection_errors.dart';
 
 class ApiErrorsInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     // Already mapped upstream; re-wrapping would lose its code and severity.
-    if (err is ApiException) {
+    // A cancel is no failure, and dio hands the caller the raw one anyway.
+    if (err is ApiException || err.type == DioExceptionType.cancel) {
       return handler.next(err);
+    }
+    // No answer either; mapped here, not with connection errors, so the Notifier keeps the type.
+    final unanswered = switch (err.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout => true,
+      DioExceptionType.unknown => err.error is TlsException,
+      _ => false,
+    };
+    if (unanswered) {
+      return handler.next(serverUnreachable(err));
     }
 
     final endpoint = err.requestOptions.path;
