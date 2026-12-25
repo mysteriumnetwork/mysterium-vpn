@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 
 /// A user-facing VPN connection failure surfaced by `VpnStore`.
@@ -27,7 +28,7 @@ class VpnError {
   final ApiException? apiError;
 }
 
-/// What a failed connect logs and shows; `error` is null when it has its own UI.
+/// What a failed connect logs and shows; `error` is null when it is shown elsewhere.
 typedef ConnectFailure = ({int code, String label, String detail, VpnError? error});
 
 ConnectFailure connectFailureOf(Object e) {
@@ -49,9 +50,19 @@ ConnectFailure connectFailureOf(Object e) {
     detail: e is TimeoutException ? e.message ?? e.toString() : e.toString(),
     error: switch (e) {
       TimeoutException() => const VpnError(VpnErrorType.connectionTimeout),
-      UnavailableLocationException() || DeviceLimitReachedException() => null,
+      UnavailableLocationException() ||
+      DeviceLimitReachedException() ||
+      TunnelCheckFailedException() => null,
       final ApiException api => VpnError(VpnErrorType.apiError, apiError: api),
       _ => VpnError(VpnErrorType.failedToConnect, errorCode: code),
     },
   );
 }
+
+/// Classifies a failed tunnel setup as needing the user's permission or as any other failure.
+VpnErrorType tunnelSetupErrorOf(Object e) => switch (e) {
+  PlatformException(:final message?)
+      when message.contains('Permissions are not given') || message.contains('permission denied') =>
+    VpnErrorType.tunnelPermissionRequired,
+  _ => VpnErrorType.tunnelSetupFailed,
+};

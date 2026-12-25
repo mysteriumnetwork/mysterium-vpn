@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:mobx/mobx.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -17,7 +16,6 @@ import 'package:mysterium_vpn/services/services.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/stores/tunnel_switch_faults.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
-import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:talker/talker.dart';
 import 'package:vpn_api/vpn_api.dart';
@@ -190,6 +188,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// by the residential-IP education trigger to detect a fresh connect.
   @readonly
   int _userConnectEpoch = 0;
+
+  /// Advances where the success haptic fires; unlike [_userConnectEpoch], counts refreshes.
+  @readonly
+  int _connectCompletedEpoch = 0;
 
   @readonly
   VPNLocation? _connectingLocation;
@@ -366,7 +368,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     // A tunnel already up at launch resolves its location after the status
     // lands, so this is still null for a restored session.
     if (_connectingLocation != null) {
-      HapticLevel.success.fire();
+      _connectCompletedEpoch++;
     }
   }
 
@@ -640,13 +642,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   void _handleTunnelSetupError(Object e, String trigger) {
-    final permissionDenied =
-        e is PlatformException &&
-        ((e.message ?? '').contains('Permissions are not given') ||
-            (e.message ?? '').contains('permission denied'));
-    final errorType = permissionDenied
-        ? VpnErrorType.tunnelPermissionRequired
-        : VpnErrorType.tunnelSetupFailed;
+    final errorType = tunnelSetupErrorOf(e);
 
     _analyticsStore
         .logTunnelSetupFailed(reason: errorType.name.toSnakeCase, trigger: trigger)
@@ -936,8 +932,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       // alike is what asked users to re-grant permission they already had.
       _logger.warning('Tunnel configuration check failed: $e');
       Sentry.captureException(e, stackTrace: stackTrace);
-      _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
-      throw const TunnelCheckFailedException();
+      _failTunnelCheck();
     }
 
     if (!isConfigured) {
@@ -949,9 +944,14 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     // Nothing listens to its status, so a tunnel it brought up would not show.
     if (_engine.startFailed) {
-      _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
-      throw const TunnelCheckFailedException();
+      _failTunnelCheck();
     }
+  }
+
+  /// Shows the setup error and throws; the only place that throws [TunnelCheckFailedException].
+  Never _failTunnelCheck() {
+    _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
+    throw const TunnelCheckFailedException();
   }
 
   @action
@@ -1087,8 +1087,11 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   void _handleConnectFailure(Object e, StackTrace stackTrace, {required ProtocolType protocol}) {
     _userIntentsStore.userIntent = null;
-    _logger.handle(e, stackTrace);
-    Sentry.captureException(e, stackTrace: stackTrace);
+    // A failed tunnel check was shown and logged where it failed.
+    if (e is! TunnelCheckFailedException) {
+      _logger.handle(e, stackTrace);
+      Sentry.captureException(e, stackTrace: stackTrace);
+    }
     final (:code, :label, :detail, :error) = connectFailureOf(e);
     if (error != null) {
       _emitConnectionError(error);
@@ -1140,8 +1143,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     await _finalizeConnection(connectedLocation, requestedLocation: location);
     if (keepTunnel) {
-      // No status transition fires the usual success haptic.
-      HapticLevel.success.fire();
+      // A kept tunnel has no status transition to count this.
+      _connectCompletedEpoch++;
     }
 
     unawaited(_subscribeConnectionChanges(_vpnConfig!.id));
@@ -1383,7 +1386,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     // A pick made since the checks swaps the engine, and may still be starting it.
     await _awaitQueuedApplies();
     if (_engine.startFailed) {
-      throw const TunnelCheckFailedException();
+      _failTunnelCheck();
     }
     if (_engine != _configEngine) {
       throw OperationCancelledException();

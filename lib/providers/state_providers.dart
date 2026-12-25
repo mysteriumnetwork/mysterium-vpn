@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/env.dart';
+import 'package:mysterium_vpn/providers/connect_haptic.dart';
 import 'package:mysterium_vpn/providers/repository_providers.dart';
 import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/services/services.dart';
@@ -148,6 +149,8 @@ final vpnStorePOD = Provider<VpnStore>((ref) {
     udpBlockedSuggestionStore: udpBlockedSuggestionStore,
     remoteConfigStore: ref.watch(remoteConfigStorePOD),
   );
+  final hapticReaction = connectHapticReaction(vpnStore);
+  ref.onDispose(hapticReaction.call);
 
   return vpnStore;
 });
