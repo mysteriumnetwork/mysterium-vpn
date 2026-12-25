@@ -241,12 +241,10 @@ void main() {
     });
   });
 
-  // The login form does not await these, so a failure has to end in the store.
-  for (final (name, fromRepository, signIn)
-      in <(String, Future<String> Function(), Future<void> Function())>[
-        ('Google', () => authService.signInWithGoogle(), () => store.signInWithGoogle()),
-        ('Apple', () => authService.signInWithApple(), () => store.signInWithApple()),
-      ]) {
+  for (final (name, fromRepository, signIn) in [
+    ('Google', () => authService.signInWithGoogle(), () => store.signInWithGoogle()),
+    ('Apple', () => authService.signInWithApple(), () => store.signInWithApple()),
+  ]) {
     group('a failed $name sign-in', () {
       test('that the user cancelled shows as an abort and is not reported', () async {
         when(fromRepository()).thenThrow(SignInAborted());

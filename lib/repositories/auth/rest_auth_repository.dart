@@ -231,7 +231,9 @@ class RestAuthRepository extends AuthRepository {
       );
       return googleUser.authentication.idToken!;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
+      // Android also files failures such as "[16] Account reauth failed." as canceled.
+      final userCancelled = e.description?.toLowerCase().contains('cancel') ?? true;
+      if (e.code == GoogleSignInExceptionCode.canceled && userCancelled) {
         throw SignInAborted();
       }
       rethrow;

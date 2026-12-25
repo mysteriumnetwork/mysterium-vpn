@@ -66,21 +66,44 @@ void main() {
   });
 
   group('Google sign-in', () {
-    late GoogleSignInPlatform original;
-    setUp(() => original = GoogleSignInPlatform.instance);
-    tearDown(() => GoogleSignInPlatform.instance = original);
+    Future<String> signInFailingWith(GoogleSignInException failure) {
+      final original = GoogleSignInPlatform.instance;
+      addTearDown(() => GoogleSignInPlatform.instance = original);
+      GoogleSignInPlatform.instance = _FakeGoogleSignIn(failure);
+      return build().signInWithGoogle();
+    }
 
     test('a cancelled sign-in is an abort, not an error', () async {
-      GoogleSignInPlatform.instance = _FakeGoogleSignIn(
-        const GoogleSignInException(code: GoogleSignInExceptionCode.canceled),
-      );
-      await expectLater(build().signInWithGoogle(), throwsA(isA<SignInAborted>()));
+      for (final description in [
+        null,
+        '[16] Cancelled by user.',
+        'activity is cancelled by the user.',
+        'The user canceled the sign-in flow.',
+      ]) {
+        await expectLater(
+          signInFailingWith(
+            GoogleSignInException(
+              code: GoogleSignInExceptionCode.canceled,
+              description: description,
+            ),
+          ),
+          throwsA(isA<SignInAborted>()),
+          reason: description,
+        );
+      }
     });
 
     test('any other failure is passed on as it is', () async {
-      const failure = GoogleSignInException(code: GoogleSignInExceptionCode.uiUnavailable);
-      GoogleSignInPlatform.instance = _FakeGoogleSignIn(failure);
-      await expectLater(build().signInWithGoogle(), throwsA(same(failure)));
+      for (final failure in const [
+        // Android files this as a cancel, though the user cancelled nothing.
+        GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[16] Account reauth failed.',
+        ),
+        GoogleSignInException(code: GoogleSignInExceptionCode.uiUnavailable),
+      ]) {
+        await expectLater(signInFailingWith(failure), throwsA(same(failure)));
+      }
     });
   });
 
@@ -181,26 +204,5 @@ class _FakeGoogleSignIn extends GoogleSignInPlatform {
   Future<AuthenticationResults> authenticate(AuthenticateParameters params) async => throw failure;
 
   @override
-  Future<AuthenticationResults?> attemptLightweightAuthentication(
-    AttemptLightweightAuthenticationParameters params,
-  ) async => null;
-
-  @override
-  bool authorizationRequiresUserInteraction() => false;
-
-  @override
-  Future<ClientAuthorizationTokenData?> clientAuthorizationTokensForScopes(
-    ClientAuthorizationTokensForScopesParameters params,
-  ) async => null;
-
-  @override
-  Future<ServerAuthorizationTokenData?> serverAuthorizationTokensForScopes(
-    ServerAuthorizationTokensForScopesParameters params,
-  ) async => null;
-
-  @override
-  Future<void> signOut(SignOutParams params) async {}
-
-  @override
-  Future<void> disconnect(DisconnectParams params) async {}
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
