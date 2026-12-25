@@ -976,22 +976,93 @@ void main() {
         await store.disposeStore();
       });
 
-      test('a connect started in this run fires success feedback', () async {
-        stubConnectFlow();
-        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
-        when(mockWireguardRepo.currentStatus())
-            .thenAnswer((_) async => VpnConnectionStatus.disconnected);
-        final store = buildStore();
-        await pumpEventQueue();
-        final fired = recordHaptics();
+      group('success feedback', () {
+        late VpnStore store;
 
-        await store.manageConnection(location: loc);
-        statusController.add(VpnConnectionStatus.connected);
-        await pumpEventQueue();
+        setUp(() async {
+          stubConnectFlow();
+          when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+          when(mockWireguardRepo.currentStatus())
+              .thenAnswer((_) async => VpnConnectionStatus.disconnected);
+          store = buildStore();
+          addTearDown(store.disposeStore);
+          await pumpEventQueue();
+        });
 
-        expect(fired, ['HapticFeedbackType.successNotification']);
+        Future<void> report(VpnConnectionStatus status) {
+          statusController.add(status);
+          return pumpEventQueue();
+        }
 
-        await store.disposeStore();
+        test('a connect fires it, and a drop and recovery after it stays silent', () async {
+          final fired = recordHaptics();
+          await store.manageConnection(location: loc);
+          await report(VpnConnectionStatus.connected);
+          expect(fired, ['HapticFeedbackType.successNotification']);
+
+          await report(VpnConnectionStatus.connecting);
+          await report(VpnConnectionStatus.connected);
+
+          expect(fired, ['HapticFeedbackType.successNotification']);
+        });
+
+        test('a connect onto a status still reading connected fires it once', () async {
+          var platform = VpnConnectionStatus.disconnected;
+          when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => platform);
+          // A late event from a tunnel already gone leaves the status on `connected`.
+          await report(VpnConnectionStatus.connected);
+          final fired = recordHaptics();
+
+          await store.manageConnection(location: loc);
+          platform = VpnConnectionStatus.connected;
+          await report(VpnConnectionStatus.connected);
+          expect(fired, ['HapticFeedbackType.successNotification']);
+
+          platform = VpnConnectionStatus.connecting;
+          await report(VpnConnectionStatus.connecting);
+          platform = VpnConnectionStatus.connected;
+          await report(VpnConnectionStatus.connected);
+          expect(fired, ['HapticFeedbackType.successNotification']);
+        });
+
+        test('a connect by intent alone fires it', () async {
+          when(mockUserIntents.userIntent).thenReturn(UserIntent.bestSpeed);
+          final fired = recordHaptics();
+
+          await store.manageConnection(intent: UserIntent.bestSpeed);
+          await report(VpnConnectionStatus.connected);
+
+          expect(fired, ['HapticFeedbackType.successNotification']);
+        });
+
+        test('a connect that failed stays silent when the tunnel comes up later', () async {
+          when(
+            mockWireguardRepo.connect(
+              config: anyNamed('config'),
+              dnsAddress: anyNamed('dnsAddress'),
+            ),
+          ).thenThrow(PlatformException(code: 'CONNECT_FAILED'));
+          final fired = recordHaptics();
+
+          await store.manageConnection(location: loc);
+          await report(VpnConnectionStatus.connected);
+
+          expect(fired, isEmpty);
+        });
+
+        test('a disconnect during a connect stays silent when it reports connected', () async {
+          final teardown = Completer<bool>();
+          when(mockWireguardRepo.disconnect()).thenAnswer((_) => teardown.future);
+          final fired = recordHaptics();
+          await store.manageConnection(location: loc);
+
+          final disconnecting = store.disconnectTunnel(reason: VpnDisconnectReason.user);
+          await report(VpnConnectionStatus.connected);
+          teardown.complete(true);
+          await disconnecting;
+
+          expect(fired, isEmpty);
+        });
       });
 
       test('invalidating the provider stops the success feedback', () async {
@@ -4434,6 +4505,9 @@ void main() {
       /// Whether the platform reports the tunnel up.
       late bool up;
 
+      /// The exit IP each fetch hands back; without one the connect looks its IP up.
+      late String? exitIp;
+
       /// Whether the platform reports a tunnel still coming up.
       late bool starting;
 
@@ -4456,6 +4530,7 @@ void main() {
         countries = [];
         clusters = [];
         up = false;
+        exitIp = '2.2.2.2';
         starting = false;
         duringFetch = null;
         duringConnect = null;
@@ -4502,7 +4577,7 @@ void main() {
           return VpnConfig(
             id: 'config1',
             config: fetchedConfig,
-            exitIp: '2.2.2.2',
+            exitIp: exitIp,
             hash: 'hash',
             sessionId: 'sess',
             country: invocation.namedArguments[#country] as String?,
@@ -4542,6 +4617,19 @@ void main() {
         when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
         await vpnStore.manageConnection(refreshIP: true);
         expect(fired, ['HapticFeedbackType.successNotification']);
+      });
+
+      test('an IP refresh whose IP check finds none ends the tunnel without feedback', () async {
+        final fired = recordHaptics();
+        when(mockExternalApi.getIPAddress()).thenAnswer((_) async => null);
+        exitIp = null;
+        when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
+
+        await vpnStore.manageConnection(refreshIP: true);
+
+        expect(calls, ['fetch', 'disconnect']);
+        expect(vpnStore.vpnConnection, isNull);
+        expect(fired, isEmpty);
       });
 
       test('reconnects when the resolver changed since the tunnel came up', () async {
