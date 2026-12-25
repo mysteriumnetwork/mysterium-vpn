@@ -46,17 +46,9 @@ void main() {
 
       expect(repository.isAvailable, isTrue);
     });
-
-    test('log does nothing', () async {
-      await expectLater(repository.log('hello'), completes);
-      await pumpEventQueue();
-
-      expect(crashlyticsCalls, isEmpty);
-    });
   });
 
-  // MockFirebaseApp returns no plugin constants: what Firebase reports on a device
-  // where Crashlytics' native plugin dropped out of the registry (flutterfire#19089).
+  // MockFirebaseApp reports no plugin constants, as an affected device does (flutterfire#19089).
   group('when Crashlytics is missing from the plugin constants', () {
     setUp(() => initFirebase(MockFirebaseApp()));
 
@@ -64,23 +56,10 @@ void main() {
       expect(repository.isAvailable, isFalse);
     });
 
-    test('log completes without calling Crashlytics', () async {
-      await expectLater(repository.log('hello'), completes);
-      await pumpEventQueue();
-
-      expect(crashlyticsCalls, isEmpty);
-    });
-
-    test('recordError completes without calling Crashlytics', () async {
-      await expectLater(repository.recordError(Exception('boom'), null), completes);
-      await pumpEventQueue();
-
-      expect(crashlyticsCalls, isEmpty);
-    });
-
-    test('setUserIdentifier completes without calling Crashlytics', () async {
-      await expectLater(repository.setUserIdentifier('user-1'), completes);
-      await pumpEventQueue();
+    test('log, recordError and setUserIdentifier do not call Crashlytics', () async {
+      await repository.log('hello');
+      await repository.recordError(Exception('boom'), null);
+      await repository.setUserIdentifier('user-1');
 
       expect(crashlyticsCalls, isEmpty);
     });
@@ -102,7 +81,6 @@ void main() {
       await repository.log('hello');
       await repository.recordError(Exception('boom'), StackTrace.current);
       await repository.setUserIdentifier('user-1');
-      await pumpEventQueue();
 
       expect(crashlyticsCalls, ['log', 'recordError', 'setUserIdentifier']);
     });

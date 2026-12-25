@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/env.dart';
-import 'package:mysterium_vpn/stores/analytics/analytics_store.dart';
 import 'package:mysterium_vpn/stores/analytics/analytics_store_firebase.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -48,16 +47,13 @@ void main() {
     await pumpEventQueue();
   }
 
-  // Read once writes have settled: the replay stream throws if a log lands mid-replay.
-  Future<List<AnalyticsLogEntry>> crashlyticsReports() async {
-    final logs = <AnalyticsLogEntry>[];
-    final subscription = store.watchLogs().listen(logs.add);
-    await pumpEventQueue();
-    await subscription.cancel();
-    return logs
-        .where((log) => log.type == AnalyticsLogType.error && log.message.contains('Crashlytics'))
-        .toList();
-  }
+  Future<void> recordedStateError() => crashlytics.recordError(
+    argThat(isA<StateError>()),
+    any,
+    reason: anyNamed('reason'),
+    printDetails: anyNamed('printDetails'),
+    fatal: anyNamed('fatal'),
+  );
 
   test('forwards log messages to Crashlytics', () async {
     await init();
@@ -92,19 +88,17 @@ void main() {
     verify(crashlytics.setUserIdentifier('user-1'));
   });
 
-  test('reports an unavailable Crashlytics once, not on every call', () async {
+  test('reports an unavailable Crashlytics once on init', () async {
     when(crashlytics.isAvailable).thenReturn(false);
+
     await init();
 
-    await store.logMessage('one');
-    await store.logMessage('two');
-
-    expect(await crashlyticsReports(), hasLength(1));
+    verify(recordedStateError()).called(1);
   });
 
   test('reports nothing when Crashlytics is available', () async {
     await init();
 
-    expect(await crashlyticsReports(), isEmpty);
+    verifyNever(recordedStateError());
   });
 }

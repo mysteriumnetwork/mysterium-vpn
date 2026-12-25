@@ -32,7 +32,7 @@ void resetFirebase() {
   MethodChannelFirebase.isCoreInitialized = false;
 }
 
-/// Initializes Firebase against [host]. [MockFirebaseApp] reports no plugin constants.
+/// Initializes Firebase against [host].
 Future<void> initFirebase(TestFirebaseCoreHostApi host) async {
   resetFirebase();
   TestFirebaseCoreHostApi.setUp(host);

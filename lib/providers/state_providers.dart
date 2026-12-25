@@ -636,9 +636,9 @@ final reviewPromptStorePOD = Provider<ReviewPromptStore>((ref) {
   var crashedRecently = false;
   if (Platform.isAndroid || Platform.isIOS) {
     final crashlytics = ref.watch(crashlyticsRepositoryPOD);
-    unawaited(() async {
-      crashedRecently = await crashlytics.didCrashOnPreviousExecution();
-    }());
+    unawaited(
+      crashlytics.didCrashOnPreviousExecution().then((crashed) => crashedRecently = crashed),
+    );
   }
 
   final store = ReviewPromptStore(
