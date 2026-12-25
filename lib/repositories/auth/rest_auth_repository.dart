@@ -225,10 +225,18 @@ class RestAuthRepository extends AuthRepository {
     if (!googleSignIn.supportsAuthenticate()) {
       throw NotAvailableException();
     }
-    final googleUser = await googleSignIn.authenticate(
-      scopeHint: ['https://www.googleapis.com/auth/userinfo.email'],
-    );
-    final googleAuth = googleUser.authentication;
-    return googleAuth.idToken!;
+    try {
+      final googleUser = await googleSignIn.authenticate(
+        scopeHint: ['https://www.googleapis.com/auth/userinfo.email'],
+      );
+      return googleUser.authentication.idToken!;
+    } on GoogleSignInException catch (e) {
+      // Android also files failures such as "[16] Account reauth failed." as canceled.
+      final userCancelled = e.description?.toLowerCase().contains('cancel') ?? true;
+      if (e.code == GoogleSignInExceptionCode.canceled && userCancelled) {
+        throw SignInAborted();
+      }
+      rethrow;
+    }
   }
 }
