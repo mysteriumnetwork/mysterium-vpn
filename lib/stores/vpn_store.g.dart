@@ -175,6 +175,26 @@ mixin _$VpnStore on _VpnStore, Store {
     });
   }
 
+  late final _$_connectCompletedEpochAtom = Atom(
+    name: '_VpnStore._connectCompletedEpoch',
+    context: context,
+  );
+
+  int get connectCompletedEpoch {
+    _$_connectCompletedEpochAtom.reportRead();
+    return super._connectCompletedEpoch;
+  }
+
+  @override
+  int get _connectCompletedEpoch => connectCompletedEpoch;
+
+  @override
+  set _connectCompletedEpoch(int value) {
+    _$_connectCompletedEpochAtom.reportWrite(value, super._connectCompletedEpoch, () {
+      super._connectCompletedEpoch = value;
+    });
+  }
+
   late final _$_connectingLocationAtom = Atom(
     name: '_VpnStore._connectingLocation',
     context: context,

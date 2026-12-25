@@ -10,6 +10,7 @@ import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart' hide Response;
+import 'package:mysterium_vpn/providers/connect_haptic.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
@@ -65,6 +66,12 @@ void main() {
     endpoint: '/connect',
     severity: ExceptionSeverity.low,
   );
+
+  /// Records haptics as the app fires them, through the reaction set up beside [store].
+  List<String> recordConnectHaptics(VpnStore store) {
+    addTearDown(connectHapticReaction(store).call);
+    return recordHaptics();
+  }
 
   VpnStore buildStore() => VpnStore(
     settings: LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
@@ -927,13 +934,13 @@ void main() {
       });
 
       test('restores the persisted connectedAt when the tunnel is already up at launch', () async {
-        final fired = recordHaptics();
         final storedAt = DateTime.now().subtract(const Duration(minutes: 5));
         await prefsService.setInt(StorageKeys.connectedAt.name, storedAt.millisecondsSinceEpoch);
         when(mockWireguardRepo.currentStatus())
             .thenAnswer((_) async => VpnConnectionStatus.connected);
 
         final store = buildStore();
+        final fired = recordConnectHaptics(store);
         await pumpEventQueue();
 
         expect(store.vpnStatus, VpnConnectionStatus.connected);
@@ -961,8 +968,6 @@ void main() {
         await store.disposeStore();
       });
 
-      // Launching onto a live tunnel with no stamp (e.g. upgrading from a
-      // build that never wrote one) must not feel like a connection.
       test('a connect started in this run fires success feedback', () async {
         stubConnectFlow();
         when(anyToggleAction()).thenReturn(ConnectionAction.connect);
@@ -970,7 +975,7 @@ void main() {
             .thenAnswer((_) async => VpnConnectionStatus.disconnected);
         final store = buildStore();
         await pumpEventQueue();
-        final fired = recordHaptics();
+        final fired = recordConnectHaptics(store);
 
         await store.manageConnection(location: loc);
         statusController.add(VpnConnectionStatus.connected);
@@ -981,12 +986,14 @@ void main() {
         await store.disposeStore();
       });
 
+      // Launching onto a live tunnel with no stamp (e.g. upgrading from a
+      // build that never wrote one) must not feel like a connection.
       test('an already-up tunnel with no stored stamp stays silent', () async {
-        final fired = recordHaptics();
         when(mockWireguardRepo.currentStatus())
             .thenAnswer((_) async => VpnConnectionStatus.connected);
 
         final store = buildStore();
+        final fired = recordConnectHaptics(store);
         await pumpEventQueue();
 
         expect(store.connectedAt, isNotNull);
@@ -2974,7 +2981,7 @@ void main() {
             });
           });
 
-          test('fails the connect if its engine does not start in time', () {
+          test('fails the connect with the setup error if its engine does not start in time', () {
             FakeAsync().run((async) {
               final store = pickMidConnect(async, const Duration(seconds: 11));
 
@@ -2982,7 +2989,18 @@ void main() {
 
               verifyNever(vlessConnect());
               expect(store.isLoading, false);
-              expect(store.connectionError?.type, VpnErrorType.failedToConnect);
+              expect(store.connectionError?.type, VpnErrorType.tunnelSetupFailed);
+              verifyNever(mockLogger.handle(argThat(isA<TunnelCheckFailedException>()), any, any));
+              verify(
+                mockAnalytics.logConnectFailure(
+                  time: anyNamed('time'),
+                  error: anyNamed('error'),
+                  errorType: 'TunnelCheckFailedException',
+                  errorCode: 1113,
+                  errorMessage: 'failedToConnect(1113)',
+                  protocol: anyNamed('protocol'),
+                ),
+              ).called(1);
             });
           });
         });
@@ -4478,7 +4496,7 @@ void main() {
       });
 
       test('keeps the tunnel when the gateway hands back the running config', () async {
-        final fired = recordHaptics();
+        final fired = recordConnectHaptics(vpnStore);
         await vpnStore.manageConnection(location: germany);
         expect(calls, ['fetch']);
         expect(vpnStore.location?.countryCode, 'de');
@@ -4489,6 +4507,13 @@ void main() {
         when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
         await vpnStore.manageConnection(refreshIP: true);
         expect(calls, ['fetch']);
+      });
+
+      test('an IP refresh that keeps the tunnel fires success feedback', () async {
+        final fired = recordConnectHaptics(vpnStore);
+        when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
+        await vpnStore.manageConnection(refreshIP: true);
+        expect(fired, ['HapticFeedbackType.successNotification']);
       });
 
       test('reconnects when the resolver changed since the tunnel came up', () async {

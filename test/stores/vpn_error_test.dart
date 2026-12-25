@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -81,6 +82,15 @@ void main() {
     );
   });
 
+  test('a failed tunnel check has already shown its error', () {
+    expectFailure(
+      const TunnelCheckFailedException(),
+      code: 1113,
+      label: 'failedToConnect(1113)',
+      type: null,
+    );
+  });
+
   test('a rate limit carries the request failure', () {
     expectFailure(
       _api(4029, ApiErrorKind.tooManyRequests),
@@ -122,5 +132,26 @@ void main() {
       label: 'failedToConnect(1113)',
       type: VpnErrorType.failedToConnect,
     );
+  });
+
+  group('tunnelSetupErrorOf', () {
+    for (final message in ['Permissions are not given', 'VPN permission denied by user']) {
+      test('"$message" needs the user\'s permission', () {
+        expect(
+          tunnelSetupErrorOf(PlatformException(code: 'error', message: message)),
+          VpnErrorType.tunnelPermissionRequired,
+        );
+      });
+    }
+
+    for (final (name, error) in [
+      ('another platform failure', PlatformException(code: 'error', message: 'adapter busy')),
+      ('a platform failure without a message', PlatformException(code: 'error')),
+      ('a non-platform failure', Exception('Permissions are not given')),
+    ]) {
+      test('$name is a setup failure', () {
+        expect(tunnelSetupErrorOf(error), VpnErrorType.tunnelSetupFailed);
+      });
+    }
   });
 }
