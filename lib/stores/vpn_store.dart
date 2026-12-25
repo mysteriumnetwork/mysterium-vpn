@@ -193,6 +193,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   @readonly
   int _connectCompletedEpoch = 0;
 
+  /// One per connect handed to the platform; its next `connected` is the outcome.
+  Object? _pendingConnect;
+
   @readonly
   VPNLocation? _connectingLocation;
 
@@ -364,10 +367,12 @@ abstract class _VpnStore extends VpnGuard with Store {
       _connectedAt = DateTime.now();
       _settings.setConnectedAt(_connectedAt!).ignore();
     }
-    // Only a connect started in this run is an outcome the user just caused.
-    // A tunnel already up at launch resolves its location after the status
-    // lands, so this is still null for a restored session.
-    if (_connectingLocation != null) {
+  }
+
+  /// Counts [attempt] at its first `connected` if it is still pending; recoveries stay silent.
+  void _settleConnect(Object? attempt) {
+    if (attempt != null && identical(attempt, _pendingConnect)) {
+      _pendingConnect = null;
       _connectCompletedEpoch++;
     }
   }
@@ -722,6 +727,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     _connectionStatusStream = stream.listenSafely(logger: _logger, context: 'Tunnel status', (
       status,
     ) async {
+      // Taken before the poll: an answer to one begun before a connect says nothing about it.
+      final attempt = _pendingConnect;
       // The stream can deliver a stale non-connected event while the tunnel is
       // already connected (race between the connect handshake and the status
       // stream). Poll the real status and short-circuit so we don't clobber
@@ -735,10 +742,12 @@ abstract class _VpnStore extends VpnGuard with Store {
         // The reaction misses it if the status is still `connected` from the last tunnel.
         _tunnelWasUp = true;
         _connectionStatus = checkStatus;
+        _settleConnect(attempt);
         return;
       }
       if (status == VpnConnectionStatus.connected) {
         _tunnelWasUp = true;
+        _settleConnect(attempt);
       }
       final tornDown =
           status == VpnConnectionStatus.disconnecting || status == VpnConnectionStatus.disconnected;
@@ -1086,6 +1095,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   void _handleConnectFailure(Object e, StackTrace stackTrace, {required ProtocolType protocol}) {
+    _pendingConnect = null;
     _userIntentsStore.userIntent = null;
     // A failed tunnel check was shown and logged where it failed.
     if (e is! TunnelCheckFailedException) {
@@ -1142,8 +1152,10 @@ abstract class _VpnStore extends VpnGuard with Store {
       _switch?.exposed.stop();
     }
     await _finalizeConnection(connectedLocation, requestedLocation: location);
-    if (keepTunnel) {
-      // A kept tunnel has no status transition to count this.
+    // A kept tunnel has no status transition to count this; a failed IP check ended it.
+    if (keepTunnel && _vpnConnection != null) {
+      // It stands in for an earlier connect still waiting on its `connected`.
+      _pendingConnect = null;
       _connectCompletedEpoch++;
     }
 
@@ -1397,6 +1409,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     _forgetTunnel();
     _tunnelWasUp = false;
     Future<void> connect() => _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
+    _pendingConnect = Object();
     // Only a switch that began on a live tunnel can be faulted.
     await (_switch == null
         ? connect()
@@ -1485,6 +1498,8 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   @action
   Future<void> disconnectTunnel({required VpnDisconnectReason reason}) async {
+    // Cleared first: Android can report `connected` while the teardown runs.
+    _pendingConnect = null;
     _disconnectReason = reason;
     _forgetTunnel();
     _switch
