@@ -192,6 +192,7 @@ class S {
     'favoriteIpLimitReached': [],
     'favoriteIpRemoveAction': [],
     'favoriteIpRemovedToast': [],
+    'favoriteIpUnavailableError': [],
     'favoriteIpsDisclaimer': [],
     'favoriteIpsEmptyBody': [],
     'favoriteIpsEmptyTitle': [],
@@ -1548,6 +1549,16 @@ class S {
     return Intl.message(
       'IP removed from Favourite',
       name: 'favoriteIpRemovedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This Favourite IP is no longer available.`
+  String get favoriteIpUnavailableError {
+    return Intl.message(
+      'This Favourite IP is no longer available.',
+      name: 'favoriteIpUnavailableError',
       desc: '',
       args: [],
     );

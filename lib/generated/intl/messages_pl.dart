@@ -314,6 +314,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("Usuń z ulubionych IP"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("Usunięto IP z ulubionych"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage(
+      "To ulubione IP nie jest już dostępne.",
+    ),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "Dostępność zapisanych IP może się z czasem zmieniać. Twoje ulubione IP stało się niedostępne, więc połączyliśmy Cię z najbliższą dostępną lokalizacją.",
     ),

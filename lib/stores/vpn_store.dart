@@ -37,6 +37,14 @@ const _teardownDeadline = Duration(seconds: 10);
 /// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
 const _engineStartDeadline = Duration(seconds: 10);
 
+/// What a connect asks for; put back when the connect fails without replacing the session.
+typedef _ConnectRequest = ({
+  VPNLocation? requested,
+  String? targetIp,
+  VPNLocation? connecting,
+  UserIntent? intent,
+});
+
 class VpnStore = _VpnStore with _$VpnStore;
 
 abstract class _VpnStore extends VpnGuard with Store {
@@ -853,19 +861,28 @@ abstract class _VpnStore extends VpnGuard with Store {
     await _catchUpWithPick();
     // Labelled with the engine it started on, even if a pick swaps it midway.
     final engine = _engine.protocol;
-    await _validateConnectionPrerequisites();
+    try {
+      await _validateConnectionPrerequisites();
+    } on TunnelCheckFailedException {
+      // Already shown through connectionError.
+      return;
+    } on ApiException catch (e) {
+      _failBeforeAttempt(e);
+      return;
+    }
     if (gatePlan) {
       // The plan is often unknown on the way in, so decide again on the config.
       await awaitPlanResolution();
       checkPlanSupportsLocation(location);
     }
-    final previous = (
-      requested: _requestedLocation,
-      targetIp: _requestedTargetIp,
-      connecting: _connectingLocation,
-      intent: _userIntentsStore.userIntent,
-    );
-    await _prepareConnection(location, intent, refreshIP, targetIp);
+    final previous = _currentRequest();
+    try {
+      await _prepareConnection(location, intent, refreshIP, targetIp);
+    } on ApiException catch (e) {
+      _restoreRequest(previous);
+      _failBeforeAttempt(e);
+      return;
+    }
 
     if (_connectingLocation == null && _userIntentsStore.userIntent == null) {
       return;
@@ -892,10 +909,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     if (!succeeded && attempt.sessionIntact) {
       // The tunnel still serves the session it had, so the request for another one is void.
-      _requestedLocation = previous.requested;
-      _requestedTargetIp = previous.targetIp;
-      _connectingLocation = previous.connecting;
-      _userIntentsStore.userIntent = previous.intent;
+      _restoreRequest(previous);
       if (attempt.killed) {
         // No switch replaced that connection, so the notice held back was a real one.
         _connectionsLimitStore.connectionLimitReached = true;
@@ -919,6 +933,28 @@ abstract class _VpnStore extends VpnGuard with Store {
           protocol: engine,
         )
         .ignore();
+  }
+
+  _ConnectRequest _currentRequest() => (
+    requested: _requestedLocation,
+    targetIp: _requestedTargetIp,
+    connecting: _connectingLocation,
+    intent: _userIntentsStore.userIntent,
+  );
+
+  void _restoreRequest(_ConnectRequest request) {
+    _requestedLocation = request.requested;
+    _requestedTargetIp = request.targetIp;
+    _connectingLocation = request.connecting;
+    _userIntentsStore.userIntent = request.intent;
+  }
+
+  /// Shows a step that failed before the attempt; there is no attempt to report.
+  void _failBeforeAttempt(ApiException e) {
+    _logger.warning('Connect failed before the attempt: $e');
+    if (connectFailureOf(e).error case final error?) {
+      _emitConnectionError(error);
+    }
   }
 
   Future<void> _validateConnectionPrerequisites() async {
@@ -948,9 +984,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
-  /// Shows the setup error and throws; the only place that throws [TunnelCheckFailedException].
+  /// Shows the setup error and throws; [_startConnection] stops there, the attempt catches the rest.
   Never _failTunnelCheck() {
-    _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
+    _emitConnectionError(VpnError(VpnErrorType.tunnelSetupFailed));
     throw const TunnelCheckFailedException();
   }
 
@@ -1334,7 +1370,7 @@ abstract class _VpnStore extends VpnGuard with Store {
             availability: false,
           );
         }
-        throw UnavailableLocationException(location);
+        throw UnavailableLocationException(location, targetIp: targetIp);
       }
       rethrow;
     }

@@ -309,6 +309,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("إزالة من عناوين IP المفضلة"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("تمت إزالة عنوان IP من المفضلة"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage(
+      "عنوان IP المفضّل هذا لم يعد متاحًا.",
+    ),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "قد تتغير إمكانية توفّر عناوين IP المحفوظة مع الوقت. أصبح عنوان IP المفضّل لديك غير متاح، لذا وصّلناك بأقرب موقع متاح.",
     ),
@@ -652,7 +655,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تعذّر الاتصال بالخادم. يُرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.",
     ),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
-      "نواجه مشكلات مؤقتة في الشبكة. يُرجى المحاولة لاحقًا..",
+      "نواجه مشكلات مؤقتة في الشبكة. يُرجى المحاولة لاحقًا.",
     ),
     "settingManageBtn": MessageLookupByLibrary.simpleMessage("إدارة"),
     "settings": MessageLookupByLibrary.simpleMessage("الإعدادات"),

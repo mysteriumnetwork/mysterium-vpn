@@ -307,6 +307,8 @@
   "@favoriteIpRemoveAction": {},
   "favoriteIpRemovedToast": "IP aus Favoriten entfernt",
   "@favoriteIpRemovedToast": {},
+  "favoriteIpUnavailableError": "Diese Favoriten-IP ist nicht mehr verfügbar.",
+  "@favoriteIpUnavailableError": {},
   "favoriteIpsDisclaimer": "Die Verfügbarkeit gespeicherter IPs kann sich mit der Zeit ändern. Deine Favoriten-IP war nicht mehr verfügbar, daher haben wir dich mit dem nächstgelegenen verfügbaren Standort verbunden.",
   "@favoriteIpsDisclaimer": {},
   "favoriteIpsEmptyBody": "Verbinde dich und tippe auf das Herz auf der Verbindungskarte, um eine IP für den schnellen Zugriff zu speichern.",
