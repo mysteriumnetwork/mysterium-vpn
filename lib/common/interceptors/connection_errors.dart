@@ -28,20 +28,23 @@ class ConnectionErrorsInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.type == DioExceptionType.connectionError) {
-      final endpoint = err.requestOptions.path;
-      return handler.next(
-        ApiException(
-          err.requestOptions,
-          'Server unreachable',
-          code: 1,
-          kind: ApiErrorKind.unreachable,
-          identifier: 'Socket Exception ${err.message} \nat  $endpoint',
-          endpoint: endpoint,
-          severity: ExceptionSeverity.low,
-        ),
-      );
+      return handler.next(serverUnreachable(err));
     }
 
     handler.next(err);
   }
+}
+
+/// No answer from the server, whatever the transport saw.
+ApiException serverUnreachable(DioException err) {
+  final endpoint = err.requestOptions.path;
+  return ApiException(
+    err.requestOptions,
+    'Server unreachable',
+    code: 1,
+    kind: ApiErrorKind.unreachable,
+    identifier: '${err.type.name} ${err.message} \nat  $endpoint',
+    endpoint: endpoint,
+    severity: ExceptionSeverity.low,
+  );
 }
