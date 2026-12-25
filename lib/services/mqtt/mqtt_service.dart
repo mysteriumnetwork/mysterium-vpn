@@ -176,6 +176,21 @@ class MQTTService {
     return subject;
   }
 
+  /// Null when the broker refused the subscription or the client threw sending it.
+  MqttSubscription? _brokerSubscription(String topic) {
+    try {
+      final sub = _mqtt.subscribe(topic, MqttQos.atLeastOnce);
+      if (sub == null) {
+        _logger.warning('MQTT subscribe refused for $topic');
+      }
+      return sub;
+    } catch (e) {
+      // An Error from a closing socket gets past the client's own catch.
+      _logger.warning('MQTT subscribe failed for $topic: $e');
+      return null;
+    }
+  }
+
   void _subscribeReal(String topic, StreamController<String> subject) {
     // null while disconnected; the next onConnected re-attaches
     final updates = _mqtt.updates;
@@ -183,12 +198,9 @@ class MQTTService {
       return;
     }
 
-    // null means the broker refused the subscription on a live connection
-    // (not-connected throws instead). Retried by the next onConnected, since
-    // the topic stays registered in _subscriptions.
-    final sub = _mqtt.subscribe(topic, MqttQos.atLeastOnce);
+    // Retried by the next onConnected, since the topic stays registered in _subscriptions.
+    final sub = _brokerSubscription(topic);
     if (sub == null) {
-      _logger.warning('MQTT subscribe refused for $topic');
       return;
     }
 
@@ -227,7 +239,12 @@ class MQTTService {
         _subscriptions.remove(topic);
       }
       if (isStarted()) {
-        _mqtt.unsubscribeSubscription(sub);
+        // The client's unsubscribe has no catch, and nothing awaits this cancel.
+        try {
+          _mqtt.unsubscribeSubscription(sub);
+        } catch (e) {
+          _logger.warning('MQTT unsubscribe failed for $topic: $e');
+        }
       }
     };
   }
