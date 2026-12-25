@@ -8,6 +8,13 @@ import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/vpn_error.dart';
 
+const _france = VPNLocation(
+  id: 'fr',
+  ipType: IPType.datacenter,
+  translations: {},
+  countryCode: 'fr',
+);
+
 ApiException _api(int code, ApiErrorKind kind) => ApiException(
   RequestOptions(path: '/connect'),
   'Request failed',
@@ -64,9 +71,7 @@ void main() {
 
   test('an unavailable location shows no error of its own', () {
     expectFailure(
-      const UnavailableLocationException(
-        VPNLocation(id: 'fr', ipType: IPType.datacenter, translations: {}, countryCode: 'fr'),
-      ),
+      const UnavailableLocationException(_france),
       code: 1113,
       label: 'locationUnavailable',
       type: null,
@@ -74,18 +79,12 @@ void main() {
   });
 
   test('an unavailable favorite IP shows its own error and logs as an unavailable location', () {
-    const location = VPNLocation(
-      id: 'fr',
-      ipType: IPType.datacenter,
-      translations: {},
-      countryCode: 'fr',
-    );
     expectFailure(
-      const UnavailableLocationException(location, targetIp: '5.5.5.5'),
+      const UnavailableLocationException(_france, targetIp: '5.5.5.5'),
       code: 1113,
       label: 'locationUnavailable',
       type: VpnErrorType.favoriteIpUnavailable,
-      detail: const UnavailableLocationException(location).toString(),
+      detail: const UnavailableLocationException(_france).toString(),
     );
   });
 
