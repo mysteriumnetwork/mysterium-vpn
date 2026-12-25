@@ -24,6 +24,9 @@ class FakeMqttClient extends MqttServerClient {
   MqttConnectionStatus? get connectionStatus => MqttConnectionStatus()..state = state;
 
   bool refuseSubscribe = false;
+
+  /// A closing socket's sink throws an Error, which the real client does not catch.
+  bool sendThrows = false;
   bool failConnect = false;
   int disconnectCalls = 0;
 
@@ -45,12 +48,18 @@ class FakeMqttClient extends MqttServerClient {
   @override
   MqttSubscription? subscribe(String topic, MqttQos qosLevel) {
     subscribeCalls++;
+    if (sendThrows) {
+      throw StateError('StreamSink is closed');
+    }
     return refuseSubscribe ? null : MqttSubscription(MqttSubscriptionTopic(topic));
   }
 
   @override
   void unsubscribeSubscription(MqttSubscription subscription) {
     unsubscribeCalls++;
+    if (sendThrows) {
+      throw StateError('StreamSink is closed');
+    }
   }
 
   void emit(String topic, String message) {
@@ -157,6 +166,23 @@ void main() {
     expect(received, ['after-restart']);
   });
 
+  test('a subscribe the client throws on re-attaches on the next onConnected', () async {
+    final service = newService();
+    client.sendThrows = true;
+    final received = <String>[];
+
+    expect(() => service.subscribe('healthcheck').listen(received.add), returnsNormally);
+    verify(logger.warning(argThat(startsWith('MQTT subscribe failed for healthcheck')))).called(1);
+
+    client
+      ..sendThrows = false
+      ..onConnected!()
+      ..emit('healthcheck', 'delivered');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(received, ['delivered']);
+  });
+
   test('cancelling the stream unsubscribes from the broker', () async {
     final service = newService();
     final sub = service.subscribe('healthcheck').listen((_) {});
@@ -164,6 +190,16 @@ void main() {
     await sub.cancel();
 
     expect(client.unsubscribeCalls, 1);
+  });
+
+  test('an unsubscribe the client throws on is logged, not left in the cancel future', () async {
+    final service = newService();
+    final sub = service.subscribe('healthcheck').listen((_) {});
+    client.sendThrows = true;
+
+    await expectLater(sub.cancel(), completes);
+    verify(logger.warning(argThat(startsWith('MQTT unsubscribe failed for healthcheck'))))
+        .called(1);
   });
 
   test('cancelled topics are not re-subscribed on reconnect', () async {

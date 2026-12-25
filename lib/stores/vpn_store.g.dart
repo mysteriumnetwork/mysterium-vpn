@@ -520,15 +520,19 @@ mixin _$VpnStore on _VpnStore, Store {
     return _$disconnectTunnelAsyncAction.run(() => super.disconnectTunnel(reason: reason));
   }
 
-  late final _$_handleConnectionUpdateAsyncAction = AsyncAction(
-    '_VpnStore._handleConnectionUpdate',
+  late final _$_applyConnectionUpdateAsyncAction = AsyncAction(
+    '_VpnStore._applyConnectionUpdate',
     context: context,
   );
 
   @override
-  Future<void> _handleConnectionUpdate(String event, {required int session}) {
-    return _$_handleConnectionUpdateAsyncAction.run(
-      () => super._handleConnectionUpdate(event, session: session),
+  Future<void> _applyConnectionUpdate(
+    ConnectionMessageLocation payload, {
+    required bool replay,
+    required int session,
+  }) {
+    return _$_applyConnectionUpdateAsyncAction.run(
+      () => super._applyConnectionUpdate(payload, replay: replay, session: session),
     );
   }
 

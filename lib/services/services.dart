@@ -17,6 +17,7 @@ export 'data/network/network_service.dart';
 export 'in_app_review/in_app_review_service.dart';
 export 'location/locations_service.dart';
 export 'location/ping.dart';
+export 'mqtt/connection_updates.dart';
 export 'mqtt/mqtt_experiment_flag.dart';
 export 'mqtt/mqtt_service.dart';
 export 'network_health/test_traffic_service.dart';

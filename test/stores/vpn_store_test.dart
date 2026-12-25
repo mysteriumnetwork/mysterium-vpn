@@ -25,6 +25,21 @@ import '../support/haptics_recorder.dart';
 import '../support/mocks.dart';
 import '../support/test_prefs.dart';
 
+String connectionMessage({
+  required String ip,
+  required String country,
+  required String city,
+  String? sessionId,
+}) => json.encode({
+  'location': {
+    'ip': ip,
+    'country': country,
+    'city': city,
+    'node_type': 'hosting',
+    'session_id': ?sessionId,
+  },
+});
+
 void main() {
   late SharedPreferenceService prefsService;
 
@@ -1819,28 +1834,15 @@ void main() {
 
         tearDown(() async => updates.close());
 
-        String payload({
-          required String ip,
-          required String country,
-          required String city,
-          String? sessionId,
-        }) => json.encode({
-          'location': {
-            'ip': ip,
-            'country': country,
-            'city': city,
-            'node_type': 'hosting',
-            'session_id': ?sessionId,
-          },
-        });
-
         Future<void> publish({
           required String ip,
           String from = 'US',
           String fromCity = 'texas',
           String? sessionId,
         }) async {
-          updates.add(payload(ip: ip, country: from, city: fromCity, sessionId: sessionId));
+          updates.add(
+            connectionMessage(ip: ip, country: from, city: fromCity, sessionId: sessionId),
+          );
           await pumpEventQueue();
         }
 
@@ -1874,7 +1876,7 @@ void main() {
           expect(vpnStore.vpnConnection?.sessionId, 'sess-renewed');
         });
 
-        test('the retained first update keeps the hash, since nothing changed', () async {
+        test('the first update (replay) keeps the hash, since nothing changed', () async {
           // The broker replays the connection we just made. Dropping the hash
           // there would leave every health report hash-less despite no
           // provider renewal having happened.
@@ -1884,10 +1886,9 @@ void main() {
         });
 
         test('a reconnect replay keeps the hash, not just the first one', () async {
-          // MQTT auto-reconnects on resume and the broker replays the retained
-          // message, so this arrives with isFirstUpdate false. Treating it as a
-          // renewal wiped the hash on every resume - exactly when the health
-          // check runs and reports.
+          // MQTT auto-reconnects on resume and the broker may replay, so this
+          // arrives with replay false. Treating it as a renewal wiped the hash
+          // on every resume - exactly when the health check runs and reports.
           await publishEcho();
           await publishEcho();
 
@@ -2140,6 +2141,14 @@ void main() {
           expect(streams.length, 2);
           expect(streams.first.hasListener, isFalse);
           expect(streams.last.hasListener, isTrue);
+        });
+
+        test('disposing the store stops following the connection', () async {
+          expect(updates.hasListener, isTrue);
+
+          await vpnStore.disposeStore();
+
+          expect(updates.hasListener, isFalse);
         });
 
         test(
@@ -4449,6 +4458,9 @@ void main() {
       /// How long the platform takes to bring the tunnel down.
       late Duration teardown;
 
+      /// The exit IP the fetched config carries; null makes the store look the IP up.
+      String? exitIp;
+
       setUp(() async {
         stubConnectFlow();
         calls = [];
@@ -4460,6 +4472,7 @@ void main() {
         duringFetch = null;
         duringConnect = null;
         teardown = Duration.zero;
+        exitIp = '2.2.2.2';
         when(mockWireguardRepo.currentStatus()).thenAnswer(
           (_) async => starting
               ? VpnConnectionStatus.connecting
@@ -4502,7 +4515,7 @@ void main() {
           return VpnConfig(
             id: 'config1',
             config: fetchedConfig,
-            exitIp: '2.2.2.2',
+            exitIp: exitIp,
             hash: 'hash',
             sessionId: 'sess',
             country: invocation.namedArguments[#country] as String?,
@@ -4542,6 +4555,35 @@ void main() {
         when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
         await vpnStore.manageConnection(refreshIP: true);
         expect(fired, ['HapticFeedbackType.successNotification']);
+      });
+
+      test('an update on the replaced connection is not applied to the new one', () async {
+        final data = StreamController<String>.broadcast();
+        addTearDown(data.close);
+        when(mockMqtt.subscribe(any)).thenAnswer(
+          (invocation) => (invocation.positionalArguments.first as String).endsWith('/killed')
+              ? const Stream<String>.empty()
+              : data.stream,
+        );
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch']);
+
+        // The refresh starts a new session, then looks the IP up under the old follow.
+        exitIp = null;
+        when(mockExternalApi.getIPAddress()).thenAnswer((_) async {
+          data.add(
+            connectionMessage(ip: '198.51.100.7', country: 'NL', city: '', sessionId: 'replaced'),
+          );
+          await pumpEventQueue();
+          return '3.3.3.3';
+        });
+        when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
+        await vpnStore.manageConnection(refreshIP: true);
+        await pumpEventQueue();
+
+        expect(vpnStore.vpnConnection?.connectionIP, '3.3.3.3');
+        expect(vpnStore.vpnConnection?.location.countryCode, 'de');
+        expect(vpnStore.vpnConnection?.sessionId, 'sess');
       });
 
       test('reconnects when the resolver changed since the tunnel came up', () async {
