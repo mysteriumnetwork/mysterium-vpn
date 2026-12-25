@@ -56,6 +56,16 @@ void main() {
   /// The tunnel config [stubConnectFlow]'s fetch returns; a new value is another gateway.
   late String fetchedConfig;
 
+  ApiException noAnswer(int code) => ApiException(
+    RequestOptions(path: '/connect'),
+    'no answer',
+    code: code,
+    kind: code == 0 ? ApiErrorKind.offline : ApiErrorKind.unreachable,
+    identifier: 'no answer',
+    endpoint: '/connect',
+    severity: ExceptionSeverity.low,
+  );
+
   VpnStore buildStore() => VpnStore(
     settings: LocalConnectionSettingsRepository(db: MockLocalDBService(), prefs: prefsService),
     externalApiService: mockExternalApi,
@@ -1605,6 +1615,50 @@ void main() {
           ),
         ).captured.single;
         expect(message, isNotNull);
+      });
+
+      test('a failed connect is reported once', () async {
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenThrow(VpnConnectException('WireGuard failed to start'));
+
+        await connect(country);
+
+        verify(mockLogger.handle(argThat(isA<VpnConnectException>()), any, any)).called(1);
+        expect(vpnStore.connectionError?.type, VpnErrorType.failedToConnect);
+        expect(vpnStore.connectionError?.errorCode, 1111);
+      });
+
+      test('an offline connect is reported once and hands the view the request failure', () async {
+        when(
+          mockWireguardRepo.fetchVpnConfig(
+            countryOriginate: anyNamed('countryOriginate'),
+            country: anyNamed('country'),
+            city: anyNamed('city'),
+            ipType: anyNamed('ipType'),
+            userIntent: anyNamed('userIntent'),
+            cluster: anyNamed('cluster'),
+            resetConnection: anyNamed('resetConnection'),
+            dnsAddress: anyNamed('dnsAddress'),
+          ),
+        ).thenThrow(noAnswer(0));
+
+        await connect(country);
+
+        verify(mockLogger.handle(argThat(isA<ApiException>()), any, any)).called(1);
+        expect(vpnStore.connectionError?.type, VpnErrorType.apiError);
+        expect(vpnStore.connectionError?.apiError?.kind, ApiErrorKind.offline);
+      });
+
+      test('a cancelled connect is not reported', () async {
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenThrow(OperationCancelledException());
+
+        await connect(country);
+
+        verifyNever(mockLogger.handle(argThat(isA<OperationCancelledException>()), any, any));
+        expect(vpnStore.connectionError, isNull);
       });
 
       test('connectedIpPoolCount is the country total when connected to a country', () async {
@@ -4283,16 +4337,6 @@ void main() {
         countryCode: 'de',
       );
 
-      ApiException noAnswer(int code) => ApiException(
-        RequestOptions(path: '/connect'),
-        'no answer',
-        code: code,
-        kind: code == 0 ? ApiErrorKind.offline : ApiErrorKind.unreachable,
-        identifier: 'no answer',
-        endpoint: '/connect',
-        severity: ExceptionSeverity.low,
-      );
-
       final refusal = ApiException(
         RequestOptions(path: '/connect'),
         'refused',
@@ -4472,7 +4516,7 @@ void main() {
       test('reports too many requests when the backend rate-limits the switch', () async {
         failures = [answered(429, json: true, kind: ApiErrorKind.tooManyRequests)];
         await vpnStore.manageConnection(location: germany);
-        expect(vpnStore.connectionError?.type, VpnErrorType.tooManyRequests);
+        expect(vpnStore.connectionError?.apiError?.kind, ApiErrorKind.tooManyRequests);
       });
 
       test('stays connected when there is no network to try', () async {

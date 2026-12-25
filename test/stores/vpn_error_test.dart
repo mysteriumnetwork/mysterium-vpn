@@ -1,0 +1,126 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/stores/vpn_error.dart';
+
+ApiException _api(int code, ApiErrorKind kind) => ApiException(
+  RequestOptions(path: '/connect'),
+  'Request failed',
+  code: code,
+  kind: kind,
+  identifier: 'id',
+  endpoint: '/connect',
+  severity: ExceptionSeverity.medium,
+);
+
+void main() {
+  void expectFailure(
+    Object error, {
+    required int code,
+    required String label,
+    required VpnErrorType? type,
+    String? detail,
+  }) {
+    final failure = connectFailureOf(error);
+    expect(failure.code, code, reason: 'code');
+    expect(failure.label, label, reason: 'label');
+    expect(failure.detail, detail ?? error.toString(), reason: 'detail');
+    expect(failure.error?.type, type, reason: 'error type');
+    expect(
+      failure.error?.errorCode,
+      type == VpnErrorType.failedToConnect ? code : null,
+      reason: 'error code',
+    );
+    expect(
+      failure.error?.apiError,
+      type == VpnErrorType.apiError ? same(error) : isNull,
+      reason: 'api error',
+    );
+  }
+
+  test('a timeout keeps its own message and shows the timeout error', () {
+    expectFailure(
+      TimeoutException('connect timed out'),
+      code: 1112,
+      label: 'connectionTimeout',
+      detail: 'connect timed out',
+      type: VpnErrorType.connectionTimeout,
+    );
+  });
+
+  test('a timeout without a message falls back to its text', () {
+    expectFailure(
+      TimeoutException(null),
+      code: 1112,
+      label: 'connectionTimeout',
+      type: VpnErrorType.connectionTimeout,
+    );
+  });
+
+  test('an unavailable location shows no error of its own', () {
+    expectFailure(
+      const UnavailableLocationException(
+        VPNLocation(id: 'fr', ipType: IPType.datacenter, translations: {}, countryCode: 'fr'),
+      ),
+      code: 1113,
+      label: 'locationUnavailable',
+      type: null,
+    );
+  });
+
+  test('the device limit shows no error, as its dialog does', () {
+    expectFailure(
+      const DeviceLimitReachedException(),
+      code: 1113,
+      label: 'deviceLimitReached',
+      type: null,
+    );
+  });
+
+  test('a rate limit carries the request failure', () {
+    expectFailure(
+      _api(4029, ApiErrorKind.tooManyRequests),
+      code: 4029,
+      label: 'tooManyRequests',
+      type: VpnErrorType.apiError,
+    );
+  });
+
+  for (final (code, kind) in [
+    (0, ApiErrorKind.offline),
+    (1, ApiErrorKind.unreachable),
+    (503, ApiErrorKind.unavailable),
+    (500, ApiErrorKind.server),
+  ]) {
+    test('a ${kind.name} request failure carries itself for the view to describe', () {
+      expectFailure(
+        _api(code, kind),
+        code: code,
+        label: 'failedToConnect($code)',
+        type: VpnErrorType.apiError,
+      );
+    });
+  }
+
+  test('a tunnel that fails to start shows its code', () {
+    expectFailure(
+      VpnConnectException('WireGuard failed to start'),
+      code: 1111,
+      label: 'failedToConnect(1111)',
+      type: VpnErrorType.failedToConnect,
+    );
+  });
+
+  test('anything else shows the generic code', () {
+    expectFailure(
+      Exception('boom'),
+      code: 1113,
+      label: 'failedToConnect(1113)',
+      type: VpnErrorType.failedToConnect,
+    );
+  });
+}

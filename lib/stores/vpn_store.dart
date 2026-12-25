@@ -881,12 +881,10 @@ abstract class _VpnStore extends VpnGuard with Store {
       await _executeConnection(refreshIP, targetIp: targetIp);
       _logConnectionSuccess(refreshIP, protocol: engine);
       succeeded = true;
-    } on TimeoutException catch (e, stackTrace) {
-      _handleConnectionTimeout(e, stackTrace, protocol: engine);
     } on OperationCancelledException {
       _handleOperationCancelled();
     } catch (e, stackTrace) {
-      _handleConnectionError(e, stackTrace, protocol: engine);
+      _handleConnectFailure(e, stackTrace, protocol: engine);
     } finally {
       _stopwatch.stop();
       _isSwitching = false;
@@ -1082,82 +1080,28 @@ abstract class _VpnStore extends VpnGuard with Store {
   @action
   void consumeConnectionError() => _connectionError = null;
 
-  // Stable, locale-independent analytics label for a connection failure
-  // (translation happens in the UI, so we can't log the user-facing text here).
-  String _connectFailureLabel(Object e, int errorCode) => switch (e) {
-    TimeoutException() => 'connectionTimeout',
-    UnavailableLocationException() => 'locationUnavailable',
-    DeviceLimitReachedException() => 'deviceLimitReached',
-    ApiException(kind: ApiErrorKind.tooManyRequests) => 'tooManyRequests',
-    _ => 'failedToConnect($errorCode)',
-  };
-
-  void _handleConnectionTimeout(
-    TimeoutException e,
-    StackTrace stackTrace, {
-    required ProtocolType protocol,
-  }) {
-    _userIntentsStore.userIntent = null;
-    _logger.handle(e);
-    Sentry.captureException(e, stackTrace: stackTrace);
-    final errorCode = _extractErrorCode(e);
-    _emitConnectionError(const VpnError(VpnErrorType.connectionTimeout));
-
-    _analyticsStore.logConnectFailure(
-      time: _stopwatch.elapsed,
-      error: e.message ?? e.toString(),
-      errorType: e.runtimeType.toString(),
-      errorCode: errorCode,
-      errorMessage: _connectFailureLabel(e, errorCode),
-      protocol: protocol,
-    );
-  }
-
   void _handleOperationCancelled() {
     _userIntentsStore.userIntent = null;
     _logger.info('Operation cancelled by user');
   }
 
-  void _handleConnectionError(Object e, StackTrace stackTrace, {required ProtocolType protocol}) {
+  void _handleConnectFailure(Object e, StackTrace stackTrace, {required ProtocolType protocol}) {
     _userIntentsStore.userIntent = null;
     _logger.handle(e, stackTrace);
     Sentry.captureException(e, stackTrace: stackTrace);
-
-    final errorCode = _extractErrorCode(e);
-    // Null for exceptions that surface their own UI (device-limit dialog,
-    // location-availability toggle) — those are suppressed from the snackbar.
-    final error = _buildConnectionError(e, errorCode);
+    final (:code, :label, :detail, :error) = connectFailureOf(e);
     if (error != null) {
       _emitConnectionError(error);
     }
-
     _analyticsStore.logConnectFailure(
       time: _stopwatch.elapsed,
-      error: e.toString(),
+      error: detail,
       errorType: e.runtimeType.toString(),
-      errorCode: errorCode,
-      errorMessage: _connectFailureLabel(e, errorCode),
+      errorCode: code,
+      errorMessage: label,
       protocol: protocol,
     );
   }
-
-  int _extractErrorCode(Object e) => switch (e) {
-    VpnConnectException(:final code) => code,
-    ApiException(:final code) => code,
-    TimeoutException() => 1112,
-    _ => 1113,
-  };
-
-  // Builds the displayable error, or null for exceptions that surface their own
-  // UI (device-limit dialog, location-availability toggle) and are suppressed
-  // from the snackbar.
-  VpnError? _buildConnectionError(Object e, int errorCode) => switch (e) {
-    UnavailableLocationException() || DeviceLimitReachedException() => null,
-    ApiException(kind: ApiErrorKind.tooManyRequests) => const VpnError(
-      VpnErrorType.tooManyRequests,
-    ),
-    _ => VpnError(VpnErrorType.failedToConnect, errorCode: errorCode),
-  };
 
   // ==================== Connection Completion ====================
 
@@ -1168,45 +1112,40 @@ abstract class _VpnStore extends VpnGuard with Store {
     bool refreshIP, {
     String? targetIp,
   }) async {
-    try {
-      final sameTunnel = await _fetchNextConfig(
-        () => fetchVpnConfiguration(
-          location: location,
-          intent: intent,
-          refreshIP: refreshIP,
-          targetIp: targetIp,
-        ),
-        regionUnmeasured: _regionUnmeasured(location, intent),
-      );
-      await _recentLocationsStore.future;
+    final sameTunnel = await _fetchNextConfig(
+      () => fetchVpnConfiguration(
+        location: location,
+        intent: intent,
+        refreshIP: refreshIP,
+        targetIp: targetIp,
+      ),
+      regionUnmeasured: _regionUnmeasured(location, intent),
+    );
+    await _recentLocationsStore.future;
 
-      final connectedLocation = await _resolveConnectedLocation(location);
-      // Checked last: the tunnel can drop while the config is fetched.
-      final keepTunnel = sameTunnel && await checkTunnelStatus() == VpnConnectionStatus.connected;
-      if (!keepTunnel) {
-        if (sameTunnel) {
-          _switch
-            ?..path = TunnelSwitchPath.reconnected
-            ..reason = TunnelSwitchReason.tunnelDropped;
-        }
-        // The user is unprotected from here to the connect, so nothing else goes in between.
-        await _ensureDisconnected();
-        _switch?.exposed.start();
-        await _connectToTunnel();
-        _switch?.exposed.stop();
+    final connectedLocation = await _resolveConnectedLocation(location);
+    // Checked last: the tunnel can drop while the config is fetched.
+    final keepTunnel = sameTunnel && await checkTunnelStatus() == VpnConnectionStatus.connected;
+    if (!keepTunnel) {
+      if (sameTunnel) {
+        _switch
+          ?..path = TunnelSwitchPath.reconnected
+          ..reason = TunnelSwitchReason.tunnelDropped;
       }
-      await _finalizeConnection(connectedLocation, requestedLocation: location);
-      if (keepTunnel) {
-        // No status transition fires the usual success haptic.
-        HapticLevel.success.fire();
-      }
-
-      unawaited(_subscribeConnectionChanges(_vpnConfig!.id));
-      unawaited(_udpBlockedCheck());
-    } catch (e) {
-      _logger.handle(e);
-      rethrow;
+      // The user is unprotected from here to the connect, so nothing else goes in between.
+      await _ensureDisconnected();
+      _switch?.exposed.start();
+      await _connectToTunnel();
+      _switch?.exposed.stop();
     }
+    await _finalizeConnection(connectedLocation, requestedLocation: location);
+    if (keepTunnel) {
+      // No status transition fires the usual success haptic.
+      HapticLevel.success.fire();
+    }
+
+    unawaited(_subscribeConnectionChanges(_vpnConfig!.id));
+    unawaited(_udpBlockedCheck());
   }
 
   /// Fetches through a live tunnel, leaving it up; true when it already runs the config.
