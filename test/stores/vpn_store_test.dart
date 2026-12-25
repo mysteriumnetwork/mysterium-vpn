@@ -1050,6 +1050,49 @@ void main() {
           expect(fired, isEmpty);
         });
 
+        test('a status poll begun before a connect does not count that connect', () async {
+          final stalePoll = Completer<VpnConnectionStatus>();
+          var polls = 0;
+          when(mockWireguardRepo.currentStatus()).thenAnswer(
+            (_) => polls++ == 0 ? stalePoll.future : Future.value(VpnConnectionStatus.disconnected),
+          );
+          await report(VpnConnectionStatus.connected);
+          when(
+            mockWireguardRepo.connect(
+              config: anyNamed('config'),
+              dnsAddress: anyNamed('dnsAddress'),
+            ),
+          ).thenAnswer((_) async {
+            stalePoll.complete(VpnConnectionStatus.connected);
+            await pumpEventQueue();
+            throw PlatformException(code: 'CONNECT_FAILED');
+          });
+          final fired = recordHaptics();
+
+          await store.manageConnection(location: loc);
+
+          expect(fired, isEmpty);
+        });
+
+        test('a kept tunnel stands in for the connect still waiting on connected', () async {
+          var platform = VpnConnectionStatus.disconnected;
+          when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => platform);
+          when(
+            mockWireguardRepo.connect(
+              config: anyNamed('config'),
+              dnsAddress: anyNamed('dnsAddress'),
+            ),
+          ).thenAnswer((_) async => platform = VpnConnectionStatus.connected);
+          await store.manageConnection(location: loc);
+          final fired = recordHaptics();
+          when(anyToggleAction()).thenReturn(ConnectionAction.reconnect);
+
+          await store.manageConnection(location: loc);
+          await report(VpnConnectionStatus.connected);
+
+          expect(fired, ['HapticFeedbackType.successNotification']);
+        });
+
         test('a disconnect during a connect stays silent when it reports connected', () async {
           final teardown = Completer<bool>();
           when(mockWireguardRepo.disconnect()).thenAnswer((_) => teardown.future);
