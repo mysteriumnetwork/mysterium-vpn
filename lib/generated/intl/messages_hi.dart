@@ -959,5 +959,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "yearly": MessageLookupByLibrary.simpleMessage("वार्षिक"),
     "yes": MessageLookupByLibrary.simpleMessage("हाँ"),
     "zh": MessageLookupByLibrary.simpleMessage("चीनी"),
+    "zhTW": MessageLookupByLibrary.simpleMessage("पारंपरिक चीनी"),
   };
 }

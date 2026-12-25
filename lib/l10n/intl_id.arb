@@ -1118,5 +1118,7 @@
   "yes": "Ya",
   "@yes": {},
   "zh": "Mandarin",
-  "@zh": {}
+  "@zh": {},
+  "zhTW": "Mandarin Tradisional",
+  "@zhTW": {}
 }

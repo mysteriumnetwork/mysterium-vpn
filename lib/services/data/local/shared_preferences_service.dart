@@ -6,7 +6,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 // Package imports:
 import 'package:flutter/material.dart';
-import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/string.dart';
 import 'package:mysterium_vpn/l10n/arb_locale.dart';
@@ -53,11 +52,8 @@ class SharedPreferenceService {
     final stored = getString(StorageKeys.languageCode.name);
     final source = stored != null ? _parseLanguageTag(stored) : PlatformDispatcher.instance.locale;
 
-    // Prefer an exact tag match so country variants (e.g. pt-BR vs pt) are
-    // preserved, then fall back to language only, then the app default.
-    return supportedLocales.firstWhereOrNull((e) => e.toLanguageTag() == source.toLanguageTag()) ??
-        supportedLocales.firstWhereOrNull((e) => e.languageCode == source.languageCode) ??
-        kFallbackLocale;
+    // Keeps country variants (pt-BR, zh-TW) and maps zh-Hant-* devices to zh-TW.
+    return resolveSupportedLocale(source);
   }
 
   Future<bool> setLocale(Locale locale) async =>
