@@ -15,6 +15,7 @@ import 'package:mysterium_vpn/components/ip_refresh_limit_snackbar.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
@@ -38,6 +39,7 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
     final analyticsStore = ref.watch(analyticsStorePOD);
     final selectedLocationStore = ref.watch(selectedLocationStorePOD);
     final ipRefreshExhaustionStore = ref.watch(ipRefreshExhaustionStorePOD);
+    final logger = ref.watch(loggerPOD);
     final ipRefreshCooldownStore = ref.watch(ipRefreshCooldownStorePOD);
 
     final vpnStatus = useComputedValue(() => vpnStore.vpnStatus, [vpnStore]);
@@ -86,13 +88,16 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
         analyticsStore.logRefreshIP(connectionDisplayStore.connectionIP);
         selectedLocationStore.value = null;
         await vpnStore.manageConnection(refreshIP: true);
+      } catch (e, stackTrace) {
+        logger.warning('IP refresh failed: $e', e, stackTrace);
+        showSnackbar(S.current.somethingWentWrong);
       } finally {
         if (context.mounted) {
           isRefreshing.value = false;
           spinController.reset();
         }
       }
-    }, [analyticsStore, connectionDisplayStore, selectedLocationStore, vpnStore]);
+    }, [analyticsStore, connectionDisplayStore, selectedLocationStore, vpnStore, logger]);
 
     useReaction(() => ipRefreshExhaustionStore.exhaustionNotice, (VPNLocation? location) {
       if (location == null) {

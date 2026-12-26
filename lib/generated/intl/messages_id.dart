@@ -305,6 +305,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favoriteIpRemoveAction": MessageLookupByLibrary.simpleMessage("Hapus dari IP favorit"),
     "favoriteIpRemovedToast": MessageLookupByLibrary.simpleMessage("IP dihapus dari favorit"),
+    "favoriteIpUnavailableError": MessageLookupByLibrary.simpleMessage(
+      "IP favorit ini sudah tidak tersedia.",
+    ),
     "favoriteIpsDisclaimer": MessageLookupByLibrary.simpleMessage(
       "Ketersediaan IP tersimpan bisa berubah seiring waktu. IP favoritmu menjadi tidak tersedia, jadi kami menghubungkanmu ke lokasi tersedia terdekat.",
     ),
@@ -660,7 +663,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Tidak dapat terhubung ke server. Periksa koneksi internetmu dan coba lagi.",
     ),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage(
-      "Kami sedang mengalami gangguan jaringan sementara. Coba lagi nanti..",
+      "Kami sedang mengalami gangguan jaringan sementara. Coba lagi nanti.",
     ),
     "settingManageBtn": MessageLookupByLibrary.simpleMessage("Kelola"),
     "settings": MessageLookupByLibrary.simpleMessage("Pengaturan"),

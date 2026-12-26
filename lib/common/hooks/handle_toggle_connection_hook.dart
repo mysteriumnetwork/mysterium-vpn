@@ -59,8 +59,6 @@ useHandleToggleConnection() {
         if (permissionsGiven) {
           await connect();
         }
-      } on TunnelCheckFailedException catch (_) {
-        // Already surfaced through connectionError by the store.
       }
     }
 
