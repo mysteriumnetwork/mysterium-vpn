@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -62,6 +63,48 @@ void main() {
 
   test('a Google sign-in still fails loudly when it cannot be initialised', () async {
     await expectLater(build().signInWithGoogle(), throwsA(anything));
+  });
+
+  group('Google sign-in', () {
+    Future<String> signInFailingWith(GoogleSignInException failure) {
+      final original = GoogleSignInPlatform.instance;
+      addTearDown(() => GoogleSignInPlatform.instance = original);
+      GoogleSignInPlatform.instance = _FakeGoogleSignIn(failure);
+      return build().signInWithGoogle();
+    }
+
+    test('a cancelled sign-in is an abort, not an error', () async {
+      for (final description in [
+        null,
+        '[16] Cancelled by user.',
+        'activity is cancelled by the user.',
+        'The user canceled the sign-in flow.',
+      ]) {
+        await expectLater(
+          signInFailingWith(
+            GoogleSignInException(
+              code: GoogleSignInExceptionCode.canceled,
+              description: description,
+            ),
+          ),
+          throwsA(isA<SignInAborted>()),
+          reason: description,
+        );
+      }
+    });
+
+    test('any other failure is passed on as it is', () async {
+      for (final failure in const [
+        // Android files this as a cancel, though the user cancelled nothing.
+        GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[16] Account reauth failed.',
+        ),
+        GoogleSignInException(code: GoogleSignInExceptionCode.uiUnavailable),
+      ]) {
+        await expectLater(signInFailingWith(failure), throwsA(same(failure)));
+      }
+    });
   });
 
   test('sends the resolved origin when discovery moved the web app', () async {
@@ -143,4 +186,23 @@ void main() {
     expect(code, 'code');
     expect(sentOrigins(), [null]);
   });
+}
+
+/// A Google Sign-In whose interactive sign-in always ends in [failure].
+class _FakeGoogleSignIn extends GoogleSignInPlatform {
+  _FakeGoogleSignIn(this.failure);
+
+  final GoogleSignInException failure;
+
+  @override
+  Future<void> init(InitParameters params) async {}
+
+  @override
+  bool supportsAuthenticate() => true;
+
+  @override
+  Future<AuthenticationResults> authenticate(AuthenticateParameters params) async => throw failure;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
