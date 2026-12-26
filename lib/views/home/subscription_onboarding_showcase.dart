@@ -24,7 +24,7 @@ class SubscriptionOnboardingShowcase extends StatefulHookConsumerWidget {
 class _SubscriptionOnboardingShowcaseState extends ConsumerState<SubscriptionOnboardingShowcase> {
   SubscriptionOnboardingStore get _store => ref.read(subscriptionOnboardingStorePOD);
 
-  /// Resolved at callback time: the Showcase callbacks are memoized once, so
+  /// Resolved at callback time: the Showcase callbacks are registered once, so
   /// a value captured here would go stale across a resize.
   SubscriptionOnboardingStep? _stepAt(int? index) => index == null
       ? null
@@ -33,9 +33,48 @@ class _SubscriptionOnboardingShowcaseState extends ConsumerState<SubscriptionOnb
           wideLayout: ScreenType.of(context) >= ScreenType.tablet,
         );
 
+  // The default scope holds one view: a replacement home page that registered since owns it.
+  static _SubscriptionOnboardingShowcaseState? _owner;
+
+  @override
+  void initState() {
+    super.initState();
+    _owner = this;
+    ShowcaseView.register(
+      disableBarrierInteraction: true,
+      globalFloatingActionWidget: (context) => FloatingActionWidget(
+        top: 50,
+        right: 50,
+        child: FloatingButton(
+          onPressed: () {
+            _store.trackSkipped();
+            ShowcaseView.get().dismiss();
+            _markOnboardingAsShown().ignore();
+          },
+          label: S.current.skipBtn,
+          icon: Icons.close,
+        ),
+      ),
+      onStart: (index, key) => _store.trackStepViewed(index, _stepAt(index)),
+      onComplete: (index, key) => _store.trackStepCompleted(index, _stepAt(index)),
+      onFinish: () {
+        _store.trackFinished();
+        _markOnboardingAsShown().then((_) {
+          if (!mounted) {
+            return;
+          }
+          showSubscriptionOnboardingCompleteDialog(context: context).ignore();
+        }).ignore();
+      },
+    );
+  }
+
   @override
   void dispose() {
-    ShowcaseView.get().unregister();
+    if (_owner == this) {
+      _owner = null;
+      ShowcaseView.get().unregister();
+    }
     super.dispose();
   }
 
@@ -46,37 +85,6 @@ class _SubscriptionOnboardingShowcaseState extends ConsumerState<SubscriptionOnb
     );
 
     final startTour = useComputedValue(() => subscriptionOnboardingStore.startTour);
-
-    useMemoized(
-      () => ShowcaseView.register(
-        disableBarrierInteraction: true,
-        globalFloatingActionWidget: (context) => FloatingActionWidget(
-          top: 50,
-          right: 50,
-          child: FloatingButton(
-            onPressed: () {
-              _store.trackSkipped();
-              ShowcaseView.get().dismiss();
-              _markOnboardingAsShown().ignore();
-            },
-            label: S.current.skipBtn,
-            icon: Icons.close,
-          ),
-        ),
-        onStart: (index, key) => _store.trackStepViewed(index, _stepAt(index)),
-        onComplete: (index, key) => _store.trackStepCompleted(index, _stepAt(index)),
-        onFinish: () {
-          _store.trackFinished();
-          _markOnboardingAsShown().then((_) {
-            if (!context.mounted) {
-              return;
-            }
-            showSubscriptionOnboardingCompleteDialog(context: context).ignore();
-          }).ignore();
-        },
-      ),
-      [],
-    );
 
     useEffect(() {
       if (startTour) {
