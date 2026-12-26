@@ -8,7 +8,9 @@ import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/components/dialogs/connection_details_dialog.dart';
+import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
+import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
@@ -75,6 +77,7 @@ void main() {
           ipRefreshExhaustionStorePOD.overrideWithValue(ipRefreshExhaustionStore),
           ipRefreshCooldownStorePOD.overrideWithValue(cooldownStore),
           networkStatisticsStorePOD.overrideWithValue(statisticsStore),
+          loggerPOD.overrideWithValue(MockTalker()),
         ],
         child: BeamerProvider(
           routerDelegate: BeamerDelegate(
@@ -103,6 +106,12 @@ void main() {
     // Fixed pumps instead of pumpAndSettle — the dialog runs a periodic timer.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> closeDialog(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(ModalAppbar))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
   }
 
   testWidgets('mobile layout is top-aligned directly below the header', (tester) async {
@@ -211,6 +220,33 @@ void main() {
     expect(spin.isAnimating, isFalse);
   });
 
+  testWidgets('a refresh that fails says something went wrong', (tester) async {
+    when(vpnStore.manageConnection(refreshIP: true)).thenAnswer((_) async => throw StateError('x'));
+    await openDialog(tester);
+
+    await tester.tap(find.text('Refresh'));
+    await tester.pump();
+
+    expect(find.text(S.current.somethingWentWrong), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a refresh that fails after the dialog closed is still handled', (tester) async {
+    final pending = Completer<void>();
+    when(vpnStore.manageConnection(refreshIP: true)).thenAnswer((_) => pending.future);
+    await openDialog(tester);
+    await tester.tap(find.text('Refresh'));
+    await tester.pump();
+
+    await closeDialog(tester);
+    expect(find.text('Refresh'), findsNothing, reason: 'the dialog must be closed');
+    pending.completeError(StateError('x'));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('snackbars route to the dialog while it is open', (tester) async {
     await openDialog(tester);
 
@@ -281,9 +317,7 @@ void main() {
     }
 
     Future<void> reopenDialog(WidgetTester tester) async {
-      Navigator.of(tester.element(find.byType(ModalAppbar))).pop();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await closeDialog(tester);
       await tester.tap(find.text('open'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

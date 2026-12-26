@@ -15,6 +15,7 @@ import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/local/adapters/adapters.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
+import 'package:mysterium_vpn/stores/auth/auth_error.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
 import '../support/mocks.dart';
@@ -223,19 +224,6 @@ void main() {
       // happy path. Null-return is unreachable per the API contract.
       verify(authService.signInComplete(tokenRequest: anyNamed('tokenRequest'))).called(1);
     });
-
-    test('rethrows SignInAborted', () async {
-      when(authService.signInWithGoogle()).thenThrow(SignInAborted());
-
-      await expectLater(store.signInWithGoogle(), throwsA(isA<SignInAborted>()));
-      verifyNever(authService.signInComplete(tokenRequest: anyNamed('tokenRequest')));
-    });
-
-    test('rethrows generic errors', () async {
-      when(authService.signInWithGoogle()).thenThrow(Exception('network'));
-
-      await expectLater(store.signInWithGoogle(), throwsA(isA<Exception>()));
-    });
   });
 
   group('signInWithApple', () {
@@ -251,25 +239,43 @@ void main() {
       verify(authService.signInComplete(tokenRequest: anyNamed('tokenRequest'))).called(1);
       verify(sessionStore.setAuthenticated('access', 'refresh')).called(1);
     });
-
-    test('rethrows NotAvailableException', () async {
-      when(authService.signInWithApple()).thenThrow(NotAvailableException());
-
-      await expectLater(store.signInWithApple(), throwsA(isA<NotAvailableException>()));
-    });
-
-    test('rethrows SignInAborted', () async {
-      when(authService.signInWithApple()).thenThrow(SignInAborted());
-
-      await expectLater(store.signInWithApple(), throwsA(isA<SignInAborted>()));
-    });
-
-    test('rethrows generic errors', () async {
-      when(authService.signInWithApple()).thenThrow(Exception('boom'));
-
-      await expectLater(store.signInWithApple(), throwsA(isA<Exception>()));
-    });
   });
+
+  for (final (name, fromRepository, signIn) in [
+    ('Google', () => authService.signInWithGoogle(), () => store.signInWithGoogle()),
+    ('Apple', () => authService.signInWithApple(), () => store.signInWithApple()),
+  ]) {
+    group('a failed $name sign-in', () {
+      test('that the user cancelled shows as an abort and is not reported', () async {
+        when(fromRepository()).thenThrow(SignInAborted());
+
+        await signIn();
+
+        expect(store.authError?.type, AuthErrorType.signInAborted);
+        verifyNever(logger.handle(any, any, any));
+        verifyNever(authService.signInComplete(tokenRequest: anyNamed('tokenRequest')));
+      });
+
+      test('that the device cannot offer says so and is not reported', () async {
+        when(fromRepository()).thenThrow(NotAvailableException());
+
+        await signIn();
+
+        expect(store.authError?.type, AuthErrorType.notAvailable);
+        verifyNever(logger.handle(any, any, any));
+      });
+
+      test('for any other reason is shown and reported, not thrown', () async {
+        final failure = Exception('boom');
+        when(fromRepository()).thenThrow(failure);
+
+        await signIn();
+
+        expect(store.authError?.type, AuthErrorType.generic);
+        verify(logger.handle(failure, any, any)).called(1);
+      });
+    });
+  }
 
   group('logout', () {
     test('calls authService.logout with invalidateRemotely flag', () async {

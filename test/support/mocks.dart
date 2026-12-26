@@ -43,6 +43,7 @@ import 'package:wireguard_dart/wireguard_dart.dart';
   MockSpec<ConnectionSettingsRepository>(),
   MockSpec<ConnectionsLimitStore>(),
   MockSpec<Connectivity>(),
+  MockSpec<CrashlyticsRepository>(),
   MockSpec<DeviceIDStore>(),
   MockSpec<DeviceInfoPlugin>(),
   MockSpec<Dio>(),

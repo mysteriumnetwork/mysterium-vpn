@@ -14,10 +14,12 @@ enum VpnErrorType {
   tunnelSetupFailed,
   tunnelPermissionRequired,
   apiError,
+  favoriteIpUnavailable,
 }
 
+/// Not const: an equal instance would not notify, so a repeated error would go unseen.
 class VpnError {
-  const VpnError(this.type, {this.errorCode, this.apiError});
+  VpnError(this.type, {this.errorCode, this.apiError});
 
   final VpnErrorType type;
 
@@ -49,7 +51,8 @@ ConnectFailure connectFailureOf(Object e) {
     },
     detail: e is TimeoutException ? e.message ?? e.toString() : e.toString(),
     error: switch (e) {
-      TimeoutException() => const VpnError(VpnErrorType.connectionTimeout),
+      TimeoutException() => VpnError(VpnErrorType.connectionTimeout),
+      UnavailableLocationException(targetIp: _?) => VpnError(VpnErrorType.favoriteIpUnavailable),
       UnavailableLocationException() ||
       DeviceLimitReachedException() ||
       TunnelCheckFailedException() => null,

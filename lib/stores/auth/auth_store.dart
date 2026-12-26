@@ -287,12 +287,8 @@ abstract class _AuthStore with Store {
           ),
         );
       }
-    } catch (e) {
-      _emitError(
-        e is SignInAborted ? const AuthError(AuthErrorType.signInAborted) : AuthError.generic,
-      );
-
-      rethrow;
+    } catch (e, stackTrace) {
+      _signInFailed(e, stackTrace);
     }
   }
 
@@ -314,16 +310,21 @@ abstract class _AuthStore with Store {
           ),
         );
       }
-    } catch (e) {
-      _emitError(
-        e is NotAvailableException
-            ? const AuthError(AuthErrorType.notAvailable)
-            : e is SignInAborted
-            ? const AuthError(AuthErrorType.signInAborted)
-            : AuthError.generic,
-      );
+    } catch (e, stackTrace) {
+      _signInFailed(e, stackTrace);
+    }
+  }
 
-      rethrow;
+  /// Shown and, if unexpected, reported here: the login form does not await sign-in.
+  void _signInFailed(Object error, StackTrace stackTrace) {
+    switch (error) {
+      case SignInAborted():
+        _emitError(const AuthError(AuthErrorType.signInAborted));
+      case NotAvailableException():
+        _emitError(const AuthError(AuthErrorType.notAvailable));
+      default:
+        _emitError(AuthError.generic);
+        _logger.handle(error, stackTrace, 'Sign-in failed');
     }
   }
 

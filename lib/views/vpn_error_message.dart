@@ -10,6 +10,7 @@ String vpnErrorMessage(VpnError error) => switch (error.type) {
   VpnErrorType.failedToConnect => S.current.failedToConnectError(error.errorCode ?? 0),
   VpnErrorType.tunnelSetupFailed => S.current.tunnelSetupError,
   VpnErrorType.tunnelPermissionRequired => S.current.tunnelPermissionRequired,
+  VpnErrorType.favoriteIpUnavailable => S.current.favoriteIpUnavailableError,
   VpnErrorType.apiError => switch (error.apiError) {
     // A server error keeps its code, which support asks for.
     ApiException(kind: ApiErrorKind.server, :final code) => S.current.failedToConnectError(code),

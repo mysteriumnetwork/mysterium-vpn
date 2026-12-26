@@ -37,12 +37,20 @@ const _teardownDeadline = Duration(seconds: 10);
 /// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
 const _engineStartDeadline = Duration(seconds: 10);
 
+/// What a connect asks for; put back when the connect fails without replacing the session.
+typedef _ConnectRequest = ({
+  VPNLocation? requested,
+  String? targetIp,
+  VPNLocation? connecting,
+  UserIntent? intent,
+});
+
 class VpnStore = _VpnStore with _$VpnStore;
 
 abstract class _VpnStore extends VpnGuard with Store {
   _VpnStore({
     required ExternalApiService externalApiService,
-    required MQTTService mqtt,
+    required ConnectionUpdates connectionUpdates,
     required LocationsStore locationsStore,
     required LocationsService locationsService,
     required super.subscriptionStore,
@@ -70,7 +78,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   }) : _settings = settings,
        _remoteConfigStore = remoteConfigStore,
        _externalApiService = externalApiService,
-       _mqtt = mqtt,
+       _connectionUpdates = connectionUpdates,
        _locationsStore = locationsStore,
        _connectionsLimitStore = connectionsLimitStore,
        _analyticsStore = analyticsStore,
@@ -98,7 +106,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   // Services & Repositories
   final ExternalApiService _externalApiService;
-  final MQTTService _mqtt;
+  final ConnectionUpdates _connectionUpdates;
   final WireguardRepository _wireguardRepository;
   final OpenVpnRepository _openVpnRepository;
   final VlessRepository _vlessRepository;
@@ -132,25 +140,15 @@ abstract class _VpnStore extends VpnGuard with Store {
   // State
   final Stopwatch _stopwatch = Stopwatch();
   final ConnectionSettingsRepository _settings;
-  StreamSubscription<String>? _connectionDataSub;
-  StreamSubscription<String>? _connectionKilledSub;
   StreamSubscription<VpnConnectionStatus>? _connectionStatusStream;
   ReactionDisposer? _authReactionDisposer;
   ReactionDisposer? _protocolReactionDisposer;
   ReactionDisposer? _connectedReactionDisposer;
   ReactionDisposer? _subscriptionReactionDisposer;
 
-  /// The broker replays the connection's current state on subscribe, so the
-  /// first message is not a renewal. Reset per subscription.
-  bool _isFirstConnectionUpdate = true;
-
   /// Bumped whenever a new connection is established, so an in-flight update
   /// from the previous one can tell that it is stale.
   int _connectionSession = 0;
-
-  /// Serialises connection updates: each one awaits a catalog lookup, so
-  /// without a queue a slow message could land after a newer one.
-  Future<void> _connectionUpdates = Future<void>.value();
 
   /// The latest protocol apply; each waits for the one before, so the last pick wins.
   Completer<void> _protocolApply = Completer<void>()..complete();
@@ -618,6 +616,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   Future<void> disposeStore() async {
     await _connectionStatusStream?.cancel();
+    _connectionUpdates.cancel();
     _authReactionDisposer?.call();
     _protocolReactionDisposer?.call();
     _connectedReactionDisposer?.call();
@@ -862,19 +861,28 @@ abstract class _VpnStore extends VpnGuard with Store {
     await _catchUpWithPick();
     // Labelled with the engine it started on, even if a pick swaps it midway.
     final engine = _engine.protocol;
-    await _validateConnectionPrerequisites();
+    try {
+      await _validateConnectionPrerequisites();
+    } on TunnelCheckFailedException {
+      // Already shown through connectionError.
+      return;
+    } on ApiException catch (e) {
+      _failBeforeAttempt(e);
+      return;
+    }
     if (gatePlan) {
       // The plan is often unknown on the way in, so decide again on the config.
       await awaitPlanResolution();
       checkPlanSupportsLocation(location);
     }
-    final previous = (
-      requested: _requestedLocation,
-      targetIp: _requestedTargetIp,
-      connecting: _connectingLocation,
-      intent: _userIntentsStore.userIntent,
-    );
-    await _prepareConnection(location, intent, refreshIP, targetIp);
+    final previous = _currentRequest();
+    try {
+      await _prepareConnection(location, intent, refreshIP, targetIp);
+    } on ApiException catch (e) {
+      _restoreRequest(previous);
+      _failBeforeAttempt(e);
+      return;
+    }
 
     if (_connectingLocation == null && _userIntentsStore.userIntent == null) {
       return;
@@ -901,10 +909,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     if (!succeeded && attempt.sessionIntact) {
       // The tunnel still serves the session it had, so the request for another one is void.
-      _requestedLocation = previous.requested;
-      _requestedTargetIp = previous.targetIp;
-      _connectingLocation = previous.connecting;
-      _userIntentsStore.userIntent = previous.intent;
+      _restoreRequest(previous);
       if (attempt.killed) {
         // No switch replaced that connection, so the notice held back was a real one.
         _connectionsLimitStore.connectionLimitReached = true;
@@ -928,6 +933,28 @@ abstract class _VpnStore extends VpnGuard with Store {
           protocol: engine,
         )
         .ignore();
+  }
+
+  _ConnectRequest _currentRequest() => (
+    requested: _requestedLocation,
+    targetIp: _requestedTargetIp,
+    connecting: _connectingLocation,
+    intent: _userIntentsStore.userIntent,
+  );
+
+  void _restoreRequest(_ConnectRequest request) {
+    _requestedLocation = request.requested;
+    _requestedTargetIp = request.targetIp;
+    _connectingLocation = request.connecting;
+    _userIntentsStore.userIntent = request.intent;
+  }
+
+  /// Shows a step that failed before the attempt; there is no attempt to report.
+  void _failBeforeAttempt(ApiException e) {
+    _logger.warning('Connect failed before the attempt: $e');
+    if (connectFailureOf(e).error case final error?) {
+      _emitConnectionError(error);
+    }
   }
 
   Future<void> _validateConnectionPrerequisites() async {
@@ -957,9 +984,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
-  /// Shows the setup error and throws; the only place that throws [TunnelCheckFailedException].
+  /// Shows the setup error and throws; [_startConnection] stops there, the attempt catches the rest.
   Never _failTunnelCheck() {
-    _emitConnectionError(const VpnError(VpnErrorType.tunnelSetupFailed));
+    _emitConnectionError(VpnError(VpnErrorType.tunnelSetupFailed));
     throw const TunnelCheckFailedException();
   }
 
@@ -1159,7 +1186,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       _connectCompletedEpoch++;
     }
 
-    unawaited(_subscribeConnectionChanges(_vpnConfig!.id));
+    _followConnection(_vpnConfig!.id);
     unawaited(_udpBlockedCheck());
   }
 
@@ -1346,7 +1373,7 @@ abstract class _VpnStore extends VpnGuard with Store {
             availability: false,
           );
         }
-        throw UnavailableLocationException(location);
+        throw UnavailableLocationException(location, targetIp: targetIp);
       }
       rethrow;
     }
@@ -1517,7 +1544,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       },
     );
     _logger.info('Tunnel teardown took ${teardown.elapsedMilliseconds}ms');
-    _cancelSubscriptions();
+    _connectionUpdates.cancel();
     if (disconnectSucceeded) {
       // The stream's final `disconnected` does not always arrive, and until it
       // does the card stays on "Disconnecting" with the toggle disabled.
@@ -1535,60 +1562,27 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
-  void _cancelSubscriptions() {
-    _connectionDataSub?.cancel();
-    _connectionDataSub = null;
-
-    _connectionKilledSub?.cancel();
-    _connectionKilledSub = null;
-  }
-
   // ==================== MQTT & Monitoring ====================
 
-  Future<void> _subscribeConnectionChanges(String connectionID) async {
-    try {
-      _cancelSubscriptions();
-      _isFirstConnectionUpdate = true;
-      _connectionUpdates = Future<void>.value();
-      _connectionDataSub = _mqtt
-          .subscribe('mysterium-vpn/connection/$connectionID')
-          .listen(_enqueueConnectionUpdate);
-
-      _connectionKilledSub = _mqtt
-          .subscribe('mysterium-vpn/connection/$connectionID/killed')
-          .listen(_handleConnectionKilled);
-    } catch (e) {
-      _logger.handle(e);
-    }
-  }
-
-  void _enqueueConnectionUpdate(String event) {
-    // Stamped on arrival: cancelling the subscription does not drain events
-    // already queued behind a slow one, and by the time they run the session
-    // may have moved on.
+  /// Follows the connection's updates, each checked against the session current now.
+  void _followConnection(String connectionId) {
     final session = _connectionSession;
-    _connectionUpdates = _connectionUpdates
-        .then((_) => _handleConnectionUpdate(event, session: session))
-        .catchError((Object e) => _logger.warning('Connection update failed: $e'));
+    _connectionUpdates.follow(
+      connectionId,
+      onUpdate: (update, {required replay}) =>
+          _applyConnectionUpdate(update, replay: replay, session: session),
+      onKilled: _handleConnectionKilled,
+    );
   }
 
   @action
-  Future<void> _handleConnectionUpdate(String event, {required int session}) async {
+  Future<void> _applyConnectionUpdate(
+    ConnectionMessageLocation payload, {
+    required bool replay,
+    required int session,
+  }) async {
     final connection = _vpnConnection;
     if (connection == null || session != _connectionSession) {
-      return;
-    }
-
-    // Every message consumes the replayed state, malformed ones included, so a
-    // renewal arriving next is not mistaken for the replay.
-    final isFirstUpdate = _isFirstConnectionUpdate;
-    _isFirstConnectionUpdate = false;
-
-    final ConnectionMessageLocation payload;
-    try {
-      payload = ConnectionMessage.fromJson(json.decode(event) as Map<String, dynamic>).location;
-    } catch (e) {
-      _logger.warning('Malformed connection update, ignoring: $e');
       return;
     }
 
@@ -1613,9 +1607,9 @@ abstract class _VpnStore extends VpnGuard with Store {
       return;
     }
 
-    // The broker replays its retained message on every subscribe, including
-    // the auto-reconnect on resume, so isFirstUpdate cannot tell a replay from
-    // a renewal - keying on it wiped the hash on every resume.
+    // A replay may come with any resubscribe, the auto-reconnect on resume
+    // included, so `replay` cannot tell it from a renewal: keying on it wiped
+    // the hash on every resume.
     //
     // Only a value known on both sides is evidence of a move: connectionIP is
     // empty until the exit IP lands, and sessionId is absent when the connect
@@ -1634,17 +1628,17 @@ abstract class _VpnStore extends VpnGuard with Store {
       sessionId: payload.sessionId ?? current.sessionId,
       // A renewal carries no hash and may have moved us to another provider,
       // so reporting the old one would blame the wrong node. Dropping it on
-      // the retained replay too would leave every report hash-less for no
-      // reason, since nothing changed.
+      // a replay too would leave every report hash-less for no reason, since
+      // nothing changed.
       hash: describesSameConnection ? current.hash : null,
     );
 
-    if (!isFirstUpdate && payload.ip != current.connectionIP) {
+    if (!replay && payload.ip != current.connectionIP) {
       _analyticsStore.logEvent(AnalyticsEvent.ipChanged);
     }
   }
 
-  void _handleConnectionKilled(String _) {
+  void _handleConnectionKilled() {
     // A switch replaces that connection itself, so the notice counts only if it is refused.
     if (_isSwitching) {
       _switch?.killed = true;
