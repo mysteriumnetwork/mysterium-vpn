@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mobx/mobx.dart';
@@ -11,6 +10,7 @@ import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/observers/navigator_observer.dart';
 import 'package:mysterium_vpn/env.dart';
+import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/analytics/constants.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
@@ -19,14 +19,18 @@ part 'analytics_store_firebase.g.dart';
 class AnalyticsStoreFirebase = _AnalyticsStoreFirebase with _$AnalyticsStoreFirebase;
 
 abstract class _AnalyticsStoreFirebase with AnalyticsStore, Store {
-  _AnalyticsStoreFirebase({required DeviceIDStore deviceIDStore}) : _deviceIDStore = deviceIDStore;
+  _AnalyticsStoreFirebase({
+    required DeviceIDStore deviceIDStore,
+    required CrashlyticsRepository crashlytics,
+  }) : _deviceIDStore = deviceIDStore,
+       _crashlytics = crashlytics;
 
   // Lazy: dereferencing FirebaseAnalytics.instance before Firebase init
   // throws, so methods below gate on _firebaseReady.
   late final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
-  late final FirebaseCrashlytics _crashlytics = FirebaseCrashlytics.instance;
 
   final DeviceIDStore _deviceIDStore;
+  final CrashlyticsRepository _crashlytics;
   final _DeferredFirebaseAnalyticsObserver _deferredObserver = _DeferredFirebaseAnalyticsObserver();
   late final MystNavigationObserver _mystObserver = MystNavigationObserver(analyticsStore: this);
 
@@ -46,6 +50,9 @@ abstract class _AnalyticsStoreFirebase with AnalyticsStore, Store {
       return;
     }
     _firebaseReady = true;
+    if (!_crashlytics.isAvailable) {
+      unawaited(logNonFatal(err: StateError('Crashlytics plugin is not registered; it is off')));
+    }
     _deferredObserver.attach(
       FirebaseAnalyticsObserver(analytics: _analytics, nameExtractor: (settings) => settings.name),
     );
@@ -82,15 +89,13 @@ abstract class _AnalyticsStoreFirebase with AnalyticsStore, Store {
     Object? reason,
     bool fatal = false,
   }) async {
-    if (_firebaseReady) {
-      await _crashlytics.recordError(
-        err,
-        stack,
-        reason: reason,
-        printDetails: kDebugMode || Env.flavor.isDev,
-        fatal: fatal,
-      );
-    }
+    await _crashlytics.recordError(
+      err,
+      stack,
+      reason: reason,
+      printDetails: kDebugMode || Env.flavor.isDev,
+      fatal: fatal,
+    );
     super.logError(err: err, stack: stack, reason: reason, fatal: fatal).ignore();
   }
 
@@ -100,9 +105,7 @@ abstract class _AnalyticsStoreFirebase with AnalyticsStore, Store {
   @override
   @action
   Future<void> logMessage(String message) async {
-    if (_firebaseReady) {
-      _crashlytics.log(message);
-    }
+    unawaited(_crashlytics.log(message));
     super.logMessage(message).ignore();
   }
 

@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/providers/connect_haptic.dart';
@@ -281,7 +280,10 @@ final analyticsStorePOD = Provider<AnalyticsStore>((ref) {
     );
   }
 
-  return AnalyticsStoreFirebase(deviceIDStore: ref.watch(deviceIDStorePOD));
+  return AnalyticsStoreFirebase(
+    deviceIDStore: ref.watch(deviceIDStorePOD),
+    crashlytics: ref.watch(crashlyticsRepositoryPOD),
+  );
 });
 
 class IsAppWindowFocusedNotifier extends Notifier<bool> {
@@ -633,13 +635,10 @@ final reviewPromptStorePOD = Provider<ReviewPromptStore>((ref) {
   // the store; it's only needed when a session later completes.
   var crashedRecently = false;
   if (Platform.isAndroid || Platform.isIOS) {
-    unawaited(() async {
-      try {
-        crashedRecently = await FirebaseCrashlytics.instance.didCrashOnPreviousExecution();
-      } catch (_) {
-        // Firebase not ready / unsupported — leave false.
-      }
-    }());
+    final crashlytics = ref.watch(crashlyticsRepositoryPOD);
+    unawaited(
+      crashlytics.didCrashOnPreviousExecution().then((crashed) => crashedRecently = crashed),
+    );
   }
 
   final store = ReviewPromptStore(

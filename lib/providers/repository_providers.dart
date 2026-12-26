@@ -9,6 +9,10 @@ final authFlowRepositoryPOD = Provider<AuthFlowRepository>(
   (ref) => LocalAuthFlowRepository(ref.watch(secureStorageServicePOD)),
 );
 
+final crashlyticsRepositoryPOD = Provider<CrashlyticsRepository>(
+  (ref) => FirebaseCrashlyticsRepository(),
+);
+
 final reviewPromptRepositoryPOD = Provider<ReviewPromptRepository>(
   (ref) => LocalReviewPromptRepository(ref.watch(sharedPreferenceServicePOD)),
 );
