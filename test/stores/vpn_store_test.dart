@@ -2649,6 +2649,64 @@ void main() {
           await store.disposeStore();
         });
 
+        group('after a connect by purpose', () {
+          /// What the reconnect asks for: country, city and purpose.
+          Future<List<dynamic>> requested({required bool newIp}) async {
+            when(mockRefreshIP.refreshIPConnection).thenReturn(newIp);
+            UserIntent? purpose;
+            when(mockUserIntents.userIntent).thenAnswer((_) => purpose);
+            when(mockUserIntents.userIntent = any).thenAnswer((it) {
+              purpose = it.positionalArguments.single as UserIntent?;
+              return null;
+            });
+            when(wireguardFetch()).thenAnswer(
+              (_) async => const VpnConfig(
+                id: 'config1',
+                config: 'cfg',
+                exitIp: '2.2.2.2',
+                hash: 'hash',
+                country: 'fr',
+                city: 'paris',
+                ipType: 'hosting',
+              ),
+            );
+            final store = buildStore();
+            await pumpEventQueue();
+            await store.manageConnection(intent: UserIntent.bestSpeed);
+            wgStatus.add(VpnConnectionStatus.connected);
+            await pumpEventQueue();
+            expect(store.isConnected, true);
+            clearInteractions(mockWireguardRepo);
+
+            await store.reconnectSession();
+
+            final request = verify(
+              mockWireguardRepo.fetchVpnConfig(
+                countryOriginate: anyNamed('countryOriginate'),
+                country: captureAnyNamed('country'),
+                city: captureAnyNamed('city'),
+                ipType: anyNamed('ipType'),
+                userIntent: captureAnyNamed('userIntent'),
+                cluster: anyNamed('cluster'),
+                resetConnection: anyNamed('resetConnection'),
+                dnsAddress: anyNamed('dnsAddress'),
+                targetIp: anyNamed('targetIp'),
+              ),
+            )..called(1);
+            await store.disposeStore();
+            return request.captured;
+          }
+
+          // The backend refuses most cities next to a purpose: it picks the country itself.
+          test('asks for the place it is in, without the purpose', () async {
+            expect(await requested(newIp: true), ['fr', 'paris', null]);
+          });
+
+          test('repeats the purpose when the IP should stay', () async {
+            expect(await requested(newIp: false), [null, null, UserIntent.bestSpeed.key]);
+          });
+        });
+
         test('does nothing without a session', () async {
           when(
             mockConnectionDecision.determineConnectingLocation(
@@ -2695,16 +2753,11 @@ void main() {
             );
             final store = buildStore();
             await pumpEventQueue();
-            await store.manageConnection(
-              location: residential,
-              intent: UserIntent.bestSpeed,
-              targetIp: '5.5.5.5',
-            );
+            await store.manageConnection(location: residential, targetIp: '5.5.5.5');
             wgStatus.add(VpnConnectionStatus.connected);
             await pumpEventQueue();
             expect(store.vpnConnection?.connectionIP, exitIp);
             clearInteractions(mockWireguardRepo);
-            clearInteractions(mockUserIntents);
             return store;
           }
 
@@ -2724,7 +2777,6 @@ void main() {
 
           test('asks for it again, even if the plan no longer covers it', () async {
             final store = await connectedTo('5.5.5.5');
-            when(mockUserIntents.userIntent).thenReturn(UserIntent.bestSpeed);
             when(mockSubscriptionStore.hasResolvedPlan).thenReturn(true);
             when(mockSubscriptionStore.cityLevelAllowed).thenReturn(true);
             when(mockSubscriptionStore.residentialIPsAllowed).thenReturn(false);
@@ -2732,7 +2784,6 @@ void main() {
             await store.reconnectSession();
 
             expect(requestedIps(), ['5.5.5.5']);
-            verify(mockUserIntents.userIntent = UserIntent.bestSpeed).called(1);
             await store.disposeStore();
           });
 

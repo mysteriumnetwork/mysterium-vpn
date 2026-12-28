@@ -839,11 +839,15 @@ abstract class _VpnStore extends VpnGuard with Store {
     if (!isConnected || _inFlightAction != null) {
       return;
     }
+    // The backend picks the place for a purpose, and another one for each new IP.
+    final intent = _requestedLocation == null && !_refreshIPStore.refreshIPConnection
+        ? _userIntentsStore.userIntent
+        : null;
     _inFlightAction = ConnectionAction.reconnect;
     try {
       await _startConnection(
-        location: _sessionRetargetLocation,
-        intent: _userIntentsStore.userIntent,
+        location: intent == null ? _sessionRetargetLocation : null,
+        intent: intent,
         targetIp: _sessionTargetIp,
         isSessionRestore: true,
       );
