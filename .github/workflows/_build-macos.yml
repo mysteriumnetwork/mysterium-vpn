@@ -169,6 +169,23 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Upload dSYMs to Sentry
+        if: ${{ !cancelled() && steps.dsyms.outputs.paths != '' }}
+        timeout-minutes: 15
+        env:
+          SENTRY_URL: ${{ secrets.SENTRY_URL }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          DSYM_PATHS: ${{ steps.dsyms.outputs.paths }}
+        run: |
+          dsyms=()
+          while IFS= read -r dsym; do
+            if [ -n "$dsym" ]; then dsyms+=("$dsym"); fi
+          done <<< "$DSYM_PATHS"
+          # Without a wait, a file the server rejects still exits 0.
+          bash .github/scripts/sentry-cli.sh debug-files upload --include-sources --wait-for 600 "${dsyms[@]}"
+
       - name: Clean up keychain
         if: always()
         run: |
