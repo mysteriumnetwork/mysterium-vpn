@@ -46,6 +46,10 @@ void main() {
           locale: testLocale,
           localizationsDelegates: testLocalizationsDelegates,
           supportedLocales: testSupportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(supportsShowingSystemContextMenu: true),
+            child: child!,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => ElevatedButton(
@@ -71,6 +75,15 @@ void main() {
     expect(find.text(S.current.otherReason), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
   });
+
+  testWidgets('the feedback field opens the native text menu', (tester) async {
+    await pumpSurvey(tester);
+    await tester.tap(find.byType(TextField));
+    tester.state<EditableTextState>(find.byType(EditableText)).showToolbar();
+    await tester.pump();
+
+    expect(find.byType(SystemContextMenu), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('typing feedback selects other; clearing keeps other selected', (tester) async {
     // arrange
