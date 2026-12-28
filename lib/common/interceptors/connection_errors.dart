@@ -1,13 +1,12 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/common/utils/utils.dart';
 
 class ConnectionErrorsInterceptor extends Interceptor {
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
-    final connectivityStatus = await Connectivity().checkConnectivity();
-    if (!connectivityStatus.hasConnectivity) {
+    if (!await isOnline()) {
       final endpoint = options.path;
       return handler.reject(
         ApiException(
