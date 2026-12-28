@@ -116,6 +116,8 @@ jobs:
 
       - name: Upload the ProGuard mapping to Sentry
         timeout-minutes: 15
+        # Drop once the Sentry server processes debug files.
+        continue-on-error: true
         env:
           SENTRY_URL: ${{ secrets.SENTRY_URL }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
