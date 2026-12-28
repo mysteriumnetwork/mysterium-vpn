@@ -354,20 +354,16 @@ void main() {
       expect(await fetchedConfig(), plain);
     });
 
-    test('a tunnel that came up reports the apps it leaves out', () async {
+    // A connect that timed out here, or outlives the app, can still succeed.
+    test('the apps a tunnel leaves out are reported before it comes up', () async {
       await repository.connect(config: '$excluding%private_key%\n');
-      verify(mockService.connect(cfg: '${excluding}priv\n')).called(1);
-      verify(mockSplitTunnel.onTunnelUp(['com.a', 'com.b'])).called(1);
+      verifyInOrder([
+        mockSplitTunnel.onTunnelStart(['com.a', 'com.b']),
+        mockService.connect(cfg: '${excluding}priv\n'),
+      ]);
 
       await repository.connect(config: plain);
-      verify(mockSplitTunnel.onTunnelUp(const [])).called(1);
-    });
-
-    test('a tunnel that failed reports nothing', () async {
-      when(mockService.connect(cfg: anyNamed('cfg'))).thenThrow(PlatformException(code: 'x'));
-
-      await expectLater(repository.connect(config: plain), throwsA(anything));
-      verifyNever(mockSplitTunnel.onTunnelUp(any));
+      verify(mockSplitTunnel.onTunnelStart(const [])).called(1);
     });
   });
 

@@ -61,6 +61,12 @@ class WireguardRepository extends BaseVpnRepository {
     try {
       final key = await _getWireguardKey();
       final replaced = config.replaceFirst('%private_key%', key.privateKey);
+      final excluded = excludedAppsOf(config);
+      if (excluded.isNotEmpty) {
+        logger.info('The tunnel leaves out ${excluded.length} apps');
+      }
+      // Not after the connect: one that timed out can still come up.
+      _splitTunnel().onTunnelStart(excluded);
       await _service
           .connect(cfg: replaced)
           .timeout(
@@ -71,11 +77,6 @@ class WireguardRepository extends BaseVpnRepository {
               );
             },
           );
-      final excluded = excludedAppsOf(config);
-      if (excluded.isNotEmpty) {
-        logger.info('The tunnel leaves out ${excluded.length} apps');
-      }
-      _splitTunnel().onTunnelUp(excluded);
     } on TimeoutException {
       rethrow;
     } catch (e, stackTrace) {

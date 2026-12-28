@@ -3,8 +3,8 @@ abstract interface class SplitTunnel {
   /// Packages for the next tunnel to leave out; empty when everything goes through it.
   Future<List<String>> excludedApps();
 
-  /// Called when a tunnel that leaves [packages] out has come up.
-  void onTunnelUp(List<String> packages);
+  /// Called when a tunnel that leaves [packages] out is about to come up.
+  void onTunnelStart(List<String> packages);
 }
 
 const _key = 'ExcludedApplications';

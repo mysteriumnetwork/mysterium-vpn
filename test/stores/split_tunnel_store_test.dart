@@ -123,6 +123,7 @@ void main() {
       await store.setEnabled(value: true);
 
       runInAction(() => signedIn.value = false);
+      expect(store.loaded, isFalse);
       expect(store.enabled, isFalse);
       expect(store.selected, isEmpty);
       expect(await store.excludedApps(), isEmpty);
@@ -212,6 +213,39 @@ void main() {
       expect(await store.excludedApps(), ['com.a', 'com.b']);
     });
 
+    group('while the installed apps are checked', () {
+      /// What a connect leaves out when [change] comes before Android's answer.
+      Future<List<String>> excludedAfter(Future<void> Function(SplitTunnelStore) change) async {
+        final store = await storeWithPicks();
+        final answer = Completer<List<String>>();
+        when(installedApps.installed(any)).thenAnswer((_) => answer.future);
+        final excluded = store.excludedApps();
+        await pumpEventQueue();
+        await change(store);
+        answer.complete(['com.a', 'com.b']);
+        return excluded;
+      }
+
+      test('a new pick is not left out unchecked', () async {
+        expect(await excludedAfter((it) => it.toggleApp('com.gone')), ['com.a', 'com.b']);
+      });
+
+      test('an app taken back is not left out', () async {
+        expect(await excludedAfter((it) => it.toggleApp('com.a')), ['com.b']);
+      });
+
+      test('switching off leaves out none', () async {
+        expect(await excludedAfter((it) => it.setEnabled(value: false)), isEmpty);
+      });
+
+      test('signing out leaves out none', () async {
+        expect(
+          await excludedAfter((_) async => runInAction(() => signedIn.value = false)),
+          isEmpty,
+        );
+      });
+    });
+
     test('are none when Android cannot be asked, so everything stays in the VPN', () async {
       final store = await storeWithPicks();
       when(installedApps.installed(any)).thenThrow(PlatformException(code: 'x'));
@@ -245,7 +279,7 @@ void main() {
       await store.setEnabled(value: true);
       expect(store.needsReconnect, isTrue);
 
-      store.onTunnelUp(await store.excludedApps());
+      store.onTunnelStart(await store.excludedApps());
       expect(store.needsReconnect, isFalse);
 
       await store.toggleApp('com.b');
@@ -257,6 +291,21 @@ void main() {
       expect(store.needsReconnect, isTrue);
     });
 
+    test('the remote flag going off asks for one while the tunnel leaves apps out', () async {
+      final store = await build();
+      await store.setEnabled(value: true);
+      await store.toggleApp('com.a');
+      store.onTunnelStart(await store.excludedApps());
+
+      when(remoteConfig.splitTunnelingEnabled).thenReturn(false);
+      final restarted = await build();
+      expect(restarted.isOn, isFalse);
+      expect(restarted.needsReconnect, isTrue);
+
+      restarted.onTunnelStart(await restarted.excludedApps());
+      expect(restarted.needsReconnect, isFalse);
+    });
+
     test('an uninstalled pick alone does not ask for one', () async {
       final store = await build();
       await store.setEnabled(value: true);
@@ -266,18 +315,21 @@ void main() {
       expect(store.needsReconnect, isFalse);
     });
 
-    test('uninstalling an app the tunnel leaves out does not ask for one', () async {
+    // Uninstalled, or without its launcher icon and still running: Android does not tell which.
+    test('an app the tunnel leaves out that can no longer be picked asks for one', () async {
       final store = await build();
       await store.setEnabled(value: true);
       await store.toggleApp('com.a');
       await store.toggleApp('com.b');
-      store.onTunnelUp(await store.excludedApps());
+      store.onTunnelStart(await store.excludedApps());
 
       stubInstalled({'com.b'});
       await store.loadApps();
-      expect(store.needsReconnect, isFalse);
+      expect(store.needsReconnect, isTrue);
+      expect((await build()).needsReconnect, isTrue, reason: 'also after a restart');
 
-      expect((await build()).needsReconnect, isFalse, reason: 'nor after a restart');
+      store.onTunnelStart(await store.excludedApps());
+      expect(store.needsReconnect, isFalse);
     });
 
     test('an app uninstalled before the connect does not ask for one after a restart', () async {
@@ -286,7 +338,7 @@ void main() {
       await store.setEnabled(value: true);
       await store.toggleApp('com.a');
       await store.toggleApp('com.b');
-      store.onTunnelUp(await store.excludedApps());
+      store.onTunnelStart(await store.excludedApps());
 
       expect((await build()).needsReconnect, isFalse);
     });
@@ -295,7 +347,7 @@ void main() {
       final store = await build();
       await store.setEnabled(value: true);
       await store.toggleApp('com.a');
-      store.onTunnelUp(const ['com.a']);
+      store.onTunnelStart(const ['com.a']);
 
       expect((await build()).needsReconnect, isFalse);
     });

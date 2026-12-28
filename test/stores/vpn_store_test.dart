@@ -2787,6 +2787,15 @@ void main() {
             await store.disposeStore();
           });
 
+          test('asks for it again while the exit IP is not known yet', () async {
+            final store = await connectedTo('');
+
+            await store.reconnectSession();
+
+            expect(requestedIps(), ['5.5.5.5']);
+            await store.disposeStore();
+          });
+
           test('lets go of one the session is no longer on', () async {
             final store = await connectedTo('2.2.2.2');
 
@@ -5466,6 +5475,15 @@ void main() {
         await store.manageConnection(location: germany);
         expect(calls, ['fetch']);
         expect(switchEvent().last, isTrue, reason: 'restored');
+      });
+
+      test('reconnectSession takes a tunnel that outlived the app to the same place', () async {
+        final store = await relaunch();
+        countries.clear();
+        fetchedConfig = 'cfg-other-apps';
+        await store.reconnectSession();
+        expect(countries, ['fr']);
+        expect(calls, ['fetch', 'disconnect', 'connect cfg-other-apps']);
       });
 
       test('forgets a tunnel that is down at the next launch', () async {

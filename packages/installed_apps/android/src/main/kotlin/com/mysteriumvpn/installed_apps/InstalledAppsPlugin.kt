@@ -63,13 +63,14 @@ class InstalledAppsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             .filter { it.packageName != context.packageName && ownsItsTraffic(it) }
     }
 
-    // A VPN leaves out user IDs, and the system's one covers far more than the app picked.
-    private fun ownsItsTraffic(app: ApplicationInfo): Boolean =
-        Process.isApplicationUid(app.uid) &&
-            context.packageManager.checkPermission(
-                Manifest.permission.INTERNET,
-                app.packageName,
-            ) == PackageManager.PERMISSION_GRANTED
+    // A VPN leaves out whole user IDs, so an app that shares its ID would take others along.
+    private fun ownsItsTraffic(app: ApplicationInfo): Boolean {
+        val packageManager = context.packageManager
+        return Process.isApplicationUid(app.uid) &&
+            packageManager.getPackagesForUid(app.uid)?.size == 1 &&
+            packageManager.checkPermission(Manifest.permission.INTERNET, app.packageName) ==
+            PackageManager.PERMISSION_GRANTED
+    }
 
     private fun describe(app: ApplicationInfo): Map<String, String> = mapOf(
         "package" to app.packageName,

@@ -23,6 +23,11 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     () => super.isProtocolSupported,
     name: '_SplitTunnelStore.isProtocolSupported',
   )).value;
+  Computed<bool>? _$isOnComputed;
+
+  @override
+  bool get isOn =>
+      (_$isOnComputed ??= Computed<bool>(() => super.isOn, name: '_SplitTunnelStore.isOn')).value;
   Computed<Set<String>>? _$selectedInstalledComputed;
 
   @override
@@ -187,7 +192,7 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
   );
 
   @override
-  Future<void> _checkInstalled() {
+  Future<Set<String>> _checkInstalled() {
     return _$_checkInstalledAsyncAction.run(() => super._checkInstalled());
   }
 
@@ -197,12 +202,12 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
   );
 
   @override
-  void onTunnelUp(List<String> packages) {
+  void onTunnelStart(List<String> packages) {
     final _$actionInfo = _$_SplitTunnelStoreActionController.startAction(
-      name: '_SplitTunnelStore.onTunnelUp',
+      name: '_SplitTunnelStore.onTunnelStart',
     );
     try {
-      return super.onTunnelUp(packages);
+      return super.onTunnelStart(packages);
     } finally {
       _$_SplitTunnelStoreActionController.endAction(_$actionInfo);
     }
@@ -213,6 +218,7 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     return '''
 isAvailable: ${isAvailable},
 isProtocolSupported: ${isProtocolSupported},
+isOn: ${isOn},
 selectedInstalled: ${selectedInstalled},
 needsReconnect: ${needsReconnect}
     ''';

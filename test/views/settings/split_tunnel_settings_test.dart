@@ -16,6 +16,7 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
+import 'package:mysterium_vpn/views/settings/connection_settings.dart';
 import 'package:mysterium_vpn/views/settings/settings_desktop_right_panel.dart';
 import 'package:mysterium_vpn/views/settings/settings_mobile_view.dart';
 import 'package:mysterium_vpn/views/settings/split_tunnel_card.dart';
@@ -44,7 +45,11 @@ void main() {
   late MockHomeTabsStore tabsStore;
   late MockAuthSessionStore authSessionStore;
   late MockRemoteConfigStore remoteConfig;
+  late MockDNSStore dnsStore;
+  late MockRefreshIPStore refreshIPStore;
+  late MockAnalyticsStore analyticsStore;
   late Observable<bool> connected;
+  late Observable<bool> flag;
 
   SplitTunnelStore createStore() {
     final store = SplitTunnelStore(
@@ -69,7 +74,11 @@ void main() {
     vpnStore = MockVpnStore();
     tabsStore = MockHomeTabsStore();
     authSessionStore = MockAuthSessionStore();
+    dnsStore = MockDNSStore();
+    refreshIPStore = MockRefreshIPStore();
+    analyticsStore = MockAnalyticsStore();
     connected = Observable(false);
+    flag = Observable(true);
 
     when(installedApps.launchable()).thenAnswer((_) async => _apps);
     when(installedApps.installed(any))
@@ -79,9 +88,12 @@ void main() {
     when(vpnStore.isConnected).thenAnswer((_) => connected.value);
     when(vpnStore.isLoading).thenReturn(false);
     when(authSessionStore.isAuthenticated).thenReturn(true);
+    when(dnsStore.hideMalwareContentBlocker).thenReturn(true);
+    when(dnsStore.hideNotSafeContentBlocker).thenReturn(true);
+    when(refreshIPStore.refreshIPFuture).thenAnswer((_) => ObservableFuture.value(false));
 
     remoteConfig = MockRemoteConfigStore();
-    when(remoteConfig.splitTunnelingEnabled).thenReturn(true);
+    when(remoteConfig.splitTunnelingEnabled).thenAnswer((_) => flag.value);
     store = createStore();
     await pumpEventQueue();
   });
@@ -107,10 +119,13 @@ void main() {
         overrides: [
           splitTunnelStorePOD.overrideWithValue(store),
           vpnStorePOD.overrideWithValue(vpnStore),
+          vpnProtocolStorePOD.overrideWithValue(protocolStore),
+          dnsStorePOD.overrideWithValue(dnsStore),
+          refreshIPStorePOD.overrideWithValue(refreshIPStore),
           homeTabsStorePOD.overrideWithValue(tabsStore),
           authSessionStorePOD.overrideWithValue(authSessionStore),
           remoteConfigStorePOD.overrideWithValue(remoteConfig),
-          analyticsStorePOD.overrideWithValue(MockAnalyticsStore()),
+          analyticsStorePOD.overrideWithValue(analyticsStore),
           loggerPOD.overrideWithValue(MockTalker()),
         ],
         child: MaterialApp(
@@ -158,6 +173,64 @@ void main() {
       expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
       await tester.tap(find.byKey(K.splitTunnelCard), warnIfMissed: false);
       verifyNever(tabsStore.openSettingsSubPage(any));
+    });
+
+    testWidgets('does not open while signed out', (tester) async {
+      when(authSessionStore.isAuthenticated).thenReturn(false);
+      await pump(tester, card);
+
+      await tester.tap(find.byKey(K.splitTunnelCard), warnIfMissed: false);
+      verifyNever(tabsStore.openSettingsSubPage(any));
+    });
+  });
+
+  group('ConnectionSettings', () {
+    const settings = SingleChildScrollView(child: ConnectionSettings());
+
+    void expectCard({required bool shown, String? reason}) => expect(
+      find.byKey(K.splitTunnelCard),
+      shown ? findsOneWidget : findsNothing,
+      reason: reason,
+    );
+
+    testWidgets('lead to split tunneling, connected or not', (tester) async {
+      await pump(tester, settings);
+      expectCard(shown: true);
+
+      runInAction(() => connected.value = true);
+      await tester.pumpAndSettle();
+      expectCard(shown: true);
+    });
+
+    testWidgets('without the remote flag they do while the tunnel leaves apps out', (tester) async {
+      flag.value = false;
+      await pump(tester, settings);
+      expectCard(shown: false);
+
+      store.onTunnelStart(const ['com.bank']);
+      await tester.pumpAndSettle();
+      expectCard(shown: false, reason: 'the tunnel is not up');
+
+      runInAction(() => connected.value = true);
+      await tester.pumpAndSettle();
+      expectCard(shown: true);
+      expect(find.text(S.current.splitTunnelingReconnect), findsOneWidget);
+      await tester.tap(find.byKey(K.splitTunnelCard));
+      verify(tabsStore.openSettingsSubPage(SettingCategory.splitTunneling)).called(1);
+
+      store.onTunnelStart(const []);
+      await tester.pumpAndSettle();
+      expectCard(shown: false, reason: 'everything goes through the VPN');
+    });
+
+    testWidgets('without the remote flag another protocol has nothing to undo', (tester) async {
+      flag.value = false;
+      when(protocolStore.protocol).thenReturn(ProtocolType.openvpn);
+      // By the last WireGuard tunnel.
+      store.onTunnelStart(const ['com.bank']);
+      connected.value = true;
+      await pump(tester, settings);
+      expectCard(shown: false);
     });
   });
 
@@ -285,8 +358,39 @@ void main() {
 
       final toggle = tester.widget<Switch>(find.byKey(K.splitTunnelSwitch));
       expect(toggle.onChanged, isNull);
+      expect(find.text(S.current.splitTunnelingWireGuardOnly), findsOneWidget);
       expect(find.text('Bank'), findsNothing);
     });
+  });
+
+  testWidgets('without the remote flag the page only puts the apps back into the VPN', (
+    tester,
+  ) async {
+    await store.toggleApp('com.bank');
+    await store.setEnabled(value: true);
+    store.onTunnelStart(const ['com.bank']);
+    connected.value = true;
+    await pump(tester, const SplitTunnelPage(header: SizedBox(), padding: EdgeInsets.zero));
+    Switch toggle() => tester.widget(find.byKey(K.splitTunnelSwitch));
+    expect(toggle().value, isTrue);
+
+    runInAction(() => flag.value = false);
+    await tester.pumpAndSettle();
+    expect(toggle().value, isFalse);
+    expect(toggle().onChanged, isNull);
+    expect(find.text(S.current.notAvailableMsg), findsOneWidget);
+    expect(find.text('Bank'), findsNothing);
+
+    await tester.tap(find.byKey(K.splitTunnelReconnect));
+    verify(vpnStore.reconnectSession()).called(1);
+    store.onTunnelStart(const []);
+    await tester.pumpAndSettle();
+    expect(find.byKey(K.splitTunnelReconnect), findsNothing);
+
+    runInAction(() => flag.value = true);
+    await tester.pumpAndSettle();
+    expect(toggle().value, isTrue);
+    expect(store.selected, {'com.bank'});
   });
 
   group('with a keyboard on a small phone', () {
@@ -396,18 +500,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(works(tester), isTrue);
 
-      store.onTunnelUp(const ['com.bank']);
+      store.onTunnelStart(const ['com.bank']);
       await tester.pumpAndSettle();
       expect(works(tester), isFalse);
     });
 
     testWidgets('switching off is something to apply too', (tester) async {
       connected.value = true;
-      store.onTunnelUp(const ['com.bank']);
+      store.onTunnelStart(const ['com.bank']);
       await pump(tester, const SplitTunnelReconnectBar());
       expect(works(tester), isTrue);
 
-      store.onTunnelUp(const []);
+      store.onTunnelStart(const []);
       await tester.pumpAndSettle();
       expect(find.byKey(K.splitTunnelReconnect), findsNothing);
     });
@@ -450,12 +554,13 @@ void main() {
         findsWidgets,
       );
 
-      store.onTunnelUp(const ['com.bank']);
+      store.onTunnelStart(const ['com.bank']);
       runInAction(() => connected.value = true);
       reconnect.complete();
       await tester.pumpAndSettle();
       expect(works(tester), isFalse);
       verify(vpnStore.reconnectSession()).called(1);
+      verify(analyticsStore.logEvent(AnalyticsEvent.splitTunnelReconnectClicked)).called(1);
     });
   });
 

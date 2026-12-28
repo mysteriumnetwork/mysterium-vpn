@@ -23,7 +23,7 @@ class ConnectionSettings extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final vpnStore = ref.read(vpnStorePOD);
+    final vpnStore = ref.watch(vpnStorePOD);
     final refreshIPStore = ref.read(refreshIPStorePOD);
     final analyticsStore = ref.read(analyticsStorePOD);
     final remoteConfigStore = ref.read(remoteConfigStorePOD);
@@ -43,6 +43,12 @@ class ConnectionSettings extends HookConsumerWidget {
         final showBlocker =
             !dnsStore.hideMalwareContentBlocker || !dnsStore.hideNotSafeContentBlocker;
         final showProtocol = vpnProtocolStore.isProtocolPickerAvailable;
+        // Without the remote flag too, while the running tunnel still leaves apps out.
+        final showSplitTunnel =
+            splitTunnelStore.isAvailable ||
+            (splitTunnelStore.isProtocolSupported &&
+                splitTunnelStore.needsReconnect &&
+                vpnStore.isConnected);
 
         final builders = <Widget Function(SettingsCardPosition)>[];
         if (showReset) {
@@ -101,7 +107,7 @@ class ConnectionSettings extends HookConsumerWidget {
           builders.add((pos) => ProtocolPicker(position: pos));
         }
 
-        if (splitTunnelStore.isAvailable) {
+        if (showSplitTunnel) {
           builders.add((pos) => SplitTunnelCard(position: pos));
         }
 

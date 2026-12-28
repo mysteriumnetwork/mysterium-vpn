@@ -42,7 +42,7 @@ abstract class ConnectionSettingsRepository {
 
   Future<void> setExcludedApps(Set<String> packages);
 
-  /// What the last WireGuard tunnel to come up left out, kept across restarts like the tunnel.
+  /// What the last WireGuard connect left out, kept across restarts like the tunnel.
   Set<String> appliedExcludedApps();
 
   Future<void> setAppliedExcludedApps(Set<String> packages);

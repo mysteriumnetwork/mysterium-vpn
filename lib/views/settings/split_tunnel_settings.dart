@@ -62,22 +62,24 @@ class SplitTunnelSettings extends HookConsumerWidget {
 
     return Observer(
       builder: (_) {
-        final active = store.isProtocolSupported && store.enabled;
+        final active = store.isProtocolSupported && store.isOn;
         return MultiSliver(
           children: [
             SettingsCard(
               title: S.current.splitTunneling,
               // Not `subtitle`, which is cut to one line.
               subtitleWidget: Text(
-                store.isProtocolSupported
-                    ? S.current.splitTunnelingToggleDesc
-                    : S.current.splitTunnelingWireGuardOnly,
+                switch ((store.isAvailable, store.isProtocolSupported)) {
+                  (false, _) => S.current.notAvailableMsg,
+                  (_, false) => S.current.splitTunnelingWireGuardOnly,
+                  _ => S.current.splitTunnelingToggleDesc,
+                },
                 style: theme.textStyles.textXs.regular.copyWith(color: theme.palette.textTertiary),
               ),
               trailing: Switch(
                 key: K.splitTunnelSwitch,
                 value: active,
-                onChanged: store.isProtocolSupported && store.loaded
+                onChanged: store.isProtocolSupported && store.isAvailable && store.loaded
                     ? (value) {
                         HapticLevel.selection.fire();
                         // The search field goes with the list and comes back empty.
@@ -265,9 +267,7 @@ class SplitTunnelReconnectBar extends HookConsumerWidget {
     // There before it is needed: coming up with a pick, it would take the place of the tapped app.
     final shown = useComputedValue(
       () =>
-          store.isProtocolSupported &&
-          vpnStore.isConnected &&
-          (store.enabled || store.needsReconnect),
+          store.isProtocolSupported && vpnStore.isConnected && (store.isOn || store.needsReconnect),
       [store, vpnStore],
     );
     final due = useComputedValue(() => store.needsReconnect && !vpnStore.isLoading, [

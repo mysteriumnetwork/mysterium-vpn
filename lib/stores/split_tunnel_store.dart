@@ -74,10 +74,11 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   @readonly
   Set<String> _selected = const {};
 
+  /// Picks that no tunnel can leave out now: gone, without a launcher icon, or sharing a user ID.
   @readonly
   Set<String> _uninstalled = const {};
 
-  /// What the running WireGuard tunnel leaves out.
+  /// What the last WireGuard connect left out.
   @readonly
   late Set<String> _applied = _settings.appliedExcludedApps();
 
@@ -91,16 +92,20 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   @computed
   bool get isProtocolSupported => _protocolStore.protocol == ProtocolType.wireguard;
 
+  /// Whether the next WireGuard tunnel leaves the picks out.
+  @computed
+  bool get isOn => isAvailable && _enabled;
+
   /// The picks a tunnel can leave out now, whether or not split tunneling is on.
   @computed
   Set<String> get selectedInstalled => _selected.difference(_uninstalled);
 
-  Set<String> get _wanted => isAvailable && _enabled ? selectedInstalled : const {};
+  Set<String> get _wanted => isOn ? selectedInstalled : const {};
 
-  /// Whether the running WireGuard tunnel was brought up with other settings.
+  /// Whether the running WireGuard tunnel was brought up with other settings. An app it leaves out
+  /// that cannot be picked any more counts: it may still be there.
   @computed
-  bool get needsReconnect =>
-      !const SetEquality<String>().equals(_wanted, _applied.difference(_uninstalled));
+  bool get needsReconnect => !const SetEquality<String>().equals(_wanted, _applied);
 
   @action
   Future<void> _restore() async {
@@ -172,36 +177,41 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
         return null;
       });
 
+  /// Asks Android which picks a tunnel can leave out now.
   @action
-  Future<void> _checkInstalled() async {
-    final known = {..._selected, ..._applied};
-    final installed = known.isEmpty ? <String>[] : await _installedApps.installed(known.toList());
-    _uninstalled = known.difference(installed.toSet());
+  Future<Set<String>> _checkInstalled() async {
+    final picked = _selected;
+    final installed = picked.isEmpty
+        ? const <String>{}
+        : (await _installedApps.installed(picked.toList())).toSet();
+    _uninstalled = picked.difference(installed);
+    return installed;
   }
 
-  /// Checked on every connect: naming an uninstalled app may fail the whole tunnel.
+  /// Checked on every connect: a picked app can be gone, or share its user ID with another by now.
   @override
   Future<List<String>> excludedApps() async {
     if (!isAvailable) {
       return const [];
     }
+    final Set<String> installed;
     try {
       await _restored.timeout(_checkTimeout);
       if (!_enabled) {
         return const [];
       }
-      await _checkInstalled().timeout(_checkTimeout);
+      installed = await _checkInstalled().timeout(_checkTimeout);
     } catch (e, stackTrace) {
       _logger.handle(e, stackTrace, 'Checking the excluded apps failed, all go through the VPN');
       return const [];
     }
-    // Sorted, as the tunnel is told apart by its config.
-    return _wanted.sorted();
+    // Without a pick made during the check. Sorted, as the tunnel is told apart by its config.
+    return _wanted.intersection(installed).sorted();
   }
 
   @override
   @action
-  void onTunnelUp(List<String> packages) {
+  void onTunnelStart(List<String> packages) {
     _applied = packages.toSet();
     _settings.setAppliedExcludedApps(_applied).ignore();
   }

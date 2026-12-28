@@ -17,7 +17,7 @@ class InstalledApps {
   static const _channel = MethodChannel('network.mysterium/installed_apps');
 
   /// Launchable apps that can use the network, in no particular order. Leaves out this one and
-  /// those that run as the system.
+  /// those that share their user ID with the system or another app.
   Future<List<InstalledApp>> launchable() async {
     final apps = await _channel.invokeListMethod<Map<Object?, Object?>>('launchable');
     return [
