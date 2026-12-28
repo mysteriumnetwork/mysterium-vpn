@@ -109,7 +109,7 @@ class VlessRepository extends BaseVpnRepository {
           fail(const _TunnelDidNotStart());
         }
       },
-      // Windows reports a failed start here, with the reason.
+      // Why a start failed, ahead of its disconnected; iOS before 16 sends no reason.
       onError: fail,
     );
     // Not awaited: a teardown has to be able to end the wait before it answers.
