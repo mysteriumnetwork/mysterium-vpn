@@ -33,9 +33,6 @@ void useHomeAutorun() {
   final analyticsStore = useProvider<AnalyticsStore>(analyticsStorePOD);
   final connectionDisplayStore = useProvider<ConnectionDisplayStore>(connectionDisplayStorePOD);
   final selectedLocationStore = useProvider<SelectedLocationStore>(selectedLocationStorePOD);
-  // Captured against the home view's context so it survives the onboarding
-  // dialog being popped — invoking it inside the dialog would race with the
-  // route's disposal and short-circuit at `context.mounted`.
   final handleSubscribe = useHandleSubscribe();
 
   return useEffect(
