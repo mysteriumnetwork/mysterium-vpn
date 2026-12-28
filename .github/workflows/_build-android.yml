@@ -85,6 +85,15 @@ jobs:
           mkdir -p ~/.gradle
           cp android/init.gradle ~/.gradle/init.gradle
 
+      # Read by the Sentry SDK at startup; the mapping uploaded under it below deobfuscates Java frames.
+      - name: Give the build a ProGuard UUID for Sentry
+        id: proguard_uuid
+        run: |
+          uuid=$(cat /proc/sys/kernel/random/uuid)
+          mkdir -p android/app/src/main/assets
+          printf 'io.sentry.ProguardUuids=%s\n' "$uuid" > android/app/src/main/assets/sentry-debug-meta.properties
+          echo "uuid=$uuid" >> "$GITHUB_OUTPUT"
+
       - name: Build Android app
         run: |
           fvm flutter build apk --config-only --flavor "${{ inputs.flavor }}" --dart-define-from-file="${{ inputs.env_file }}"
@@ -104,6 +113,17 @@ jobs:
           packageName: ${{ inputs.package_name }}
           track: ${{ inputs.package_track }}
           status: ${{ inputs.package_status }}
+
+      - name: Upload the ProGuard mapping to Sentry
+        timeout-minutes: 15
+        env:
+          SENTRY_URL: ${{ secrets.SENTRY_URL }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          PROGUARD_UUID: ${{ steps.proguard_uuid.outputs.uuid }}
+          MAPPING: build/app/outputs/mapping/${{ inputs.flavor }}Release/mapping.txt
+        run: bash .github/scripts/sentry-cli.sh proguard upload --uuid "$PROGUARD_UUID" "$MAPPING"
 
       - name: Post Setup keystore
         run: rm android/app/keystore.jks android/key.properties
