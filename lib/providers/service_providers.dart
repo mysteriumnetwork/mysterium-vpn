@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:installed_apps/installed_apps.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/interceptors/api_errors.dart';
@@ -66,6 +67,8 @@ final inAppPurchasePOD = Provider((ref) => InAppPurchase.instance);
 final wireguardServicePOD = Provider((ref) => WireguardDart());
 final openVpnServicePOD = Provider((ref) => OpenVPNDart());
 final vlessServicePOD = Provider((ref) => VlessDart());
+
+final installedAppsPOD = Provider<InstalledApps>((ref) => const InstalledApps());
 
 final appLinksPOD = Provider((ref) => AppLinks());
 

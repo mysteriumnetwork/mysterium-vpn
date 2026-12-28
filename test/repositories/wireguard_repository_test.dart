@@ -17,6 +17,7 @@ void main() {
   late MockWireguardKeyRepository mockKeyService;
   late MockApiService mockApiService;
   late MockTalker mockLogger;
+  late MockSplitTunnel mockSplitTunnel;
 
   final testKeyPair = KeyPair('pub', 'priv');
 
@@ -25,13 +26,16 @@ void main() {
     mockKeyService = MockWireguardKeyRepository();
     mockApiService = MockApiService();
     mockLogger = MockTalker();
+    mockSplitTunnel = MockSplitTunnel();
 
+    when(mockSplitTunnel.excludedApps()).thenAnswer((_) async => const []);
     when(mockKeyService.getWireguardKey()).thenAnswer((_) async => testKeyPair);
     when(mockKeyService.regenerateWireguardKeys()).thenAnswer((_) async => testKeyPair);
 
     repository = WireguardRepository(
       service: mockService,
       wireguardKeyRepository: mockKeyService,
+      splitTunnel: () => mockSplitTunnel,
       apiService: mockApiService,
       logger: mockLogger,
     );
@@ -303,6 +307,67 @@ void main() {
           tunnelName: anyNamed('tunnelName'),
         ),
       ).called(1);
+    });
+  });
+
+  group('split tunneling', () {
+    const plain = '[Interface]\nPrivateKey = %private_key%\n';
+    const excluding = '[Interface]\nExcludedApplications = com.a, com.b\nPrivateKey = ';
+
+    Future<String> fetchedConfig() async {
+      when(
+        mockApiService.fetchVpnConfig(request: anyNamed('request')),
+      ).thenAnswer((_) async => WireguardConnectResponse(wgConfig: plain, hash: 'hash', id: 'id'));
+      final config = await repository.fetchVpnConfig(
+        countryOriginate: null,
+        country: 'de',
+        city: null,
+        ipType: null,
+        userIntent: null,
+        cluster: null,
+        resetConnection: false,
+        dnsAddress: '1.1.1.1',
+      );
+      return config.config;
+    }
+
+    test('the fetched config names the excluded apps', () async {
+      when(mockSplitTunnel.excludedApps()).thenAnswer((_) async => const ['com.a', 'com.b']);
+
+      expect(await fetchedConfig(), '$excluding%private_key%\n');
+    });
+
+    // The request ends the session a running tunnel uses, so nothing slow may follow it.
+    test('the request waits until the excluded apps are known', () async {
+      final excluded = Completer<List<String>>();
+      when(mockSplitTunnel.excludedApps()).thenAnswer((_) => excluded.future);
+
+      final config = fetchedConfig();
+      await pumpEventQueue();
+      verifyNever(mockApiService.fetchVpnConfig(request: anyNamed('request')));
+
+      excluded.complete(const ['com.a', 'com.b']);
+      expect(await config, '$excluding%private_key%\n');
+    });
+
+    test('without excluded apps the config is as the API sent it', () async {
+      expect(await fetchedConfig(), plain);
+    });
+
+    test('a tunnel that came up reports the apps it leaves out', () async {
+      await repository.connect(config: '$excluding%private_key%\n');
+      verify(mockService.connect(cfg: '${excluding}priv\n')).called(1);
+      verify(mockSplitTunnel.onTunnelUp(['com.a', 'com.b'])).called(1);
+
+      await repository.connect(config: plain);
+      verify(mockSplitTunnel.onTunnelUp(const [])).called(1);
+    });
+
+    test('a tunnel that failed reports nothing', () async {
+      when(mockService.connect(cfg: anyNamed('cfg'))).thenThrow(PlatformException(code: 'x'));
+
+      await expectLater(repository.connect(config: plain), throwsA(anything));
+      verifyNever(mockSplitTunnel.onTunnelUp(any));
     });
   });
 

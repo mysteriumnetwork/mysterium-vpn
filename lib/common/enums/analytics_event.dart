@@ -112,6 +112,8 @@ enum AnalyticsEvent {
   changeProtocolTypeError,
   changeProtocolTypeApproved,
   changeProtocolTypeDeclined,
+  splitTunnelToggled,
+  splitTunnelReconnectClicked,
   subscriptionVerificationRetryClick,
   subscriptionVerificationRetryCancel,
   subscriptionResumeStarted,

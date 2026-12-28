@@ -115,17 +115,20 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m38(count) =>
       "${Intl.plural(count, zero: 'Tekrar gönder', one: 'Tekrar gönder', other: 'Tekrar gönder (${count})')}";
 
-  static String m39(percent) => "%${percent} tasarruf";
+  static String m39(count) =>
+      "${Intl.plural(count, one: '${count} uygulama VPN kullanmıyor', other: '${count} uygulama VPN kullanmıyor')}";
 
-  static String m40(percent, planId) => "${planId} planıyla %${percent} tasarruf";
+  static String m40(percent) => "%${percent} tasarruf";
 
-  static String m41(plan) => "${plan} planına yükselt";
+  static String m41(percent, planId) => "${planId} planıyla %${percent} tasarruf";
 
   static String m42(plan) => "${plan} planına yükselt";
 
-  static String m43(location) => "${location} konumuna geç";
+  static String m43(plan) => "${plan} planına yükselt";
 
-  static String m44(word) => "${word} yaz";
+  static String m44(location) => "${location} konumuna geç";
+
+  static String m45(word) => "${word} yaz";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -702,6 +705,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "somethingWentWrong": MessageLookupByLibrary.simpleMessage(
       "Bir sorun oluştu. Lütfen tekrar dene!",
     ),
+    "splitTunneling": MessageLookupByLibrary.simpleMessage("Bölünmüş tünelleme"),
+    "splitTunnelingAppsCount": m39,
+    "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
+      "Android ayarlarında “VPN\'si olmayan bağlantıları engelle” açıksa seçili uygulamalar çevrimdışı kalır.",
+    ),
+    "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage(
+      "VPN kullanmayacak uygulamaları seç",
+    ),
+    "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("Uygulama listesi yüklenemedi"),
+    "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Uygulama bulunamadı"),
+    "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
+      "Uygulamak için yeniden bağlan",
+    ),
+    "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Uygulama ara"),
+    "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
+      "Seçili uygulamalar normal bağlantını kullanır",
+    ),
+    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
+      "Yalnızca WireGuard ile kullanılabilir",
+    ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Kararlı bağlantı"),
     "status": MessageLookupByLibrary.simpleMessage("Durum"),
     "stayButton": MessageLookupByLibrary.simpleMessage("Kal"),
@@ -814,8 +837,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Normal bir ev kullanıcısı gibi görünerek streaming hizmetlerine erişmeni ve VPN tespitinden kaçınmanı sağlar.",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m40,
+    "subscriptionPlanSaveWith": m41,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Sunucular"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Desteklenen ülkeler",
@@ -829,17 +852,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("Aboneliğin yeniden etkin."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Yükselt"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m42,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7.500+ konut IP\'ye erişmek için",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m43,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("Tüm planları gör"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage(
       "Doğrulamayı Yeniden Dene",
     ),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abonelik"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m44,
     "system": MessageLookupByLibrary.simpleMessage("Sistem"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("İnterneti geri al."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Şartlar ve Koşullar"),
@@ -901,7 +924,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN tünelini başlatmak için izin vermen gerekiyor.",
     ),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("Tünel kurulurken bir hata oluştu"),
-    "typeDelete": m44,
+    "typeDelete": m45,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Geri bildirimini buraya yaz..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN\'e geç"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

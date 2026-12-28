@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "出错了。请重试！",
   "@somethingWentWrong": {},
+  "splitTunneling": "拆分隧道",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, other{{count} 个应用不使用 VPN}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "如果 Android 设置中开启了“屏蔽未使用 VPN 的所有连接”，所选应用将无法联网。",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "选择不使用 VPN 的应用",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "无法加载你的应用",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "未找到应用",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "重新连接以应用更改",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "搜索应用",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "所选应用使用你的普通连接",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "仅适用于 WireGuard",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "连接稳定",
   "@stableConnectionReason": {},
   "status": "状态",

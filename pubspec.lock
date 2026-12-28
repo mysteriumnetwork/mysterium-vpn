@@ -1085,6 +1085,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.0.0"
+  installed_apps:
+    dependency: "direct main"
+    description:
+      path: "packages/installed_apps"
+      relative: true
+    source: path
+    version: "0.1.0"
   intl:
     dependency: "direct main"
     description:

@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "問題が発生しました。もう一度お試しください。",
   "@somethingWentWrong": {},
+  "splitTunneling": "スプリットトンネリング",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, other{{count} 個のアプリが VPN を使用しません}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "Android の設定で「VPN 以外の接続のブロック」がオンの場合、選択したアプリはオフラインになります。",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "VPN を使わないアプリを選択",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "アプリを読み込めませんでした",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "アプリが見つかりません",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "再接続して適用",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "アプリを検索",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "選択したアプリは通常の接続を使用します",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "WireGuard でのみ利用できます",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "安定した接続",
   "@stableConnectionReason": {},
   "status": "ステータス",

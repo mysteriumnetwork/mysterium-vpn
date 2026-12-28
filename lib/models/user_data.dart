@@ -35,6 +35,8 @@ class UserData {
     this.residentialConnectCount = 0,
     this.subscriptionOnboardingShown = false,
     this.favoriteIps = const [],
+    this.splitTunnelEnabled = false,
+    this.splitTunnelApps = const [],
   });
 
   @HiveField(0)
@@ -120,6 +122,13 @@ class UserData {
 
   @HiveField(23, defaultValue: <FavoriteIp>[])
   List<FavoriteIp> favoriteIps;
+
+  @HiveField(24, defaultValue: false)
+  bool splitTunnelEnabled;
+
+  /// Android packages picked to skip the VPN. Left out of [toString]: they are private.
+  @HiveField(25, defaultValue: <String>[])
+  List<String> splitTunnelApps;
 
   set recentLocations(List<VPNLocation> locations) {
     recentVPNLocations = [

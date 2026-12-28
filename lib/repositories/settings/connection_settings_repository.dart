@@ -32,6 +32,20 @@ abstract class ConnectionSettingsRepository {
   Future<void> setTunnelFingerprint(String value);
 
   Future<void> clearTunnelFingerprint();
+
+  Future<bool> splitTunnelEnabled();
+
+  Future<void> setSplitTunnelEnabled({required bool value});
+
+  /// Packages picked to skip the VPN; kept while split tunneling is off.
+  Future<Set<String>> excludedApps();
+
+  Future<void> setExcludedApps(Set<String> packages);
+
+  /// What the last WireGuard tunnel to come up left out, kept across restarts like the tunnel.
+  Set<String> appliedExcludedApps();
+
+  Future<void> setAppliedExcludedApps(Set<String> packages);
 }
 
 /// [ConnectionSettingsRepository] backed by [LocalDBService] (Hive) for the
@@ -95,4 +109,26 @@ class LocalConnectionSettingsRepository implements ConnectionSettingsRepository 
 
   @override
   Future<void> clearTunnelFingerprint() => _prefs.remove(StorageKeys.tunnelFingerprint.name);
+
+  @override
+  Future<bool> splitTunnelEnabled() => _db.getSplitTunnelEnabled();
+
+  @override
+  Future<void> setSplitTunnelEnabled({required bool value}) =>
+      _db.setSplitTunnelEnabled(value: value);
+
+  @override
+  Future<Set<String>> excludedApps() async => (await _db.getSplitTunnelApps()).toSet();
+
+  @override
+  Future<void> setExcludedApps(Set<String> packages) => _db.setSplitTunnelApps(packages.toList());
+
+  @override
+  Set<String> appliedExcludedApps() => {
+    ...?_prefs.getStringList(StorageKeys.splitTunnelAppliedApps.name),
+  };
+
+  @override
+  Future<void> setAppliedExcludedApps(Set<String> packages) =>
+      _prefs.setStringList(StorageKeys.splitTunnelAppliedApps.name, packages.toList());
 }

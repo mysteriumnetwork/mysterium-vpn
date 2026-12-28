@@ -433,6 +433,16 @@ class S {
     'sixMonths': [],
     'skipBtn': [],
     'somethingWentWrong': [],
+    'splitTunneling': [],
+    'splitTunnelingAppsCount': ['count'],
+    'splitTunnelingBlockNote': [],
+    'splitTunnelingDesc': [],
+    'splitTunnelingLoadError': [],
+    'splitTunnelingNoResults': [],
+    'splitTunnelingReconnect': [],
+    'splitTunnelingSearch': [],
+    'splitTunnelingToggleDesc': [],
+    'splitTunnelingWireGuardOnly': [],
     'stableConnectionReason': [],
     'status': [],
     'stayButton': [],
@@ -3279,6 +3289,88 @@ class S {
     return Intl.message(
       'Something went wrong. Please try again!',
       name: 'somethingWentWrong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Split tunneling`
+  String get splitTunneling {
+    return Intl.message('Split tunneling', name: 'splitTunneling', desc: '', args: []);
+  }
+
+  /// `{count, plural, one{{count} app skips the VPN} other{{count} apps skip the VPN}}`
+  String splitTunnelingAppsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '$count app skips the VPN',
+      other: '$count apps skip the VPN',
+      name: 'splitTunnelingAppsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `If “Block connections without VPN” is on in Android settings, the selected apps go offline.`
+  String get splitTunnelingBlockNote {
+    return Intl.message(
+      'If “Block connections without VPN” is on in Android settings, the selected apps go offline.',
+      name: 'splitTunnelingBlockNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose apps that skip the VPN`
+  String get splitTunnelingDesc {
+    return Intl.message(
+      'Choose apps that skip the VPN',
+      name: 'splitTunnelingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn’t load your apps`
+  String get splitTunnelingLoadError {
+    return Intl.message(
+      'Couldn’t load your apps',
+      name: 'splitTunnelingLoadError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No apps found`
+  String get splitTunnelingNoResults {
+    return Intl.message('No apps found', name: 'splitTunnelingNoResults', desc: '', args: []);
+  }
+
+  /// `Reconnect to apply`
+  String get splitTunnelingReconnect {
+    return Intl.message('Reconnect to apply', name: 'splitTunnelingReconnect', desc: '', args: []);
+  }
+
+  /// `Search apps`
+  String get splitTunnelingSearch {
+    return Intl.message('Search apps', name: 'splitTunnelingSearch', desc: '', args: []);
+  }
+
+  /// `Selected apps use your normal connection`
+  String get splitTunnelingToggleDesc {
+    return Intl.message(
+      'Selected apps use your normal connection',
+      name: 'splitTunnelingToggleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Available with WireGuard only`
+  String get splitTunnelingWireGuardOnly {
+    return Intl.message(
+      'Available with WireGuard only',
+      name: 'splitTunnelingWireGuardOnly',
       desc: '',
       args: [],
     );

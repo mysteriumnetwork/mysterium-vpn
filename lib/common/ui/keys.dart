@@ -61,6 +61,11 @@ class Keys {
   static const blockerPickerCard = Key('blockerPickerCard');
   static const blockerPickerSheet = Key('blockerPickerSheet');
 
+  // settings — split tunneling. App rows are keyed `splitTunnelApp_<package>`.
+  static const splitTunnelCard = Key('splitTunnelCard');
+  static const splitTunnelSwitch = Key('splitTunnelSwitch');
+  static const splitTunnelReconnect = Key('splitTunnelReconnect');
+
   // account / logout
   static const logoutButton = Key('logoutButton');
   static const logoutConfirmButton = Key('logoutConfirmButton');

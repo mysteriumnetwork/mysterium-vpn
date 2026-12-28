@@ -69,6 +69,7 @@ enum _FeatureToggleKey {
   pushNotificationsEnabled,
   domainDiscoveryConfig,
   switchThroughTunnelEnabled,
+  splitTunnelingEnabled,
 }
 
 class RemoteConfigStore = RemoteConfigStoreBase with _$RemoteConfigStore;
@@ -238,6 +239,10 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   /// Kill switch: off, a switch tears the tunnel down before it asks for the next config.
   @computed
   bool get switchThroughTunnelEnabled => _bool(_FeatureToggleKey.switchThroughTunnelEnabled, true);
+
+  /// Lets apps skip the VPN, on Android; on by default in the dev flavor only.
+  @computed
+  bool get splitTunnelingEnabled => _bool(_FeatureToggleKey.splitTunnelingEnabled, _isDev);
 
   /// How long the app must stay backgrounded before the News Center feed is
   /// auto-refreshed on resume, in minutes. `0` disables the auto-refresh.

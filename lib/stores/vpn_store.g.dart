@@ -450,6 +450,16 @@ mixin _$VpnStore on _VpnStore, Store {
     );
   }
 
+  late final _$reconnectSessionAsyncAction = AsyncAction(
+    '_VpnStore.reconnectSession',
+    context: context,
+  );
+
+  @override
+  Future<void> reconnectSession() {
+    return _$reconnectSessionAsyncAction.run(() => super.reconnectSession());
+  }
+
   late final _$_startConnectionAsyncAction = AsyncAction(
     '_VpnStore._startConnection',
     context: context,

@@ -104,17 +104,19 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m38(count) => "${Intl.plural(count, zero: '再送信', other: '再送信 (${count})')}";
 
-  static String m39(percent) => "${percent}% お得";
+  static String m39(count) => "${Intl.plural(count, other: '${count} 個のアプリが VPN を使用しません')}";
 
-  static String m40(percent, planId) => "${planId} プランで ${percent}% お得";
+  static String m40(percent) => "${percent}% お得";
 
-  static String m41(plan) => "${plan} にアップグレード";
+  static String m41(percent, planId) => "${planId} プランで ${percent}% お得";
 
-  static String m42(plan) => "${plan} プランにアップグレード";
+  static String m42(plan) => "${plan} にアップグレード";
 
-  static String m43(location) => "${location} に切り替える";
+  static String m43(plan) => "${plan} プランにアップグレード";
 
-  static String m44(word) => "${word} を入力";
+  static String m44(location) => "${location} に切り替える";
+
+  static String m45(word) => "${word} を入力";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -591,6 +593,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "sixMonths": MessageLookupByLibrary.simpleMessage("6 か月"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("スキップ"),
     "somethingWentWrong": MessageLookupByLibrary.simpleMessage("問題が発生しました。もう一度お試しください。"),
+    "splitTunneling": MessageLookupByLibrary.simpleMessage("スプリットトンネリング"),
+    "splitTunnelingAppsCount": m39,
+    "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
+      "Android の設定で「VPN 以外の接続のブロック」がオンの場合、選択したアプリはオフラインになります。",
+    ),
+    "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage("VPN を使わないアプリを選択"),
+    "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("アプリを読み込めませんでした"),
+    "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("アプリが見つかりません"),
+    "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("再接続して適用"),
+    "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("アプリを検索"),
+    "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage("選択したアプリは通常の接続を使用します"),
+    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage("WireGuard でのみ利用できます"),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("安定した接続"),
     "status": MessageLookupByLibrary.simpleMessage("ステータス"),
     "stayButton": MessageLookupByLibrary.simpleMessage("残る"),
@@ -683,8 +697,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "通常の家庭ユーザーのように見せることで、ストリーミングサービスにアクセスでき、VPN の検出を回避できます。",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m40,
+    "subscriptionPlanSaveWith": m41,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("サーバー"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("対応国"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN プロトコル"),
@@ -694,15 +708,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionProcessCanceled": MessageLookupByLibrary.simpleMessage("サブスクリプションの変更が完了していません。"),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("サブスクリプションが再び有効になりました。"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("アップグレード"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m42,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7,500 以上の レジデンシャル IP にアクセス",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m43,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("すべてのプランを見る"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("確認を再試行"),
     "subscripton": MessageLookupByLibrary.simpleMessage("サブスクリプション"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m44,
     "system": MessageLookupByLibrary.simpleMessage("システム"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("インターネットを取り戻そう。"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("利用規約"),
@@ -750,7 +764,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("インターネット接続が検出されません。"),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("VPNトンネルを開始するには許可が必要です。"),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("トンネルの設定中にエラーが発生しました"),
-    "typeDelete": m44,
+    "typeDelete": m45,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("ここにフィードバックを入力…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN に切り替える"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

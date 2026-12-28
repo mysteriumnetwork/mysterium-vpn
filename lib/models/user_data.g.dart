@@ -40,13 +40,15 @@ class UserDataAdapter extends TypeAdapter<UserData> {
       residentialConnectCount: fields[21] == null ? 0 : (fields[21] as num).toInt(),
       subscriptionOnboardingShown: fields[22] == null ? false : fields[22] as bool,
       favoriteIps: fields[23] == null ? [] : (fields[23] as List).cast<FavoriteIp>(),
+      splitTunnelEnabled: fields[24] == null ? false : fields[24] as bool,
+      splitTunnelApps: fields[25] == null ? [] : (fields[25] as List).cast<String>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, UserData obj) {
     writer
-      ..writeByte(23)
+      ..writeByte(25)
       ..writeByte(0)
       ..write(obj.userId)
       ..writeByte(1)
@@ -92,7 +94,11 @@ class UserDataAdapter extends TypeAdapter<UserData> {
       ..writeByte(22)
       ..write(obj.subscriptionOnboardingShown)
       ..writeByte(23)
-      ..write(obj.favoriteIps);
+      ..write(obj.favoriteIps)
+      ..writeByte(24)
+      ..write(obj.splitTunnelEnabled)
+      ..writeByte(25)
+      ..write(obj.splitTunnelApps);
   }
 
   @override

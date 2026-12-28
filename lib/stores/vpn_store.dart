@@ -833,6 +833,31 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
+  /// Puts the live session through a connect, for settings a running tunnel cannot take.
+  @action
+  Future<void> reconnectSession() async {
+    if (!isConnected || _inFlightAction != null) {
+      return;
+    }
+    _inFlightAction = ConnectionAction.reconnect;
+    try {
+      await _startConnection(
+        location: _sessionRetargetLocation,
+        intent: _userIntentsStore.userIntent,
+        targetIp: _sessionTargetIp,
+        isSessionRestore: true,
+      );
+    } finally {
+      _inFlightAction = null;
+    }
+  }
+
+  /// The favorite IP asked for, unless a refresh or the backend has moved the session off it.
+  String? get _sessionTargetIp {
+    final ip = _vpnConnection?.connectionIP ?? '';
+    return ip.isEmpty || ip == _requestedTargetIp ? _requestedTargetIp : null;
+  }
+
   @action
   Future<void> _startConnection({
     VPNLocation? location,

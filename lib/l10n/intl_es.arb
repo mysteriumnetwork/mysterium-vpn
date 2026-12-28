@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "Algo salió mal. ¡Inténtalo de nuevo!",
   "@somethingWentWrong": {},
+  "splitTunneling": "Túnel dividido",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, one{{count} app no usa la VPN} other{{count} apps no usan la VPN}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "Si “Bloquear conexiones sin VPN” está activado en los ajustes de Android, las apps seleccionadas se quedan sin conexión.",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "Elige apps que no usen la VPN",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "No se pudieron cargar tus apps",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "No se encontraron apps",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "Reconectar para aplicar",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "Buscar apps",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "Las apps seleccionadas usan tu conexión normal",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "Disponible solo con WireGuard",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "Conexión estable",
   "@stableConnectionReason": {},
   "status": "Estado",

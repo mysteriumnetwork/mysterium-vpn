@@ -2615,6 +2615,138 @@ void main() {
         expect(udpBlockedSuggestionStore.suggestionEpoch, 0);
       });
 
+      group('reconnectSession', () {
+        Future<VpnStore> connected() async {
+          final store = buildStore();
+          await pumpEventQueue();
+          await store.manageConnection(location: paris);
+          wgStatus.add(VpnConnectionStatus.connected);
+          await pumpEventQueue();
+          expect(store.isConnected, true);
+          clearInteractions(mockWireguardRepo);
+          return store;
+        }
+
+        test('puts the same location through another connect', () async {
+          final store = await connected();
+
+          await store.reconnectSession();
+
+          final request = verify(
+            mockWireguardRepo.fetchVpnConfig(
+              countryOriginate: anyNamed('countryOriginate'),
+              country: captureAnyNamed('country'),
+              city: captureAnyNamed('city'),
+              ipType: anyNamed('ipType'),
+              userIntent: anyNamed('userIntent'),
+              cluster: anyNamed('cluster'),
+              resetConnection: anyNamed('resetConnection'),
+              dnsAddress: anyNamed('dnsAddress'),
+              targetIp: anyNamed('targetIp'),
+            ),
+          )..called(1);
+          expect(request.captured, ['fr', 'paris']);
+          await store.disposeStore();
+        });
+
+        test('does nothing without a session', () async {
+          when(
+            mockConnectionDecision.determineConnectingLocation(
+              requestedLocation: anyNamed('requestedLocation'),
+              currentLocation: anyNamed('currentLocation'),
+              isRefreshIP: anyNamed('isRefreshIP'),
+              intent: anyNamed('intent'),
+            ),
+          ).thenReturn(paris);
+
+          await vpnStore.reconnectSession();
+
+          verifyNever(wireguardFetch());
+        });
+
+        test('does nothing while another connect runs', () async {
+          final store = await connected();
+
+          await Future.wait([store.reconnectSession(), store.reconnectSession()]);
+
+          verify(wireguardFetch()).called(1);
+          await store.disposeStore();
+        });
+
+        group('of a favorite IP', () {
+          const residential = VPNLocation(
+            id: 'fr',
+            ipType: IPType.residential,
+            translations: {},
+            countryCode: 'fr',
+          );
+
+          /// The API hands out [exitIp].
+          Future<VpnStore> connectedTo(String exitIp) async {
+            when(wireguardFetch()).thenAnswer(
+              (_) async => VpnConfig(
+                id: 'config1',
+                config: 'cfg',
+                exitIp: exitIp,
+                hash: 'hash',
+                country: 'fr',
+                ipType: IPType.residential.key,
+              ),
+            );
+            final store = buildStore();
+            await pumpEventQueue();
+            await store.manageConnection(
+              location: residential,
+              intent: UserIntent.bestSpeed,
+              targetIp: '5.5.5.5',
+            );
+            wgStatus.add(VpnConnectionStatus.connected);
+            await pumpEventQueue();
+            expect(store.vpnConnection?.connectionIP, exitIp);
+            clearInteractions(mockWireguardRepo);
+            clearInteractions(mockUserIntents);
+            return store;
+          }
+
+          List<dynamic> requestedIps() => verify(
+            mockWireguardRepo.fetchVpnConfig(
+              countryOriginate: anyNamed('countryOriginate'),
+              country: anyNamed('country'),
+              city: anyNamed('city'),
+              ipType: anyNamed('ipType'),
+              userIntent: anyNamed('userIntent'),
+              cluster: anyNamed('cluster'),
+              resetConnection: anyNamed('resetConnection'),
+              dnsAddress: anyNamed('dnsAddress'),
+              targetIp: captureAnyNamed('targetIp'),
+            ),
+          ).captured;
+
+          test('asks for it again, even if the plan no longer covers it', () async {
+            final store = await connectedTo('5.5.5.5');
+            when(mockUserIntents.userIntent).thenReturn(UserIntent.bestSpeed);
+            when(mockSubscriptionStore.hasResolvedPlan).thenReturn(true);
+            when(mockSubscriptionStore.cityLevelAllowed).thenReturn(true);
+            when(mockSubscriptionStore.residentialIPsAllowed).thenReturn(false);
+
+            await store.reconnectSession();
+
+            expect(requestedIps(), ['5.5.5.5']);
+            verify(mockUserIntents.userIntent = UserIntent.bestSpeed).called(1);
+            await store.disposeStore();
+          });
+
+          test('lets go of one the session is no longer on', () async {
+            final store = await connectedTo('2.2.2.2');
+
+            await store.reconnectSession();
+
+            expect(requestedIps(), [null]);
+            await store.disposeStore();
+          });
+        });
+      });
+
       group('switchProtocolAndReconnect', () {
         // Built here rather than in the outer setUp, which constructs the store
         // while unauthenticated — the auth reaction would then never attach the
