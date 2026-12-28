@@ -1,6 +1,7 @@
 // Dart imports:
 import 'dart:async' show Future;
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -11,13 +12,34 @@ import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/string.dart';
 import 'package:mysterium_vpn/l10n/arb_locale.dart';
 import 'package:mysterium_vpn/models/models.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SharedPreferenceService {
+  SharedPreferenceService({Future<File?> Function()? storeFile})
+    : _storeFile = storeFile ?? _desktopStoreFile;
+
+  final Future<File?> Function() _storeFile;
   late SharedPreferences _prefsInstance;
 
   Future<void> init() async {
-    _prefsInstance = await SharedPreferences.getInstance();
+    try {
+      _prefsInstance = await SharedPreferences.getInstance();
+    } on Exception catch (e, s) {
+      // Windows and Linux keep prefs in a JSON file that a write cut short leaves unparseable.
+      final file = await _storeFile();
+      if (file == null || !_holdsBrokenJson(file)) {
+        rethrow;
+      }
+      Sentry.captureException(
+        e,
+        stackTrace: s,
+        hint: Hint.withMap({'hint': 'Deleting the unreadable shared preferences file'}),
+      );
+      await file.delete();
+      _prefsInstance = await SharedPreferences.getInstance();
+    }
   }
 
   String? getString(String key) => _prefsInstance.getString(key);
@@ -205,4 +227,23 @@ class SharedPreferenceService {
       remove(StorageKeys.reviewNativeReviewOpenedAt.name),
     ]);
   }
+}
+
+Future<File?> _desktopStoreFile() async {
+  if (!Platform.isWindows && !Platform.isLinux) {
+    return null;
+  }
+  final dir = await getApplicationSupportDirectory();
+  return File('${dir.path}${Platform.pathSeparator}shared_preferences.json');
+}
+
+bool _holdsBrokenJson(File file) {
+  try {
+    jsonDecode(utf8.decode(file.readAsBytesSync()));
+  } on FormatException {
+    return true;
+  } on FileSystemException {
+    return false;
+  }
+  return false;
 }
