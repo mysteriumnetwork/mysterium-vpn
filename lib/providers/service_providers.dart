@@ -48,7 +48,7 @@ final domainDiscoveryPOD = Provider<DomainDiscovery>((ref) {
     write: prefs.setString,
     // read, not watch: an invalidated store must not tear down the API client.
     tuning: () => ref.read(remoteConfigStorePOD).domainDiscoveryConfig,
-    online: () async => (await Connectivity().checkConnectivity()).hasConnectivity,
+    online: isOnline,
     report: (event, parameters) =>
         ref.read(analyticsStorePOD).logEvent(event, parameters: parameters).ignore(),
     apiHosts: {Uri.parse(Env.baseUrl).host},
