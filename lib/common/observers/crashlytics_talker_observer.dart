@@ -1,4 +1,3 @@
-import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
@@ -45,8 +44,6 @@ class CrashlyticsLoggerObserver extends TalkerObserver {
       _report(err.exception, err.stackTrace, reason: err.message ?? err.exception.toString());
 
   Future<void> _report(Object? error, StackTrace? stack, {String? reason}) async {
-    // Counts first: the throttle collapses repeats, which would distort them.
-    trackErrorEvent(error);
     // Filter before the throttle, or non-actionable errors evict real ones.
     if (isNonActionable(error) || !_throttle.allow(error)) {
       return;
@@ -60,21 +57,5 @@ class CrashlyticsLoggerObserver extends TalkerObserver {
         reason: reason,
       );
     } catch (_) {}
-  }
-
-  void trackErrorEvent(Object? apiError) {
-    if (apiError is ApiException) {
-      analyticsStore.logEvent(
-        AnalyticsEvent.apiError,
-        parameters: {
-          'message': apiError.message,
-          'status_code': apiError.code,
-          'error_code': ?apiError.errorCode,
-          'endpoint': apiError.endpoint,
-          'method': apiError.requestOptions.method,
-          'error_type': 'api_exception',
-        },
-      );
-    }
   }
 }

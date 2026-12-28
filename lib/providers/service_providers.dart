@@ -10,6 +10,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/interceptors/api_errors.dart';
+import 'package:mysterium_vpn/common/interceptors/api_failure_event.dart';
 import 'package:mysterium_vpn/common/interceptors/connection_errors.dart';
 import 'package:mysterium_vpn/common/interceptors/refresh_token.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
@@ -104,6 +105,8 @@ final vpnApiDioPOD = Provider<Dio>((ref) {
     ConnectionErrorsInterceptor(),
     if (kDebugMode || Env.flavor == Flavor.dev) DioNetworkLoggerInterceptor(),
     ApiErrorsInterceptor(),
+    // read, not watch: an invalidated store must not tear down the API client.
+    ApiFailureEventInterceptor(() => ref.read(analyticsStorePOD)),
     if (kDebugMode)
       TalkerDioLogger(
         talker: logger,
