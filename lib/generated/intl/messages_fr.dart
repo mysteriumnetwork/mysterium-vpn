@@ -118,17 +118,20 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count) =>
       "${Intl.plural(count, one: '${count} appli contourne le VPN', other: '${count} applis contournent le VPN')}";
 
-  static String m40(percent) => "Économise ${percent} %";
+  static String m40(count) =>
+      "${Intl.plural(count, one: 'Seule ${count} appli utilise le VPN', other: 'Seules ${count} applis utilisent le VPN')}";
 
-  static String m41(percent, planId) => "Économise ${percent} % avec une offre ${planId}";
+  static String m41(percent) => "Économise ${percent} %";
 
-  static String m42(plan) => "Passe à ${plan}";
+  static String m42(percent, planId) => "Économise ${percent} % avec une offre ${planId}";
 
-  static String m43(plan) => "Passe à l\'offre ${plan}";
+  static String m43(plan) => "Passe à ${plan}";
 
-  static String m44(location) => "Passer à ${location}";
+  static String m44(plan) => "Passe à l\'offre ${plan}";
 
-  static String m45(word) => "Saisis ${word}";
+  static String m45(location) => "Passer à ${location}";
+
+  static String m46(word) => "Saisis ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -728,19 +731,45 @@ class MessageLookup extends MessageLookupByLibrary {
       "Une erreur s\'est produite. Réessaie !",
     ),
     "splitTunneling": MessageLookupByLibrary.simpleMessage("Split tunneling"),
+    "splitTunnelingAdd": MessageLookupByLibrary.simpleMessage("Ajouter une appli"),
+    "splitTunnelingAddError": MessageLookupByLibrary.simpleMessage(
+      "Impossible d\'ajouter cette appli",
+    ),
     "splitTunnelingAppsCount": m39,
     "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
       "Si « Bloquer les connexions sans VPN » est activé dans les paramètres Android, les applis sélectionnées sont hors ligne.",
     ),
+    "splitTunnelingConnectError": MessageLookupByLibrary.simpleMessage(
+      "Échec de la connexion à cause de tes paramètres de split tunneling. Modifie-les ou désactive le split tunneling.",
+    ),
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage(
       "Choisis les applis qui contournent le VPN",
+    ),
+    "splitTunnelingExclude": MessageLookupByLibrary.simpleMessage("Contournent le VPN"),
+    "splitTunnelingInclude": MessageLookupByLibrary.simpleMessage("Utilisent le VPN"),
+    "splitTunnelingIncludeCount": m40,
+    "splitTunnelingIncludeNone": MessageLookupByLibrary.simpleMessage(
+      "Aucune appli sélectionnée pour l\'instant, donc tout utilise le VPN.",
+    ),
+    "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
+      "Toutes les autres applis utilisent ta connexion normale et montrent ta véritable adresse IP.",
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage(
       "Impossible de charger tes applis",
     ),
+    "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("Applis sélectionnées"),
+    "splitTunnelingModesDesc": MessageLookupByLibrary.simpleMessage(
+      "Choisis quelles applis utilisent le VPN",
+    ),
+    "splitTunnelingNamesNote": MessageLookupByLibrary.simpleMessage(
+      "Les noms des sites sont recherchés via le VPN pour toutes les applis. S\'il ne répond plus, elles risquent de ne plus ouvrir de sites jusqu\'à ce que tu le déconnectes. Les noms locaux comme router.lan peuvent être introuvables.",
+    ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Aucune appli trouvée"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
       "Non disponible avec OpenVPN",
+    ),
+    "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
+      "Nécessite Windows 11 24H2 ou ultérieur",
     ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "Se reconnecter pour appliquer",
@@ -873,8 +902,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Apparais comme un utilisateur domestique normal, ce qui te permet d\'accéder aux services de streaming et d\'éviter la détection VPN.",
     ),
-    "subscriptionPlanSavePercent": m40,
-    "subscriptionPlanSaveWith": m41,
+    "subscriptionPlanSavePercent": m41,
+    "subscriptionPlanSaveWith": m42,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Serveurs"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Pays pris en charge",
@@ -890,11 +919,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ton abonnement est de nouveau actif.",
     ),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Améliorer"),
-    "subscriptionUpgradeCTA": m42,
+    "subscriptionUpgradeCTA": m43,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "pour accéder à plus de 7 500 IP résidentielles",
     ),
-    "subscriptionUpgradeModalTitle": m43,
+    "subscriptionUpgradeModalTitle": m44,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage(
       "Voir toutes les offres",
     ),
@@ -902,7 +931,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Réessayer la vérification",
     ),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abonnement"),
-    "switchToLocationBtn": m44,
+    "switchToLocationBtn": m45,
     "system": MessageLookupByLibrary.simpleMessage("Système"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage(
       "Reprends le contrôle d\'Internet.",
@@ -970,7 +999,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Une erreur s\'est produite lors de la configuration du tunnel",
     ),
-    "typeDelete": m45,
+    "typeDelete": m46,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Écris ton avis ici…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Passer à OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

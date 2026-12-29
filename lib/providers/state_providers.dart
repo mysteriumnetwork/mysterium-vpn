@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/providers/connect_haptic.dart';
 import 'package:mysterium_vpn/providers/repository_providers.dart';
@@ -522,7 +523,7 @@ final splitTunnelStorePOD = Provider<SplitTunnelStore>((ref) {
     authSessionStore: ref.watch(authSessionStorePOD),
     analyticsStore: ref.watch(analyticsStorePOD),
     logger: ref.watch(loggerPOD),
-    isAndroid: Platform.isAndroid,
+    platform: splitTunnelPlatform(),
   );
   ref.onDispose(store.disposeStore);
   return store;

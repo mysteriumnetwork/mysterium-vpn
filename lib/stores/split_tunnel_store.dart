@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:mobx/mobx.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
 import 'package:mysterium_vpn/stores/analytics/analytics_store.dart';
 import 'package:mysterium_vpn/stores/auth/auth_session_store.dart';
@@ -21,7 +22,7 @@ const _checkTimeout = Duration(seconds: 5);
 
 class SplitTunnelStore = _SplitTunnelStore with _$SplitTunnelStore;
 
-/// Which apps skip the VPN. Android only, and not with OpenVPN.
+/// Which apps use the VPN and which do not, on Android and Windows.
 abstract class _SplitTunnelStore with Store implements SplitTunnel {
   _SplitTunnelStore({
     required ConnectionSettingsRepository settings,
@@ -31,14 +32,13 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
     required AuthSessionStore authSessionStore,
     required AnalyticsStore analyticsStore,
     required Talker logger,
-    required bool isAndroid,
+    required this.platform,
   }) : _settings = settings,
        _installedApps = installedApps,
        _remoteConfigStore = remoteConfigStore,
        _protocolStore = protocolStore,
        _analyticsStore = analyticsStore,
-       _logger = logger,
-       _isAndroid = isAndroid {
+       _logger = logger {
     // The picks belong to the account. Not read with fireImmediately, which MobX puts off
     // when the store is created inside an action, as on the first connect after a start.
     _restored = authSessionStore.isAuthenticated ? _restore() : _forget();
@@ -54,7 +54,9 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   final VpnProtocolStore _protocolStore;
   final AnalyticsStore _analyticsStore;
   final Talker _logger;
-  final bool _isAndroid;
+
+  /// What this system can do, null for nothing.
+  final SplitTunnelPlatform? platform;
 
   late final ReactionDisposer _authReactionDisposer;
 
@@ -70,58 +72,106 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   @readonly
   bool _enabled = false;
 
+  @readonly
+  SplitTunnelMode _mode = SplitTunnelMode.exclude;
+
   /// Every pick, including apps uninstalled since: they count again once back.
-  @readonly
-  Set<String> _selected = const {};
+  @observable
+  Map<SplitTunnelMode, Set<String>> _picks = const {};
 
-  /// Picks that no tunnel can leave out now: gone, without a launcher icon, or sharing a user ID.
-  @readonly
-  Set<String> _uninstalled = const {};
+  /// What a tunnel knows the apps by. Without those it cannot tell apart now: gone, or on Android
+  /// without a launcher icon or sharing a user ID. Null until the system was asked.
+  @observable
+  Map<String, List<String>>? _programs;
 
-  /// What the last WireGuard or VLESS connect left out.
+  /// Whether a tunnel came up without the picks, as the system could not be asked about them.
+  @observable
+  bool _checkFailed = false;
+
+  /// What the last WireGuard or VLESS connect went with.
   @readonly
-  late Set<String> _applied = _settings.appliedExcludedApps();
+  late AppSplit _applied = _settings.appliedSplit();
 
   /// The apps to pick from, null until [loadApps] ran.
   @readonly
   ObservableFuture<List<InstalledApp>>? _appsFuture;
 
-  @computed
-  bool get isAvailable => _isAndroid && _remoteConfigStore.splitTunnelingEnabled;
+  /// Whether the user can choose what the picks do.
+  bool get hasModes => (platform?.modes.length ?? 0) > 1;
 
   @computed
-  bool get isProtocolSupported => switch (_protocolStore.protocol) {
-    ProtocolType.wireguard || ProtocolType.vless => true,
-    ProtocolType.openvpn => false,
-  };
+  bool get isAvailable => platform != null && _remoteConfigStore.splitTunnelingEnabled;
 
-  /// Whether the next tunnel leaves the picks out, if its protocol can.
+  @computed
+  ProtocolType get protocol => _protocolStore.protocol;
+
+  @computed
+  bool get isProtocolSupported => _supports(protocol);
+
+  bool _supports(ProtocolType protocol) => platform?.protocols.contains(protocol) ?? false;
+
+  /// Whether the next tunnel tells the picks apart, if its protocol can.
   @computed
   bool get isOn => isAvailable && _enabled;
 
-  /// The picks a tunnel can leave out now, whether or not split tunneling is on.
+  /// The picks of the current mode.
   @computed
-  Set<String> get selectedInstalled => _selected.difference(_uninstalled);
+  Set<String> get selected => _picks[_mode] ?? const {};
 
-  Set<String> get _wanted => isOn ? selectedInstalled : const {};
+  /// The ones a tunnel can tell apart now, whether or not split tunneling is on.
+  @computed
+  Set<String> get selectedInstalled {
+    final programs = _programs;
+    return programs == null ? selected : selected.where(programs.containsKey).toSet();
+  }
 
-  /// Whether the running tunnel was brought up with other settings. An app it leaves out that
+  Set<String> get _allPicks => {for (final picks in _picks.values) ...picks};
+
+  /// Whether the next tunnel is for the picks and no other app.
+  @computed
+  bool get isForPicksOnly =>
+      isOn && _mode == SplitTunnelMode.include && selectedInstalled.isNotEmpty;
+
+  /// Sorted, as a tunnel is told apart by the list.
+  @computed
+  AppSplit get _wanted {
+    final programs = {
+      if (isOn)
+        for (final id in selected) ...?_programs?[id],
+    };
+    return AppSplit.of(
+      _mode,
+      {
+        ...programs,
+        if (programs.isNotEmpty && _mode == SplitTunnelMode.include) ..._installedApps.companions,
+      }.sorted(),
+    );
+  }
+
+  /// Whether the running tunnel was brought up with other settings. An app it tells apart that
   /// cannot be picked any more counts: it may still be there.
   @computed
-  bool get needsReconnect => !const SetEquality<String>().equals(_wanted, _applied);
+  bool get needsReconnect {
+    final isKnown = !isOn || selected.isEmpty || _programs != null;
+    return isKnown ? _wanted != _applied : _checkFailed;
+  }
 
   @action
   Future<void> _restore() async {
     try {
       final enabled = await _settings.splitTunnelEnabled();
-      _selected = await _settings.excludedApps();
+      final mode = await _settings.splitTunnelMode();
+      _picks = {
+        for (final mode in SplitTunnelMode.values) mode: await _settings.splitTunnelApps(mode),
+      };
+      _mode = mode;
       _enabled = enabled;
     } catch (e, stackTrace) {
       _logger.handle(e, stackTrace, 'Reading the split tunneling settings failed, it stays off');
     }
     _loaded = true;
-    if (_isAndroid) {
-      _checkInstalled().ignore();
+    if (platform != null) {
+      _checkPicks().ignore();
     }
   }
 
@@ -129,22 +179,68 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   Future<void> _forget() async {
     _loaded = false;
     _enabled = false;
-    _selected = const {};
+    _mode = SplitTunnelMode.exclude;
+    _picks = const {};
+    _programs = null;
+    _checkFailed = false;
   }
 
   @action
   Future<void> setEnabled({required bool value}) async {
     _enabled = value;
-    _analyticsStore.logSplitTunnelToggled(enabled: value, appCount: _selected.length).ignore();
+    _analyticsStore
+        .logSplitTunnelToggled(enabled: value, mode: _mode, appCount: selected.length)
+        .ignore();
     await _settings.setSplitTunnelEnabled(value: value);
   }
 
   @action
-  Future<void> toggleApp(String packageName) async {
-    _selected = _selected.contains(packageName)
-        ? _selected.difference({packageName})
-        : {..._selected, packageName};
-    await _settings.setExcludedApps(_selected);
+  Future<void> setMode(SplitTunnelMode mode) async {
+    if (mode == _mode) {
+      return;
+    }
+    _mode = mode;
+    _analyticsStore.logSplitTunnelModeChanged(mode).ignore();
+    if (_appsFuture?.value case final apps?) {
+      _appsFuture = ObservableFuture.value(_sorted(apps));
+    }
+    await _settings.setSplitTunnelMode(mode);
+  }
+
+  @action
+  Future<void> toggleApp(String id) async {
+    final picks = selected.contains(id) ? selected.difference({id}) : {...selected, id};
+    _picks = {..._picks, _mode: picks};
+    await _settings.setSplitTunnelApps(_mode, picks);
+  }
+
+  /// Windows only: lets the user look for a program that is not in the list, and picks it.
+  /// Whether that went well, null if the user changed their mind.
+  @action
+  Future<bool?> addApp() async {
+    final InstalledApp? app;
+    try {
+      app = await _installedApps.pickProgram(picked: _allPicks);
+    } on UnsuitableProgram {
+      return false;
+    } catch (e, stackTrace) {
+      _logger.handle(e, stackTrace, 'Adding an app failed');
+      return false;
+    }
+    // The user changed their mind, or signed out meanwhile.
+    if (app == null || !_loaded) {
+      return null;
+    }
+    final id = app.id;
+    _programs = {...?_programs, id: app.programs};
+    _appsFuture = ObservableFuture.value([
+      app,
+      ...?_appsFuture?.value?.whereNot((it) => it.id == id),
+    ]);
+    if (!selected.contains(id)) {
+      await toggleApp(id);
+    }
+    return true;
   }
 
   /// Reads the installed apps again: the picked ones first, then by name.
@@ -160,63 +256,68 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
     }
   }
 
+  @action
   Future<List<InstalledApp>> _loadApps() async {
-    await _checkInstalled();
-    final picked = _selected;
-    final apps = await _installedApps.launchable();
+    final apps = await _installedApps.list(picked: _allPicks);
+    _programs = {for (final app in apps) app.id: app.programs};
+    return _sorted(apps);
+  }
+
+  List<InstalledApp> _sorted(List<InstalledApp> apps) {
+    final picked = selected;
     return apps.sorted((a, b) {
-      final aPicked = picked.contains(a.packageName);
-      if (aPicked != picked.contains(b.packageName)) {
+      final aPicked = picked.contains(a.id);
+      if (aPicked != picked.contains(b.id)) {
         return aPicked ? -1 : 1;
       }
       return compareAsciiLowerCaseNatural(a.name, b.name);
     });
   }
 
-  Future<Uint8List?> icon(String packageName) => _icons[packageName] ??= _installedApps
-      .icon(packageName, size: _iconPixels)
-      .onError((e, stackTrace) {
+  Future<Uint8List?> icon(InstalledApp app) =>
+      _icons[app.id] ??= _installedApps.icon(app, size: _iconPixels).onError((e, stackTrace) {
         _logger.warning('Reading an app icon failed', e, stackTrace);
         return null;
       });
 
-  /// Asks Android which picks a tunnel can leave out now.
+  /// Asks the system what a tunnel knows the picks by now.
   @action
-  Future<Set<String>> _checkInstalled() async {
-    final picked = _selected;
-    final installed = picked.isEmpty
-        ? const <String>{}
-        : (await _installedApps.installed(picked.toList())).toSet();
-    _uninstalled = picked.difference(installed);
-    return installed;
+  Future<void> _checkPicks() async {
+    final picks = _allPicks;
+    final found = picks.isEmpty
+        ? const <String, List<String>>{}
+        : await _installedApps.programs(picks);
+    _programs = {...?_programs}
+      ..removeWhere((id, _) => picks.contains(id))
+      ..addAll(found);
   }
 
-  /// Checked on every connect: a picked app can be gone, or share its user ID with another by now.
+  /// Checked on every connect: by now a picked app can be gone, share its user ID with another or
+  /// be somewhere else.
   @override
-  Future<List<String>> excludedApps() async {
-    if (!isAvailable) {
-      return const [];
+  Future<AppSplit> split(ProtocolType protocol) async {
+    if (!isAvailable || !_supports(protocol)) {
+      return AppSplit.none;
     }
-    final Set<String> installed;
     try {
       await _restored.timeout(_checkTimeout);
       if (!_enabled) {
-        return const [];
+        return AppSplit.none;
       }
-      installed = await _checkInstalled().timeout(_checkTimeout);
+      await _checkPicks().timeout(_checkTimeout);
     } catch (e, stackTrace) {
-      _logger.handle(e, stackTrace, 'Checking the excluded apps failed, all go through the VPN');
-      return const [];
+      _logger.handle(e, stackTrace, 'Checking the picked apps failed, all go through the VPN');
+      runInAction(() => _checkFailed = true);
+      return AppSplit.none;
     }
-    // Without a pick made during the check. Sorted, as a tunnel is told apart by the list.
-    return _wanted.intersection(installed).sorted();
+    return _wanted;
   }
 
   @override
   @action
-  void onTunnelStart(List<String> packages) {
-    _applied = packages.toSet();
-    _settings.setAppliedExcludedApps(_applied).ignore();
+  void onTunnelStart(AppSplit split) {
+    _applied = split;
+    _settings.setAppliedSplit(split).ignore();
   }
 
   void disposeStore() => _authReactionDisposer();

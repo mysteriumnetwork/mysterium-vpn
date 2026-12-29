@@ -1,15 +1,44 @@
 # installed_apps
 
-Lists the launchable apps on an Android device, with their icons, for the split tunneling picker.
+Lists the apps of an Android device or a Windows PC, with their icons, for the split tunneling
+picker. Every call throws a `MissingPluginException` on other systems.
 
 ```dart
 import 'package:installed_apps/installed_apps.dart';
 
 const installedApps = InstalledApps();
-final apps = await installedApps.launchable();
-final png = await installedApps.icon(apps.first.packageName, size: 96);
+
+final apps = await installedApps.list();
+final png = await installedApps.icon(apps.first, size: 96);
+
+// Keep the ID. What a tunnel knows the app by can change, so ask again before every connect.
+final programs = await installedApps.programs([apps.first.id]);
 ```
 
-Android only. An app counts as not installed without a launcher icon or the network permission, and
-while it shares its user ID with the system or another app: Android leaves whole user IDs out of a
-VPN. On Android 11 and later apps are visible through a `<queries>` element.
+## Android
+
+An app counts as not installed without a launcher icon or the network permission, and while it
+shares its user ID with the system or another app: Android leaves whole user IDs out of a VPN. On
+Android 11 and later apps are visible through a `<queries>` element.
+
+The ID is the package name, and so is the only program.
+
+## Windows
+
+The apps are those of the Start menu, without the ones that Windows brings along to manage itself.
+Also missing is what has a shortcut to something other than a program, as the Windows Installer
+makes some. `pickProgram` lets the user look for any other `.exe`. Pass the IDs that were picked so
+far as `picked`: `list` leaves out programs that were picked by hand otherwise.
+
+A tunnel tells programs apart by their files, but an app is seldom one file: browsers and launchers
+start helpers, and updates move everything to a new folder. So the programs of an app are the
+folder that belongs to it alone, as in `C:\Program Files\Mozilla Firefox\*`, or only its own file
+where the folder is shared with others. Steam takes its games along, except those with an entry of
+their own.
+
+Two things cannot be told apart. Apps that show web pages with WebView2 use a browser engine that
+all of them share, and services that Windows runs in `svchost.exe` share that one. `companions`
+has what must go along with apps that alone use a VPN: this app and the shared engine.
+
+The package needs no native code there; it calls Windows through `package:win32`. The rules are in
+`lib/src/windows_apps.dart`, which knows nothing of Windows, so its tests run on every system.

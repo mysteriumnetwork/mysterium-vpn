@@ -4823,8 +4823,8 @@ void main() {
       /// The exit IP the fetched config carries; null makes the store look the IP up.
       String? exitIp;
 
-      /// The apps the fetched config comes with, for the tunnel to leave out.
-      late List<String> excludedApps;
+      /// Which apps the fetched config is for.
+      late AppSplit split;
 
       setUp(() async {
         stubConnectFlow();
@@ -4838,7 +4838,7 @@ void main() {
         duringConnect = null;
         teardown = Duration.zero;
         exitIp = '2.2.2.2';
-        excludedApps = const [];
+        split = AppSplit.none;
         when(mockWireguardRepo.currentStatus()).thenAnswer(
           (_) async => starting
               ? VpnConnectionStatus.connecting
@@ -4848,7 +4848,7 @@ void main() {
           mockWireguardRepo.connect(
             config: anyNamed('config'),
             dnsAddress: anyNamed('dnsAddress'),
-            excludedApps: anyNamed('excludedApps'),
+            split: anyNamed('split'),
           ),
         ).thenAnswer((invocation) async {
           calls.add('connect ${invocation.namedArguments[#config]}');
@@ -4890,7 +4890,7 @@ void main() {
             sessionId: 'sess',
             country: invocation.namedArguments[#country] as String?,
             ipType: IPType.datacenter.key,
-            excludedApps: excludedApps,
+            split: split,
           );
         });
 
@@ -4977,21 +4977,24 @@ void main() {
         verify(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '9.9.9.9')).called(1);
       });
 
-      test('reconnects when the apps to leave out changed since the tunnel came up', () async {
-        excludedApps = const ['com.bank'];
-        await vpnStore.manageConnection(location: germany);
-        expect(calls, ['fetch', 'disconnect', 'connect cfg']);
-        verify(
-          mockWireguardRepo.connect(
-            config: 'cfg',
-            dnsAddress: anyNamed('dnsAddress'),
-            excludedApps: ['com.bank'],
-          ),
-        ).called(1);
+      test('reconnects when the split changed since the tunnel came up', () async {
+        for (final mode in SplitTunnelMode.values) {
+          calls.clear();
+          split = AppSplit(mode: mode, apps: const ['com.bank']);
+          await vpnStore.manageConnection(location: germany);
+          expect(calls, ['fetch', 'disconnect', 'connect cfg']);
+          verify(
+            mockWireguardRepo.connect(
+              config: 'cfg',
+              dnsAddress: anyNamed('dnsAddress'),
+              split: split,
+            ),
+          ).called(1);
 
-        calls.clear();
-        await vpnStore.manageConnection(location: france);
-        expect(calls, ['fetch'], reason: 'the same apps');
+          calls.clear();
+          await vpnStore.manageConnection(location: france);
+          expect(calls, ['fetch'], reason: 'the same apps');
+        }
       });
 
       test('retries without the tunnel when the fetch through it gets no answer', () async {
@@ -5629,7 +5632,7 @@ void main() {
 
       test('reconnectSession applies apps the config does not name to such a tunnel', () async {
         final store = await relaunch();
-        excludedApps = const ['com.bank'];
+        split = const AppSplit(mode: SplitTunnelMode.exclude, apps: ['com.bank']);
         await store.reconnectSession();
         expect(calls, ['fetch', 'disconnect', 'connect cfg']);
       });

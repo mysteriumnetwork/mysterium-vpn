@@ -1,0 +1,460 @@
+// ignore_for_file: implementation_imports
+import 'package:flutter_test/flutter_test.dart';
+import 'package:installed_apps/installed_apps.dart';
+import 'package:installed_apps/src/windows_apps.dart';
+
+const _local = r'C:\Users\me\AppData\Local';
+const _folders = WindowsFolders(
+  windows: r'C:\Windows',
+  containers: [r'C:\Program Files', r'C:\Program Files (x86)', _local],
+  localData: _local,
+  shared: [
+    r'C:\Program Files',
+    r'C:\Program Files (x86)',
+    r'C:\Program Files\Common Files',
+    _local,
+    '$_local\\Programs',
+    r'C:\Users\me',
+    r'C:\Users\me\Downloads',
+  ],
+);
+
+const _own = r'C:\Program Files\WindowsApps\Vpn_1.0.0.0_x64__pub\vpn.exe';
+const _calculator = r'C:\Program Files\WindowsApps\Calculator_11.2.0.0_x64__8wek';
+const _manifest = '<Application Executable="App.exe">';
+
+class _Disk implements Disk {
+  _Disk(Iterable<String> files, this.texts, this.descriptions) : files = [...files, ...texts.keys];
+
+  final List<String> files;
+  final Map<String, String> texts;
+  final Map<String, String> descriptions;
+
+  @override
+  bool isFile(String path) => files.any((it) => it.toLowerCase() == path.toLowerCase());
+
+  @override
+  bool isFolder(String path) => files.any((it) => it.startsWith('$path\\'));
+
+  @override
+  ({List<String> files, List<String> folders}) list(String folder) {
+    final inside = [
+      for (final file in files)
+        if (file.startsWith('$folder\\')) file.substring(folder.length + 1).split(r'\'),
+    ];
+    Set<String> entries({required bool folders}) => {
+      for (final [name, ...rest] in inside)
+        if (rest.isNotEmpty == folders) '$folder\\$name',
+    };
+    return (files: [...entries(folders: false)], folders: [...entries(folders: true)]);
+  }
+
+  @override
+  String? read(String path) => texts[path];
+
+  @override
+  String? describe(String path) => descriptions[path];
+}
+
+StartMenuEntry _shortcut(String name, String? target, {String? arguments}) => StartMenuEntry(
+  name: name,
+  shellName: 'shell:AppsFolder\\$name',
+  target: target,
+  arguments: arguments,
+);
+
+StartMenuEntry _package(String name, String appId, String folder) =>
+    StartMenuEntry(name: name, shellName: 'shell:AppsFolder\\$appId', packageFolder: folder);
+
+void main() {
+  /// The targets of [entries] exist; [files] is what else there is on the disk.
+  WindowsApps create(
+    List<StartMenuEntry> entries, {
+    List<String> files = const [],
+    Map<String, String> texts = const {},
+    Map<String, String> descriptions = const {},
+    List<String> picked = const [],
+  }) => WindowsApps(
+    entries,
+    folders: _folders,
+    disk: _Disk([...entries.map((it) => it.target).nonNulls, ...files], texts, descriptions),
+    ownProgram: _own,
+    picked: picked,
+  );
+
+  List<String> names(WindowsApps apps) => [for (final app in apps.list()) app.name];
+  Map<String, Set<String>> programs(WindowsApps apps) => {
+    for (final app in apps.list()) app.name: app.programs.toSet(),
+  };
+
+  group('an app', () {
+    test('is its whole folder, so its helpers come along', () {
+      final app = create([_shortcut('Firefox', r'C:\Program Files\Firefox\firefox.exe')]).list();
+
+      expect(app.single.id, r'C:\Program Files\Firefox\firefox.exe');
+      expect(app.single.programs, [r'C:\Program Files\Firefox\*']);
+      expect(app.single.file, isNull);
+    });
+
+    test('keeps its ID and its helpers when an update brings a new folder', () {
+      InstalledApp version(String folder) =>
+          create([_shortcut('Chat', '$_local\\Chat\\$folder\\chat.exe')]).list().single;
+
+      expect(version('app-1.0.9').id, '$_local\\Chat\\*\\chat.exe');
+      expect(version('app-1.1.0').id, version('app-1.0.9').id);
+      expect(version('app-1.0.9').programs, ['$_local\\Chat\\*']);
+      for (final folder in [
+        'v2.0',
+        'version-0123456789abcdef',
+        '0123456789abcdef0123456789ABCDEF',
+      ]) {
+        expect(version(folder).id, version('app-1.0.9').id, reason: folder);
+      }
+    });
+
+    test('that is in a folder for a part of it has the one around it', () {
+      for (final folder in [r'bin\x64', 'boot', 'cmd', 'Launcher', 'runtime', 'Tools']) {
+        final app = create([_shortcut('Tool', 'C:\\Program Files\\Tool\\$folder\\tool.exe')])
+            .list();
+
+        expect(app.single.id, 'C:\\Program Files\\Tool\\$folder\\tool.exe');
+        expect(app.single.programs, [r'C:\Program Files\Tool\*']);
+      }
+      final riot = create([_shortcut('Riot Client', r'C:\Riot Games\Riot Client\Services.exe')]);
+      expect(riot.list().single.programs, [r'C:\Riot Games\*'], reason: 'its games are beside it');
+    });
+
+    test('in a folder called like a part has that one if there is none around it', () {
+      for (final folder in [
+        r'C:\Program Files\Launcher',
+        '$_local\\Programs\\bin',
+        r'D:\Games\Tool',
+      ]) {
+        expect(create([_shortcut('Tool', '$folder\\tool.exe')]).list().single.programs, [
+          '$folder\\*',
+        ]);
+      }
+    });
+
+    test('that was installed elsewhere has its folder too', () {
+      final app = create([_shortcut('Shooter', r'D:\Games\Shooter\play.exe')]).list();
+
+      expect(app.single.programs, [r'D:\Games\Shooter\*']);
+    });
+
+    test('is the program alone in a folder of things that have nothing in common', () {
+      expect(
+        programs(
+          create([
+            _shortcut('Portable', r'C:\Users\me\Downloads\portable.exe'),
+            _shortcut('Small', '$_local\\Programs\\small.exe'),
+            _shortcut('Root', r'C:\root.exe'),
+            _shortcut('Messenger', r'D:\Portable\messenger.exe'),
+            _shortcut('Terminal', r'D:\Games\Tools\bin\terminal.exe'),
+          ]),
+        ),
+        {
+          'Portable': {r'C:\Users\me\Downloads\portable.exe'},
+          'Small': {'$_local\\Programs\\small.exe'},
+          'Root': {r'C:\root.exe'},
+          'Messenger': {r'D:\Portable\messenger.exe'},
+          'Terminal': {r'D:\Games\Tools\bin\terminal.exe'},
+        },
+      );
+    });
+
+    test('leaves out the others in its folder', () {
+      const office = r'C:\Program Files\Office\Office16';
+      expect(
+        programs(
+          create(
+            [_shortcut('Word', '$office\\WORD.EXE'), _shortcut('Mail', '$office\\MAIL.EXE')],
+            files: [
+              '$office\\sync.exe',
+              '$office\\sync.bin',
+              '$office\\data.bin',
+              '$office\\word.dll',
+              '$office\\addins\\pdf.exe',
+            ],
+          ),
+        ),
+        {
+          'Word': {
+            '$office\\WORD.EXE',
+            '$office\\sync.exe',
+            '$office\\sync.bin',
+            '$office\\addins\\*',
+          },
+          'Mail': {
+            '$office\\MAIL.EXE',
+            '$office\\sync.exe',
+            '$office\\sync.bin',
+            '$office\\addins\\*',
+          },
+        },
+      );
+    });
+
+    test('from Steam is apart from Steam', () {
+      const steam = r'C:\Program Files (x86)\Steam';
+      final apps = create(
+        [
+          _shortcut('Steam', '$steam\\steam.exe'),
+          _shortcut('Game', '$steam\\steamapps\\common\\Game\\bin\\win64\\game.exe'),
+        ],
+        files: [
+          '$steam\\bin\\cef\\helper.exe',
+          '$steam\\steamapps\\common\\Game\\crash.exe',
+          '$steam\\steamapps\\common\\Other\\other.exe',
+        ],
+      );
+
+      expect(programs(apps), {
+        'Steam': {'$steam\\steam.exe', '$steam\\bin\\*', '$steam\\steamapps\\common\\Other\\*'},
+        'Game': {'$steam\\steamapps\\common\\Game\\*'},
+      });
+    });
+
+    test('Steam has its games on other drives too', () {
+      const steam = r'C:\Program Files (x86)\Steam';
+      final app = create(
+        [_shortcut('Steam', '$steam\\steam.exe')],
+        files: [
+          r'D:\SteamLibrary\steamapps\common\Shooter\shooter.exe',
+          r'E:\steamapps\common\Puzzle\puzzle.exe',
+        ],
+        texts: {
+          '$steam\\steamapps\\libraryfolders.vdf': r'''
+"libraryfolders"
+{
+	"0" { "path"		"C:\\Program Files (x86)\\Steam" }
+	"1" { "path"		"D:\\SteamLibrary" }
+	"2" { "path"		"E:\\" }
+	"3" { "path"		"F:\\Unplugged" }
+}
+''',
+        },
+      ).list().single;
+
+      expect(app.programs, [
+        '$steam\\*',
+        r'D:\SteamLibrary\steamapps\common\*',
+        r'E:\steamapps\common\*',
+      ]);
+    });
+
+    test('made with the Unreal Engine has the folder with the engine', () {
+      final app = create(
+        [_shortcut('Shooter', r'D:\Games\Shooter\ShooterGame\Binaries\Win64\Shooter.exe')],
+        files: [r'D:\Games\Shooter\Engine\Binaries\Win64\CrashReport.exe'],
+      ).list().single;
+      expect(app.programs, [r'D:\Games\Shooter\*']);
+
+      final neighbour = create(
+        [_shortcut('Tool', r'C:\Program Files\Tool\tool.exe')],
+        files: [r'C:\Program Files\Engine\engine.exe'],
+      ).list().single;
+      expect(neighbour.programs, [r'C:\Program Files\Tool\*']);
+    });
+
+    test('from the Store has the folders of all its versions, and its data', () {
+      final app = create(
+        [_package('Calculator', 'Calculator_8wek!App', _calculator)],
+        texts: {'$_calculator\\AppxManifest.xml': _manifest},
+      ).list().single;
+
+      expect(app.id, 'Calculator_8wek');
+      expect(app.programs, [
+        r'C:\Program Files\WindowsApps\Calculator_*',
+        '$_local\\Packages\\Calculator_8wek\\*',
+      ]);
+    });
+
+    test('that is only registered as a package has its folder', () {
+      const folder = r'C:\Program Files (x86)\Microsoft\Copilot';
+      final app = create(
+        [_package('Copilot', 'Copilot_8wek!App', folder)],
+        files: ['$folder\\copilot.exe', '$folder\\1.2.3\\helper.exe'],
+      ).list().single;
+
+      expect(app.id, 'Copilot_8wek');
+      expect(app.programs, ['$folder\\*']);
+    });
+
+    test('with several shortcuts goes by the plainest', () {
+      const program = r'C:\Program Files\Editor\editor.exe';
+      final apps = create([
+        _shortcut('Editor (Safe Mode)', program, arguments: '-safe'),
+        _shortcut('Editor', program),
+        _shortcut('Editor for Everybody', '"$program"'),
+      ]);
+
+      expect(names(apps), ['Editor']);
+    });
+  });
+
+  test('the list has nothing that is no app to pick', () {
+    const python = r'C:\Python\python.exe';
+    final apps = create(
+      [
+        _shortcut('This app', _own),
+        _shortcut('Registry Editor', r'C:\Windows\regedit.exe'),
+        _shortcut('Uninstall Editor', r'C:\Program Files\Editor\unins000.exe'),
+        _shortcut('Uninstall Tool', r'C:\Program Files\Tool\tool.exe'),
+        _shortcut('Mail in the browser', r'C:\Program Files\Browser\browser_proxy.exe'),
+        _shortcut('A script', python, arguments: 'script.py'),
+        _shortcut('A page', 'https://example.com'),
+        _shortcut('A manual', r'C:\Program Files\Tool\manual.pdf'),
+        _shortcut('A folder', null),
+        _shortcut(
+          'An icon',
+          '$_local\\Installer\\{AC76BA86-7AD7-1033-7B44-AC0F074E4100}\\Reader.exe',
+        ),
+        _package('A web app', 'Web_pub!App', r'C:\Program Files\WindowsApps\Web_1.0_x64__pub'),
+        _package('Settings', 'Settings_cw5!App', r'C:\Windows\ImmersiveControlPanel'),
+      ],
+      texts: {
+        r'C:\Program Files\WindowsApps\Web_1.0_x64__pub\AppxManifest.xml': '<Application>',
+        r'C:\Windows\ImmersiveControlPanel\AppxManifest.xml': _manifest,
+      },
+    );
+    expect(names(apps), isEmpty);
+
+    final gone = WindowsApps(
+      [_shortcut('Gone', r'C:\Program Files\Gone\gone.exe')],
+      folders: _folders,
+      disk: _Disk(const [], const {}, const {}),
+      ownProgram: _own,
+    );
+    expect(names(gone), isEmpty);
+  });
+
+  test('of what comes with Windows there is Remote Desktop, by itself', () {
+    expect(programs(create([_shortcut('Remote Desktop', r'C:\Windows\System32\mstsc.exe')])), {
+      'Remote Desktop': {r'C:\Windows\System32\mstsc.exe'},
+    });
+  });
+
+  group('a program picked by hand', () {
+    const tool = r'D:\Tools\tool.exe';
+
+    test('is in the list while it is picked and there', () {
+      final app = create(
+        const [],
+        files: [tool],
+        descriptions: {tool: 'The Tool'},
+        picked: [tool, r'D:\Tools\gone.exe'],
+      ).list().single;
+
+      expect((app.id, app.name, app.file), (tool, 'The Tool', 'tool.exe'));
+      expect(app.programs, [tool]);
+      expect(names(create(const [], files: [tool])), isEmpty);
+    });
+
+    test('goes by its file name if it has no other', () {
+      expect(names(create(const [], files: [tool], picked: [tool])), ['tool.exe']);
+    });
+
+    test('has a folder of its own where apps have one', () {
+      const helper = r'C:\Program Files\Tool\helper.exe';
+      final app = create(const [], files: [helper]).pick(helper)!;
+
+      expect(app.id, helper);
+      expect(app.programs, [r'C:\Program Files\Tool\*']);
+    });
+
+    test('has a folder that is named after it', () {
+      for (final (path, folder) in [
+        (
+          r'D:\PortableApps\FirefoxPortable\FirefoxPortable.exe',
+          r'D:\PortableApps\FirefoxPortable',
+        ),
+        (r'D:\Telegram Desktop\Telegram.exe', r'D:\Telegram Desktop'),
+        (r'D:\ffmpeg-7.1\bin\ffmpeg.exe', r'D:\ffmpeg-7.1'),
+        (r'D:\Games\Launcher\Launcher.exe', r'D:\Games\Launcher'),
+      ]) {
+        expect(create(const [], files: [path]).pick(path)!.programs, ['$folder\\*']);
+      }
+      for (final path in [r'D:\Work\WorkTime.exe', tool, r'D:\Go\Go.exe']) {
+        expect(create(const [], files: [path]).pick(path)!.programs, [path]);
+      }
+    });
+
+    test('is found again after an update', () {
+      for (final (folder, file) in [
+        ('$_local\\Chat', 'chat.exe'),
+        (r'C:\Users\me\scoop\apps\ripgrep', 'rg.exe'),
+      ]) {
+        final old = '$folder\\1.0.9\\$file';
+        final id = create(const [], files: [old]).pick(old)!.id;
+        expect(id, '$folder\\*\\$file');
+
+        final updated = '$folder\\1.1.0\\$file';
+        final app = create(const [], files: [updated], picked: [id]).list().single;
+        expect((app.id, app.shellName), (id, updated));
+        expect(app.programs, ['$folder\\*']);
+      }
+    });
+
+    test('is the app of the list that it belongs to', () {
+      final apps = create(
+        [
+          _shortcut('Firefox', r'C:\Program Files\Firefox\firefox.exe'),
+          _package('Calculator', 'Calculator_8wek!App', _calculator),
+        ],
+        files: [r'C:\Program Files\Firefox\updater.exe', '$_calculator\\App.exe'],
+        texts: {'$_calculator\\AppxManifest.xml': _manifest},
+      );
+
+      for (final path in ['firefox', 'updater', 'FIREFOX']) {
+        expect(apps.pick('C:\\Program Files\\Firefox\\$path.exe')!.name, 'Firefox');
+      }
+      expect(apps.pick('$_calculator\\App.exe')!.id, 'Calculator_8wek');
+    });
+
+    test('of a folder with several apps is one more', () {
+      const office = r'C:\Program Files\Office\Office16';
+      final apps = create(
+        [_shortcut('Word', '$office\\WORD.EXE'), _shortcut('Mail', '$office\\MAIL.EXE')],
+        files: ['$office\\sync.exe'],
+      );
+
+      expect(apps.pick('$office\\WORD.EXE')!.name, 'Word');
+      final sync = apps.pick('$office\\sync.exe')!;
+      expect(sync.id, '$office\\sync.exe');
+      expect(sync.programs, ['$office\\sync.exe']);
+    });
+
+    test('cannot be this app, one for the services of Windows, or no program', () {
+      const service = r'C:\Windows\System32\svchost.exe';
+      const icon = '$_local\\Installer\\{AC76BA86-7AD7-1033-7B44-AC0F074E4100}\\_SC_Reader.exe';
+      const text = r'D:\Tools\readme.txt';
+      const share = r'\\server\share\tool.exe';
+      final apps = create(const [], files: [_own, service, icon, text, share]);
+
+      for (final path in [_own, service, icon, text, share, r'D:\Tools\gone.exe']) {
+        expect(apps.pick(path), isNull, reason: path);
+      }
+    });
+
+    test('keeps the ID it was picked with, however Windows spells the path now', () {
+      final apps = create(
+        [_shortcut('Editor', r'C:\Program Files\Editor\Editor.exe')],
+        files: [tool],
+        picked: [r'c:\program files\editor\EDITOR.EXE', r'd:\tools\TOOL.exe'],
+      );
+
+      expect(
+        [for (final app in apps.list()) app.id],
+        [r'c:\program files\editor\EDITOR.EXE', r'd:\tools\TOOL.exe'],
+      );
+      expect(apps.pick(tool)!.id, r'd:\tools\TOOL.exe');
+    });
+  });
+
+  test('a drive that only this user has is told apart', () {
+    expect(isDriveForAll(r'\Device\HarddiskVolume3'), isTrue);
+    expect(isDriveForAll(r'\Device\LanmanRedirector\;Z:000000000003e7a1\server\share'), isFalse);
+    expect(isDriveForAll(r'\??\C:\Users\me\tools'), isFalse);
+  });
+}

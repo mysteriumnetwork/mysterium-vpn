@@ -1,15 +1,17 @@
 name: installed_apps
-description: Lists the launchable apps on an Android device, with their icons.
+description: Lists the apps on an Android device or a Windows PC, with their icons.
 version: 0.1.0
 publish_to: none
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ">=3.10.0 <4.0.0"
   flutter: ">=3.0.0"
 
 dependencies:
+  ffi: ^2.2.0
   flutter:
     sdk: flutter
+  win32: ^6.4.0
 
 dev_dependencies:
   flutter_lints: 6.0.0

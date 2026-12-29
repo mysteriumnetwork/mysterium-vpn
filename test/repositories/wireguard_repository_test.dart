@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_repository.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
@@ -28,7 +32,7 @@ void main() {
     mockLogger = MockTalker();
     mockSplitTunnel = MockSplitTunnel();
 
-    when(mockSplitTunnel.excludedApps()).thenAnswer((_) async => const []);
+    when(mockSplitTunnel.split(any)).thenAnswer((_) async => AppSplit.none);
     when(mockKeyService.getWireguardKey()).thenAnswer((_) async => testKeyPair);
     when(mockKeyService.regenerateWireguardKeys()).thenAnswer((_) async => testKeyPair);
 
@@ -312,13 +316,13 @@ void main() {
 
   group('split tunneling', () {
     const plain = '[Interface]\nPrivateKey = %private_key%\n';
-    const excluding = '[Interface]\nExcludedApplications = com.a, com.b\nPrivateKey = ';
+    const split = AppSplit(mode: SplitTunnelMode.exclude, apps: ['com.a', 'com.b']);
 
-    Future<String> fetchedConfig() async {
+    Future<VpnConfig> fetchConfig() {
       when(
         mockApiService.fetchVpnConfig(request: anyNamed('request')),
       ).thenAnswer((_) async => WireguardConnectResponse(wgConfig: plain, hash: 'hash', id: 'id'));
-      final config = await repository.fetchVpnConfig(
+      return repository.fetchVpnConfig(
         countryOriginate: null,
         country: 'de',
         city: null,
@@ -328,42 +332,186 @@ void main() {
         resetConnection: false,
         dnsAddress: '1.1.1.1',
       );
-      return config.config;
     }
 
-    test('the fetched config names the excluded apps', () async {
-      when(mockSplitTunnel.excludedApps()).thenAnswer((_) async => const ['com.a', 'com.b']);
-
-      expect(await fetchedConfig(), '$excluding%private_key%\n');
-    });
-
     // The request ends the session a running tunnel uses, so nothing slow may follow it.
-    test('the request waits until the excluded apps are known', () async {
-      final excluded = Completer<List<String>>();
-      when(mockSplitTunnel.excludedApps()).thenAnswer((_) => excluded.future);
+    test('the request waits until the split is known, which comes with the config', () async {
+      final answer = Completer<AppSplit>();
+      when(mockSplitTunnel.split(ProtocolType.wireguard)).thenAnswer((_) => answer.future);
 
-      final config = fetchedConfig();
+      final config = fetchConfig();
       await pumpEventQueue();
       verifyNever(mockApiService.fetchVpnConfig(request: anyNamed('request')));
 
-      excluded.complete(const ['com.a', 'com.b']);
-      expect(await config, '$excluding%private_key%\n');
-    });
-
-    test('without excluded apps the config is as the API sent it', () async {
-      expect(await fetchedConfig(), plain);
+      answer.complete(split);
+      expect((await config).split, split);
+      expect((await config).config, plain);
     });
 
     // A connect that timed out here, or outlives the app, can still succeed.
-    test('the apps a tunnel leaves out are reported before it comes up', () async {
-      await repository.connect(config: '$excluding%private_key%\n');
+    test('the split of a tunnel is reported before it comes up', () async {
+      await repository.connect(config: plain, split: split);
       verifyInOrder([
-        mockSplitTunnel.onTunnelStart(['com.a', 'com.b']),
-        mockService.connect(cfg: '${excluding}priv\n'),
+        mockSplitTunnel.onTunnelStart(split),
+        mockService.connect(
+          cfg: '[Interface]\nExcludedApplications = com.a, com.b\nPrivateKey = priv\n',
+        ),
       ]);
 
       await repository.connect(config: plain);
-      verify(mockSplitTunnel.onTunnelStart(const [])).called(1);
+      verifyInOrder([
+        mockSplitTunnel.onTunnelStart(AppSplit.none),
+        mockService.connect(cfg: '[Interface]\nPrivateKey = priv\n'),
+      ]);
+    });
+
+    // Its service can still refuse a split after the start was accepted.
+    group('on Windows', () {
+      late StreamController<ConnectionStatus> statuses;
+
+      setUp(() {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        statuses = StreamController<ConnectionStatus>.broadcast();
+        when(mockService.statusStream()).thenAnswer((_) => statuses.stream);
+        when(mockService.status()).thenAnswer((_) async => ConnectionStatus.connecting);
+      });
+
+      tearDown(() async {
+        debugDefaultTargetPlatformOverride = null;
+        await statuses.close();
+      });
+
+      test('a connect waits until the tunnel is up', () async {
+        var done = false;
+        final connecting = repository.connect(config: plain, split: split).then((_) => done = true);
+        await pumpEventQueue();
+        statuses.add(ConnectionStatus.connecting);
+        await pumpEventQueue();
+        expect(done, isFalse);
+
+        statuses.add(ConnectionStatus.connected);
+        await connecting;
+        expect(statuses.hasListener, isFalse);
+      });
+
+      Future<void> expectStopped(int exitCode, Matcher error) async {
+        final failed = expectLater(repository.connect(config: plain, split: split), throwsA(error));
+        await pumpEventQueue();
+        final message = 'The tunnel service stopped with its own error $exitCode';
+        statuses
+          ..add(ConnectionStatus.connecting)
+          ..addError(PlatformException(code: 'SERVICE_FAILED', message: message))
+          ..add(ConnectionStatus.disconnected);
+        await failed;
+      }
+
+      test('a refused split fails the connect and says why', () async {
+        await expectStopped(
+          100,
+          isA<SplitTunnelRefusedException>().having((e) => e.message, 'reason', contains('100')),
+        );
+      });
+
+      test('a service that stopped for another reason is not about the split', () async {
+        await expectStopped(
+          10,
+          allOf(isA<VpnConnectException>(), isNot(isA<SplitTunnelRefusedException>())),
+        );
+      });
+
+      // Windows tells that the service stopped ahead of the plugin's answer.
+      test('the reason why a service did not start is kept', () async {
+        final answer = Completer<void>();
+        when(mockService.connect(cfg: anyNamed('cfg'))).thenAnswer((_) => answer.future);
+        final failed = expectLater(
+          repository.connect(config: plain, split: split),
+          throwsA(isA<VpnConnectException>().having((e) => e.message, 'message', contains('1053'))),
+        );
+        await pumpEventQueue();
+        statuses
+          ..add(ConnectionStatus.connecting)
+          ..add(ConnectionStatus.disconnected);
+        await pumpEventQueue();
+        answer.completeError(PlatformException(code: 'SERVICE_EXCEPTION', message: 'error 1053'));
+        await failed;
+      });
+
+      test('a service that stopped is a failure without an answer too', () {
+        when(mockService.connect(cfg: anyNamed('cfg'))).thenAnswer((_) => Completer<void>().future);
+        FakeAsync().run((async) {
+          Object? error;
+          repository.connect(config: plain, split: split).catchError((Object e) => error = e);
+          async.flushMicrotasks();
+          statuses
+            ..add(ConnectionStatus.connecting)
+            ..add(ConnectionStatus.disconnected);
+          async.elapse(const Duration(seconds: 1));
+
+          expect(error, isA<VpnConnectException>());
+        });
+      });
+
+      test('a teardown while the tunnel is coming up is a cancellation', () async {
+        when(mockService.disconnect())
+            .thenAnswer((_) async => statuses.add(ConnectionStatus.disconnected));
+        final cancelled = expectLater(
+          repository.connect(config: plain, split: split),
+          throwsA(isA<OperationCancelledException>()),
+        );
+        await pumpEventQueue();
+        statuses.add(ConnectionStatus.connecting);
+
+        expect(await repository.disconnect(), isTrue);
+        await cancelled;
+      });
+
+      // A service that is starting takes no stop, so it would come up after an error.
+      test('a slow start is left to itself', () {
+        FakeAsync().run((async) {
+          var done = false;
+          repository.connect(config: plain, split: split).then((_) => done = true).ignore();
+          async.flushMicrotasks();
+          statuses.add(ConnectionStatus.connecting);
+          async.elapse(const Duration(seconds: vpnConnectionTimeoutSeconds - 1));
+          expect(done, isFalse);
+
+          async.elapse(const Duration(seconds: 2));
+          expect(done, isTrue);
+          verifyNever(mockService.disconnect());
+        });
+      });
+
+      test('a start that Windows does not answer times out', () {
+        when(mockService.connect(cfg: anyNamed('cfg'))).thenAnswer((_) => Completer<void>().future);
+        FakeAsync().run((async) {
+          Object? error;
+          repository.connect(config: plain, split: split).catchError((Object e) => error = e);
+          async.elapse(const Duration(seconds: vpnConnectionTimeoutSeconds + 1));
+
+          expect(error, isA<TimeoutException>());
+        });
+      });
+
+      test('without a split the start is enough, as before', () async {
+        await repository.connect(config: plain);
+        verify(mockService.connect(cfg: anyNamed('cfg'))).called(1);
+      });
+
+      // The plugin's stream takes the events away from the one it gave out before.
+      test('the wait does not take the status away from other listeners', () async {
+        final seen = <VpnConnectionStatus>[];
+        final others = repository.statusStream().listen(seen.add);
+        final connecting = repository.connect(config: plain, split: split);
+        await pumpEventQueue();
+        statuses.add(ConnectionStatus.connected);
+        await connecting;
+        statuses.add(ConnectionStatus.disconnected);
+        await pumpEventQueue();
+
+        expect(seen, [VpnConnectionStatus.connected, VpnConnectionStatus.disconnected]);
+        verify(mockService.statusStream()).called(1);
+        await others.cancel();
+      });
     });
   });
 

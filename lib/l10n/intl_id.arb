@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "Split tunneling",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "Tambah aplikasi",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "Gagal menambahkan aplikasi ini",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} aplikasi tidak memakai VPN} other{{count} aplikasi tidak memakai VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,14 +835,40 @@
   },
   "splitTunnelingBlockNote": "Jika “Memblokir koneksi tanpa VPN” aktif di setelan Android, aplikasi yang dipilih menjadi offline.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "Gagal terhubung karena pengaturan split tunneling. Ubah pengaturannya atau matikan split tunneling.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "Pilih aplikasi yang tidak memakai VPN",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "Tidak memakai VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "Memakai VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{Hanya {count} aplikasi yang memakai VPN} other{Hanya {count} aplikasi yang memakai VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "Belum ada aplikasi yang dipilih, jadi semuanya memakai VPN.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "Semua aplikasi lain memakai koneksi biasamu dan menampilkan alamat IP aslimu.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Gagal memuat aplikasimu",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "Aplikasi yang dipilih",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "Pilih aplikasi mana yang memakai VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "Nama situs dicari lewat VPN untuk semua aplikasi. Jika VPN berhenti merespons, aplikasi mungkin tidak bisa membuka situs sampai kamu memutuskan koneksi. Nama lokal seperti router.lan mungkin tidak ditemukan.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "Aplikasi tidak ditemukan",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "Tidak tersedia dengan OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Memerlukan Windows 11 24H2 atau lebih baru",
+  "@splitTunnelingOldWindows": {},
   "splitTunnelingReconnect": "Sambung ulang untuk menerapkan",
   "@splitTunnelingReconnect": {},
   "splitTunnelingSearch": "Cari aplikasi",

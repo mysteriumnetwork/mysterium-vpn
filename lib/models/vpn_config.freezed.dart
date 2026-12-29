@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$VpnConfig {
 
- String get id; String get config; String get hash; String? get exitIp; String? get sessionId; String? get ipType; String? get country; String? get city; String? get type; int? get uniqueIpsTtl; List<String> get excludedApps;
+ String get id; String get config; String get hash; String? get exitIp; String? get sessionId; String? get ipType; String? get country; String? get city; String? get type; int? get uniqueIpsTtl; AppSplit get split;
 /// Create a copy of VpnConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $VpnConfigCopyWith<VpnConfig> get copyWith => _$VpnConfigCopyWithImpl<VpnConfig>
 @override
 bool operator ==(Object other) {
   final _this = this as VpnConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnConfig&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.config, _this.config) || other.config == _this.config)&&(identical(other.hash, _this.hash) || other.hash == _this.hash)&&(identical(other.exitIp, _this.exitIp) || other.exitIp == _this.exitIp)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.ipType, _this.ipType) || other.ipType == _this.ipType)&&(identical(other.country, _this.country) || other.country == _this.country)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.uniqueIpsTtl, _this.uniqueIpsTtl) || other.uniqueIpsTtl == _this.uniqueIpsTtl)&&const DeepCollectionEquality().equals(other.excludedApps, _this.excludedApps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnConfig&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.config, _this.config) || other.config == _this.config)&&(identical(other.hash, _this.hash) || other.hash == _this.hash)&&(identical(other.exitIp, _this.exitIp) || other.exitIp == _this.exitIp)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.ipType, _this.ipType) || other.ipType == _this.ipType)&&(identical(other.country, _this.country) || other.country == _this.country)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.uniqueIpsTtl, _this.uniqueIpsTtl) || other.uniqueIpsTtl == _this.uniqueIpsTtl)&&(identical(other.split, _this.split) || other.split == _this.split));
 }
 
 
 @override
 int get hashCode {
   final _this = this as VpnConfig;
-  return Object.hash(runtimeType,_this.id,_this.config,_this.hash,_this.exitIp,_this.sessionId,_this.ipType,_this.country,_this.city,_this.type,_this.uniqueIpsTtl,const DeepCollectionEquality().hash(_this.excludedApps));
+  return Object.hash(runtimeType,_this.id,_this.config,_this.hash,_this.exitIp,_this.sessionId,_this.ipType,_this.country,_this.city,_this.type,_this.uniqueIpsTtl,_this.split);
 }
 
 @override
 String toString() {
   final _this = this as VpnConfig;
-  return 'VpnConfig(id: ${_this.id}, config: ${_this.config}, hash: ${_this.hash}, exitIp: ${_this.exitIp}, sessionId: ${_this.sessionId}, ipType: ${_this.ipType}, country: ${_this.country}, city: ${_this.city}, type: ${_this.type}, uniqueIpsTtl: ${_this.uniqueIpsTtl}, excludedApps: ${_this.excludedApps})';
+  return 'VpnConfig(id: ${_this.id}, config: ${_this.config}, hash: ${_this.hash}, exitIp: ${_this.exitIp}, sessionId: ${_this.sessionId}, ipType: ${_this.ipType}, country: ${_this.country}, city: ${_this.city}, type: ${_this.type}, uniqueIpsTtl: ${_this.uniqueIpsTtl}, split: ${_this.split})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $VpnConfigCopyWith<$Res>  {
   factory $VpnConfigCopyWith(VpnConfig value, $Res Function(VpnConfig) _then) = _$VpnConfigCopyWithImpl;
 @useResult
 $Res call({
- String id, String config, String hash, String? exitIp, String? sessionId, String? ipType, String? country, String? city, String? type, int? uniqueIpsTtl, List<String> excludedApps
+ String id, String config, String hash, String? exitIp, String? sessionId, String? ipType, String? country, String? city, String? type, int? uniqueIpsTtl, AppSplit split
 });
 
 
-
+$AppSplitCopyWith<$Res> get split;
 
 }
 /// @nodoc
@@ -68,7 +68,7 @@ class _$VpnConfigCopyWithImpl<$Res>
 
 /// Create a copy of VpnConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? config = null,Object? hash = null,Object? exitIp = freezed,Object? sessionId = freezed,Object? ipType = freezed,Object? country = freezed,Object? city = freezed,Object? type = freezed,Object? uniqueIpsTtl = freezed,Object? excludedApps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? config = null,Object? hash = null,Object? exitIp = freezed,Object? sessionId = freezed,Object? ipType = freezed,Object? country = freezed,Object? city = freezed,Object? type = freezed,Object? uniqueIpsTtl = freezed,Object? split = null,}) {
   return _then(VpnConfig(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,config: null == config ? _self.config : config // ignore: cast_nullable_to_non_nullable
@@ -80,11 +80,20 @@ as String?,country: freezed == country ? _self.country : country // ignore: cast
 as String?,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,uniqueIpsTtl: freezed == uniqueIpsTtl ? _self.uniqueIpsTtl : uniqueIpsTtl // ignore: cast_nullable_to_non_nullable
-as int?,excludedApps: null == excludedApps ? _self.excludedApps : excludedApps // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as int?,split: null == split ? _self.split : split // ignore: cast_nullable_to_non_nullable
+as AppSplit,
   ));
 }
-
+/// Create a copy of VpnConfig
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AppSplitCopyWith<$Res> get split {
+  
+  return $AppSplitCopyWith<$Res>(_self.split, (value) {
+    return _then(_self.copyWith(split: value));
+  });
+}
 }
 
 
@@ -166,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String config,  String hash,  String? exitIp,  String? sessionId,  String? ipType,  String? country,  String? city,  String? type,  int? uniqueIpsTtl,  List<String> excludedApps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String config,  String hash,  String? exitIp,  String? sessionId,  String? ipType,  String? country,  String? city,  String? type,  int? uniqueIpsTtl,  AppSplit split)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnConfig() when $default != null:
-return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_that.ipType,_that.country,_that.city,_that.type,_that.uniqueIpsTtl,_that.excludedApps);case _:
+return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_that.ipType,_that.country,_that.city,_that.type,_that.uniqueIpsTtl,_that.split);case _:
   return orElse();
 
 }
@@ -187,10 +196,10 @@ return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String config,  String hash,  String? exitIp,  String? sessionId,  String? ipType,  String? country,  String? city,  String? type,  int? uniqueIpsTtl,  List<String> excludedApps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String config,  String hash,  String? exitIp,  String? sessionId,  String? ipType,  String? country,  String? city,  String? type,  int? uniqueIpsTtl,  AppSplit split)  $default,) {final _that = this;
 switch (_that) {
 case _VpnConfig():
-return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_that.ipType,_that.country,_that.city,_that.type,_that.uniqueIpsTtl,_that.excludedApps);case _:
+return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_that.ipType,_that.country,_that.city,_that.type,_that.uniqueIpsTtl,_that.split);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +216,10 @@ return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String config,  String hash,  String? exitIp,  String? sessionId,  String? ipType,  String? country,  String? city,  String? type,  int? uniqueIpsTtl,  List<String> excludedApps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String config,  String hash,  String? exitIp,  String? sessionId,  String? ipType,  String? country,  String? city,  String? type,  int? uniqueIpsTtl,  AppSplit split)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnConfig() when $default != null:
-return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_that.ipType,_that.country,_that.city,_that.type,_that.uniqueIpsTtl,_that.excludedApps);case _:
+return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_that.ipType,_that.country,_that.city,_that.type,_that.uniqueIpsTtl,_that.split);case _:
   return null;
 
 }
@@ -222,7 +231,7 @@ return $default(_that.id,_that.config,_that.hash,_that.exitIp,_that.sessionId,_t
 
 
 class _VpnConfig implements VpnConfig {
-  const _VpnConfig({required this.id, required this.config, required this.hash, this.exitIp, this.sessionId, this.ipType, this.country, this.city, this.type, this.uniqueIpsTtl,  List<String> excludedApps = const <String>[]}): _excludedApps = excludedApps;
+  const _VpnConfig({required this.id, required this.config, required this.hash, this.exitIp, this.sessionId, this.ipType, this.country, this.city, this.type, this.uniqueIpsTtl, this.split = AppSplit.none});
   
 
 @override final  String id;
@@ -235,13 +244,7 @@ class _VpnConfig implements VpnConfig {
 @override final  String? city;
 @override final  String? type;
 @override final  int? uniqueIpsTtl;
- final  List<String> _excludedApps;
-@override@JsonKey() List<String> get excludedApps {
-  if (_excludedApps is EqualUnmodifiableListView) return _excludedApps;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_excludedApps);
-}
-
+@override@JsonKey() final  AppSplit split;
 
 /// Create a copy of VpnConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -253,18 +256,18 @@ _$VpnConfigCopyWith<_VpnConfig> get copyWith => __$VpnConfigCopyWithImpl<_VpnCon
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnConfig&&(identical(other.id, id) || other.id == id)&&(identical(other.config, config) || other.config == config)&&(identical(other.hash, hash) || other.hash == hash)&&(identical(other.exitIp, exitIp) || other.exitIp == exitIp)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.ipType, ipType) || other.ipType == ipType)&&(identical(other.country, country) || other.country == country)&&(identical(other.city, city) || other.city == city)&&(identical(other.type, type) || other.type == type)&&(identical(other.uniqueIpsTtl, uniqueIpsTtl) || other.uniqueIpsTtl == uniqueIpsTtl)&&const DeepCollectionEquality().equals(other.excludedApps, _excludedApps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnConfig&&(identical(other.id, id) || other.id == id)&&(identical(other.config, config) || other.config == config)&&(identical(other.hash, hash) || other.hash == hash)&&(identical(other.exitIp, exitIp) || other.exitIp == exitIp)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.ipType, ipType) || other.ipType == ipType)&&(identical(other.country, country) || other.country == country)&&(identical(other.city, city) || other.city == city)&&(identical(other.type, type) || other.type == type)&&(identical(other.uniqueIpsTtl, uniqueIpsTtl) || other.uniqueIpsTtl == uniqueIpsTtl)&&(identical(other.split, split) || other.split == split));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,config,hash,exitIp,sessionId,ipType,country,city,type,uniqueIpsTtl,const DeepCollectionEquality().hash(_excludedApps));
+    return Object.hash(runtimeType,id,config,hash,exitIp,sessionId,ipType,country,city,type,uniqueIpsTtl,split);
 }
 
 @override
 String toString() {
-    return 'VpnConfig(id: $id, config: $config, hash: $hash, exitIp: $exitIp, sessionId: $sessionId, ipType: $ipType, country: $country, city: $city, type: $type, uniqueIpsTtl: $uniqueIpsTtl, excludedApps: $excludedApps)';
+    return 'VpnConfig(id: $id, config: $config, hash: $hash, exitIp: $exitIp, sessionId: $sessionId, ipType: $ipType, country: $country, city: $city, type: $type, uniqueIpsTtl: $uniqueIpsTtl, split: $split)';
 }
 
 
@@ -275,11 +278,11 @@ abstract mixin class _$VpnConfigCopyWith<$Res> implements $VpnConfigCopyWith<$Re
   factory _$VpnConfigCopyWith(_VpnConfig value, $Res Function(_VpnConfig) _then) = __$VpnConfigCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String config, String hash, String? exitIp, String? sessionId, String? ipType, String? country, String? city, String? type, int? uniqueIpsTtl, List<String> excludedApps
+ String id, String config, String hash, String? exitIp, String? sessionId, String? ipType, String? country, String? city, String? type, int? uniqueIpsTtl, AppSplit split
 });
 
 
-
+@override $AppSplitCopyWith<$Res> get split;
 
 }
 /// @nodoc
@@ -292,7 +295,7 @@ class __$VpnConfigCopyWithImpl<$Res>
 
 /// Create a copy of VpnConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? config = null,Object? hash = null,Object? exitIp = freezed,Object? sessionId = freezed,Object? ipType = freezed,Object? country = freezed,Object? city = freezed,Object? type = freezed,Object? uniqueIpsTtl = freezed,Object? excludedApps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? config = null,Object? hash = null,Object? exitIp = freezed,Object? sessionId = freezed,Object? ipType = freezed,Object? country = freezed,Object? city = freezed,Object? type = freezed,Object? uniqueIpsTtl = freezed,Object? split = null,}) {
   return _then(_VpnConfig(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,config: null == config ? _self.config : config // ignore: cast_nullable_to_non_nullable
@@ -304,12 +307,21 @@ as String?,country: freezed == country ? _self.country : country // ignore: cast
 as String?,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,uniqueIpsTtl: freezed == uniqueIpsTtl ? _self.uniqueIpsTtl : uniqueIpsTtl // ignore: cast_nullable_to_non_nullable
-as int?,excludedApps: null == excludedApps ? _self._excludedApps : excludedApps // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as int?,split: null == split ? _self.split : split // ignore: cast_nullable_to_non_nullable
+as AppSplit,
   ));
 }
 
-
+/// Create a copy of VpnConfig
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AppSplitCopyWith<$Res> get split {
+  
+  return $AppSplitCopyWith<$Res>(_self.split, (value) {
+    return _then(_self.copyWith(split: value));
+  });
+}
 }
 
 // dart format on

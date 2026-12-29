@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "Split tunneling",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "Ajouter une appli",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "Impossible d'ajouter cette appli",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} appli contourne le VPN} other{{count} applis contournent le VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,14 +835,40 @@
   },
   "splitTunnelingBlockNote": "Si « Bloquer les connexions sans VPN » est activé dans les paramètres Android, les applis sélectionnées sont hors ligne.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "Échec de la connexion à cause de tes paramètres de split tunneling. Modifie-les ou désactive le split tunneling.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "Choisis les applis qui contournent le VPN",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "Contournent le VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "Utilisent le VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{Seule {count} appli utilise le VPN} other{Seules {count} applis utilisent le VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "Aucune appli sélectionnée pour l'instant, donc tout utilise le VPN.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "Toutes les autres applis utilisent ta connexion normale et montrent ta véritable adresse IP.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Impossible de charger tes applis",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "Applis sélectionnées",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "Choisis quelles applis utilisent le VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "Les noms des sites sont recherchés via le VPN pour toutes les applis. S'il ne répond plus, elles risquent de ne plus ouvrir de sites jusqu'à ce que tu le déconnectes. Les noms locaux comme router.lan peuvent être introuvables.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "Aucune appli trouvée",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "Non disponible avec OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Nécessite Windows 11 24H2 ou ultérieur",
+  "@splitTunnelingOldWindows": {},
   "splitTunnelingReconnect": "Se reconnecter pour appliquer",
   "@splitTunnelingReconnect": {},
   "splitTunnelingSearch": "Rechercher des applis",

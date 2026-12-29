@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "Dzielone tunelowanie",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "Dodaj aplikację",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "Nie udało się dodać tej aplikacji",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} aplikacja omija VPN} few{{count} aplikacje omijają VPN} many{{count} aplikacji omija VPN} other{{count} aplikacji omija VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,14 +835,40 @@
   },
   "splitTunnelingBlockNote": "Jeśli w ustawieniach Androida włączono „Blokuj połączenia bez VPN”, wybrane aplikacje są offline.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "Nie udało się połączyć z powodu ustawień dzielonego tunelowania. Zmień je lub wyłącz dzielone tunelowanie.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "Wybierz aplikacje, które omijają VPN",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "Omijają VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "Używają VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{Tylko {count} aplikacja używa VPN} few{Tylko {count} aplikacje używają VPN} many{Tylko {count} aplikacji używa VPN} other{Tylko {count} aplikacji używa VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "Nie wybrano jeszcze aplikacji, więc wszystko używa VPN.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "Wszystkie inne aplikacje używają zwykłego połączenia i ujawniają Twój prawdziwy adres IP.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Nie udało się wczytać listy aplikacji",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "Wybrane aplikacje",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "Wybierz, które aplikacje używają VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "Nazwy stron są wyszukiwane przez VPN dla wszystkich aplikacji. Jeśli VPN przestanie odpowiadać, aplikacje mogą nie otwierać stron, dopóki się nie rozłączysz. Nazwy lokalne, takie jak router.lan, mogą nie zostać znalezione.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "Nie znaleziono aplikacji",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "Niedostępne z OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Wymaga Windows 11 24H2 lub nowszego",
+  "@splitTunnelingOldWindows": {},
   "splitTunnelingReconnect": "Połącz ponownie, aby zastosować",
   "@splitTunnelingReconnect": {},
   "splitTunnelingSearch": "Szukaj aplikacji",

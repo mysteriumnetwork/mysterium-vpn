@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "拆分隧道",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "添加应用",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "无法添加此应用",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, other{{count} 个应用不使用 VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,14 +835,40 @@
   },
   "splitTunnelingBlockNote": "如果 Android 设置中开启了“屏蔽未使用 VPN 的所有连接”，所选应用将无法联网。",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "由于拆分隧道设置，无法连接。请更改设置或关闭拆分隧道。",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "选择不使用 VPN 的应用",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "不使用 VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "使用 VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, other{仅 {count} 个应用使用 VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "尚未选择应用，因此全部使用 VPN。",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "其他所有应用都使用你的普通连接，并会暴露你的真实 IP 地址。",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "无法加载你的应用",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "所选应用",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "选择哪些应用使用 VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "所有应用都通过 VPN 查询网站域名。如果 VPN 停止响应，应用可能无法打开网站，直到你断开连接。router.lan 这样的本地域名可能无法找到。",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "未找到应用",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "不适用于 OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "需要 Windows 11 24H2 或更高版本",
+  "@splitTunnelingOldWindows": {},
   "splitTunnelingReconnect": "重新连接以应用更改",
   "@splitTunnelingReconnect": {},
   "splitTunnelingSearch": "搜索应用",

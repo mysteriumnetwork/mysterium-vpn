@@ -5,3 +5,8 @@ class VpnConnectException implements Exception {
   @override
   String toString() => '$message!';
 }
+
+/// The tunnel cannot treat the picked apps as asked, so trying again does not help.
+class SplitTunnelRefusedException extends VpnConnectException {
+  SplitTunnelRefusedException(super.message);
+}

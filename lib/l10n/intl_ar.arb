@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "تقسيم النفق",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "إضافة تطبيق",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "تعذّرت إضافة هذا التطبيق",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, zero{لا تطبيقات تتجاوز VPN} one{تطبيق واحد يتجاوز VPN} two{تطبيقان يتجاوزان VPN} few{{count} تطبيقات تتجاوز VPN} many{{count} تطبيقًا يتجاوز VPN} other{{count} تطبيق يتجاوز VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,14 +835,40 @@
   },
   "splitTunnelingBlockNote": "إذا كان خيار “حظر أي اتصالات بدون شبكة افتراضية خاصة” مفعّلًا في إعدادات Android، فستبقى التطبيقات المحددة بلا اتصال.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "تعذّر الاتصال بسبب إعدادات تقسيم النفق. غيّرها أو أوقف تقسيم النفق.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "اختر التطبيقات التي تتجاوز VPN",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "تتجاوز VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "تستخدم VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, zero{لا تطبيقات تستخدم VPN} one{تطبيق واحد فقط يستخدم VPN} two{تطبيقان فقط يستخدمان VPN} few{{count} تطبيقات فقط تستخدم VPN} many{{count} تطبيقًا فقط يستخدم VPN} other{{count} تطبيق فقط يستخدم VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "لم يتم تحديد أي تطبيقات بعد، لذا فإن كل شيء يستخدم VPN.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "تستخدم كل التطبيقات الأخرى اتصالك العادي وتُظهر عنوان IP الحقيقي الخاص بك.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "تعذّر تحميل تطبيقاتك",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "التطبيقات المحددة",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "اختر أيّ التطبيقات تستخدم VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "يتم البحث عن أسماء مواقع الويب عبر VPN لكل التطبيقات. إذا توقف VPN عن الاستجابة، فقد لا تفتح التطبيقات المواقع إلا بعد قطع الاتصال. وقد لا يُعثر على الأسماء المحلية مثل router.lan.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "لم يتم العثور على تطبيقات",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "غير متاح مع OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "يتطلب Windows 11 24H2 أو أحدث",
+  "@splitTunnelingOldWindows": {},
   "splitTunnelingReconnect": "أعد الاتصال لتطبيق التغييرات",
   "@splitTunnelingReconnect": {},
   "splitTunnelingSearch": "ابحث عن تطبيقات",

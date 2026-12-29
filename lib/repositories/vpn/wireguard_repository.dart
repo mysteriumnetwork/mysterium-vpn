@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
@@ -26,6 +27,10 @@ class WireguardRepository extends BaseVpnRepository {
   final WireguardDart _service;
   final WireguardKeyRepository _wireguardKeyRepository;
   final SplitTunnel Function() _splitTunnel;
+
+  /// One for every listener: another one from the service would take the platform's events away
+  /// from those of the first.
+  late final _statuses = _service.statusStream();
 
   KeyPair? _wireguardKey;
 
@@ -60,19 +65,16 @@ class WireguardRepository extends BaseVpnRepository {
   Future<void> connect({
     required String config,
     String? dnsAddress,
-    List<String> excludedApps = const [],
+    AppSplit split = AppSplit.none,
   }) async {
     try {
       final key = await _getWireguardKey();
       final replaced = config.replaceFirst('%private_key%', key.privateKey);
-      final excluded = excludedAppsOf(config);
-      if (excluded.isNotEmpty) {
-        logger.info('The tunnel leaves out ${excluded.length} apps');
-      }
+      logSplit(split);
       // Not after the connect: one that timed out can still come up.
-      _splitTunnel().onTunnelStart(excluded);
-      await _service
-          .connect(cfg: replaced)
+      _splitTunnel().onTunnelStart(split);
+      Future<void> start() => _service
+          .connect(cfg: withAppSplit(replaced, split))
           .timeout(
             const Duration(seconds: vpnConnectionTimeoutSeconds),
             onTimeout: () {
@@ -81,13 +83,20 @@ class WireguardRepository extends BaseVpnRepository {
               );
             },
           );
+      // The service on Windows can refuse a split after its start was accepted.
+      await (split.apps.isNotEmpty && defaultTargetPlatform == TargetPlatform.windows
+          ? startTunnel(start, engine: 'WireGuard')
+          : start());
     } on TimeoutException {
+      rethrow;
+    } on OperationCancelledException {
+      logger.info('WireGuard connect cancelled by a teardown');
       rethrow;
     } catch (e, stackTrace) {
       // Wrapped below, which drops the stack — so this is the only place it
       // survives. A node refusing a connection is expected, not a crash.
       logger.warning('WireGuard connect failed', e, stackTrace);
-      throw VpnConnectException(e.toString());
+      throw connectFailure(e);
     }
   }
 
@@ -95,6 +104,7 @@ class WireguardRepository extends BaseVpnRepository {
   Future<bool> disconnect() async {
     final status = await currentStatus();
     if (stoppable(status)) {
+      cancelStart();
       await _service.disconnect();
       return true;
     }
@@ -108,7 +118,7 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Stream<VpnConnectionStatus> statusStream() =>
-      _service.statusStream().map((status) => VpnConnectionStatus.fromString(status.name));
+      _statuses.map((status) => VpnConnectionStatus.fromString(status.name));
 
   @override
   Future<VpnConnectionStatus> currentStatus() async {
@@ -161,7 +171,7 @@ class WireguardRepository extends BaseVpnRepository {
   }) async {
     final key = await _getWireguardKey();
     // Before the request, which ends the session a running tunnel uses.
-    final excluded = await _splitTunnel().excludedApps();
+    final split = await _splitTunnel().split(ProtocolType.wireguard);
     final response = await apiService.fetchVpnConfig(
       request: WireguardConnectRequest(
         publicKey: key.publicKey,
@@ -177,9 +187,7 @@ class WireguardRepository extends BaseVpnRepository {
         targetIp: targetIp,
       ),
     );
-    final config = VpnConfig.fromWireguard(response);
-    // Here, not in connect: the config tells whether a running tunnel can be kept.
-    return config.copyWith(config: withExcludedApps(config.config, excluded));
+    return VpnConfig.fromWireguard(response).copyWith(split: split);
   }
 
   @override

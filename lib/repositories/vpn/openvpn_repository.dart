@@ -37,7 +37,7 @@ class OpenVpnRepository extends BaseVpnRepository {
   Future<void> connect({
     required String config,
     String? dnsAddress,
-    List<String> excludedApps = const [],
+    AppSplit split = AppSplit.none,
   }) async {
     try {
       var finalConfig = config;

@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "Túnel dividido",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "Adicionar app",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "Não foi possível adicionar este app",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} app não usa a VPN} other{{count} apps não usam a VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,14 +835,40 @@
   },
   "splitTunnelingBlockNote": "Se “Bloquear conexões sem VPN” estiver ativado nas configurações do Android, os apps selecionados ficam sem conexão.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "Falha ao conectar por causa das configurações de túnel dividido. Mude-as ou desative o túnel dividido.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "Escolha apps que não usam a VPN",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "Não usam a VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "Usam a VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{Só {count} app usa a VPN} other{Só {count} apps usam a VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "Nenhum app selecionado ainda, então tudo usa a VPN.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "Todos os outros apps usam sua conexão normal e mostram seu endereço IP real.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Não foi possível carregar seus apps",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "Apps selecionados",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "Escolha quais apps usam a VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "Os nomes dos sites são consultados através da VPN para todos os apps. Se ela parar de responder, os apps podem não abrir sites até você desconectar. Nomes locais como router.lan podem não ser encontrados.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "Nenhum app encontrado",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "Indisponível com OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Requer o Windows 11 24H2 ou posterior",
+  "@splitTunnelingOldWindows": {},
   "splitTunnelingReconnect": "Reconectar para aplicar",
   "@splitTunnelingReconnect": {},
   "splitTunnelingSearch": "Buscar apps",

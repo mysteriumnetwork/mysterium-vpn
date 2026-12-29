@@ -434,12 +434,24 @@ class S {
     'skipBtn': [],
     'somethingWentWrong': [],
     'splitTunneling': [],
+    'splitTunnelingAdd': [],
+    'splitTunnelingAddError': [],
     'splitTunnelingAppsCount': ['count'],
     'splitTunnelingBlockNote': [],
+    'splitTunnelingConnectError': [],
     'splitTunnelingDesc': [],
+    'splitTunnelingExclude': [],
+    'splitTunnelingInclude': [],
+    'splitTunnelingIncludeCount': ['count'],
+    'splitTunnelingIncludeNone': [],
+    'splitTunnelingIncludeNote': [],
     'splitTunnelingLoadError': [],
+    'splitTunnelingMode': [],
+    'splitTunnelingModesDesc': [],
+    'splitTunnelingNamesNote': [],
     'splitTunnelingNoResults': [],
     'splitTunnelingNotWithOpenVpn': [],
+    'splitTunnelingOldWindows': [],
     'splitTunnelingReconnect': [],
     'splitTunnelingSearch': [],
     'splitTunnelingToggleDesc': [],
@@ -3299,6 +3311,21 @@ class S {
     return Intl.message('Split tunneling', name: 'splitTunneling', desc: '', args: []);
   }
 
+  /// `Add app`
+  String get splitTunnelingAdd {
+    return Intl.message('Add app', name: 'splitTunnelingAdd', desc: '', args: []);
+  }
+
+  /// `Couldn’t add this app`
+  String get splitTunnelingAddError {
+    return Intl.message(
+      'Couldn’t add this app',
+      name: 'splitTunnelingAddError',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count, plural, one{{count} app skips the VPN} other{{count} apps skip the VPN}}`
   String splitTunnelingAppsCount(num count) {
     return Intl.plural(
@@ -3321,11 +3348,63 @@ class S {
     );
   }
 
+  /// `Couldn’t connect because of your split tunneling settings. Change them or turn split tunneling off.`
+  String get splitTunnelingConnectError {
+    return Intl.message(
+      'Couldn’t connect because of your split tunneling settings. Change them or turn split tunneling off.',
+      name: 'splitTunnelingConnectError',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Choose apps that skip the VPN`
   String get splitTunnelingDesc {
     return Intl.message(
       'Choose apps that skip the VPN',
       name: 'splitTunnelingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skip the VPN`
+  String get splitTunnelingExclude {
+    return Intl.message('Skip the VPN', name: 'splitTunnelingExclude', desc: '', args: []);
+  }
+
+  /// `Use the VPN`
+  String get splitTunnelingInclude {
+    return Intl.message('Use the VPN', name: 'splitTunnelingInclude', desc: '', args: []);
+  }
+
+  /// `{count, plural, one{Only {count} app uses the VPN} other{Only {count} apps use the VPN}}`
+  String splitTunnelingIncludeCount(num count) {
+    return Intl.plural(
+      count,
+      one: 'Only $count app uses the VPN',
+      other: 'Only $count apps use the VPN',
+      name: 'splitTunnelingIncludeCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No apps selected yet, so everything uses the VPN.`
+  String get splitTunnelingIncludeNone {
+    return Intl.message(
+      'No apps selected yet, so everything uses the VPN.',
+      name: 'splitTunnelingIncludeNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All other apps use your normal connection and show your real IP address.`
+  String get splitTunnelingIncludeNote {
+    return Intl.message(
+      'All other apps use your normal connection and show your real IP address.',
+      name: 'splitTunnelingIncludeNote',
       desc: '',
       args: [],
     );
@@ -3341,6 +3420,31 @@ class S {
     );
   }
 
+  /// `Selected apps`
+  String get splitTunnelingMode {
+    return Intl.message('Selected apps', name: 'splitTunnelingMode', desc: '', args: []);
+  }
+
+  /// `Choose which apps use the VPN`
+  String get splitTunnelingModesDesc {
+    return Intl.message(
+      'Choose which apps use the VPN',
+      name: 'splitTunnelingModesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Website names are looked up through the VPN for all apps. If it stops responding, apps may not open websites until you disconnect. Local names such as router.lan may not be found.`
+  String get splitTunnelingNamesNote {
+    return Intl.message(
+      'Website names are looked up through the VPN for all apps. If it stops responding, apps may not open websites until you disconnect. Local names such as router.lan may not be found.',
+      name: 'splitTunnelingNamesNote',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `No apps found`
   String get splitTunnelingNoResults {
     return Intl.message('No apps found', name: 'splitTunnelingNoResults', desc: '', args: []);
@@ -3351,6 +3455,16 @@ class S {
     return Intl.message(
       'Not available with OpenVPN',
       name: 'splitTunnelingNotWithOpenVpn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needs Windows 11 24H2 or later`
+  String get splitTunnelingOldWindows {
+    return Intl.message(
+      'Needs Windows 11 24H2 or later',
+      name: 'splitTunnelingOldWindows',
       desc: '',
       args: [],
     );

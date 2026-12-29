@@ -15,6 +15,7 @@ enum VpnErrorType {
   tunnelPermissionRequired,
   apiError,
   favoriteIpUnavailable,
+  splitTunnelRefused,
 }
 
 /// Not const: an equal instance would not notify, so a repeated error would go unseen.
@@ -47,6 +48,7 @@ ConnectFailure connectFailureOf(Object e) {
       UnavailableLocationException() => 'locationUnavailable',
       DeviceLimitReachedException() => 'deviceLimitReached',
       ApiException(kind: ApiErrorKind.tooManyRequests) => 'tooManyRequests',
+      SplitTunnelRefusedException() => 'splitTunnelRefused',
       _ => 'failedToConnect($code)',
     },
     detail: e is TimeoutException ? e.message ?? e.toString() : e.toString(),
@@ -56,6 +58,7 @@ ConnectFailure connectFailureOf(Object e) {
       UnavailableLocationException() ||
       DeviceLimitReachedException() ||
       TunnelCheckFailedException() => null,
+      SplitTunnelRefusedException() => VpnError(VpnErrorType.splitTunnelRefused),
       final ApiException api => VpnError(VpnErrorType.apiError, apiError: api),
       _ => VpnError(VpnErrorType.failedToConnect, errorCode: code),
     },

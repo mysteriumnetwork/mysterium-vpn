@@ -119,17 +119,20 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count) =>
       "${Intl.plural(count, one: '${count} ऐप VPN का इस्तेमाल नहीं करता', other: '${count} ऐप VPN का इस्तेमाल नहीं करते')}";
 
-  static String m40(percent) => "${percent}% की बचत";
+  static String m40(count) =>
+      "${Intl.plural(count, one: 'सिर्फ़ ${count} ऐप VPN का इस्तेमाल करता है', other: 'सिर्फ़ ${count} ऐप VPN का इस्तेमाल करते हैं')}";
 
-  static String m41(percent, planId) => "${planId} प्लान के साथ ${percent}% की बचत";
+  static String m41(percent) => "${percent}% की बचत";
 
-  static String m42(plan) => "${plan} में अपग्रेड करें";
+  static String m42(percent, planId) => "${planId} प्लान के साथ ${percent}% की बचत";
 
-  static String m43(plan) => "${plan} प्लान में अपग्रेड करें";
+  static String m43(plan) => "${plan} में अपग्रेड करें";
 
-  static String m44(location) => "${location} पर स्विच करें";
+  static String m44(plan) => "${plan} प्लान में अपग्रेड करें";
 
-  static String m45(word) => "${word} टाइप करें";
+  static String m45(location) => "${location} पर स्विच करें";
+
+  static String m46(word) => "${word} टाइप करें";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -697,17 +700,41 @@ class MessageLookup extends MessageLookupByLibrary {
       "कुछ गड़बड़ हो गई। कृपया फिर से प्रयास करें!",
     ),
     "splitTunneling": MessageLookupByLibrary.simpleMessage("स्प्लिट टनलिंग"),
+    "splitTunnelingAdd": MessageLookupByLibrary.simpleMessage("ऐप जोड़ें"),
+    "splitTunnelingAddError": MessageLookupByLibrary.simpleMessage("यह ऐप नहीं जोड़ा जा सका"),
     "splitTunnelingAppsCount": m39,
     "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
       "अगर Android सेटिंग में “बिना VPN वाले कनेक्शन ब्लॉक करें” चालू है, तो चुने गए ऐप ऑफ़लाइन हो जाते हैं।",
     ),
+    "splitTunnelingConnectError": MessageLookupByLibrary.simpleMessage(
+      "आपकी स्प्लिट टनलिंग सेटिंग्स की वजह से कनेक्ट नहीं हो सका। इन्हें बदलें या स्प्लिट टनलिंग बंद करें।",
+    ),
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage(
       "VPN का इस्तेमाल न करने वाले ऐप चुनें",
     ),
+    "splitTunnelingExclude": MessageLookupByLibrary.simpleMessage("VPN का इस्तेमाल नहीं करते"),
+    "splitTunnelingInclude": MessageLookupByLibrary.simpleMessage("VPN का इस्तेमाल करते हैं"),
+    "splitTunnelingIncludeCount": m40,
+    "splitTunnelingIncludeNone": MessageLookupByLibrary.simpleMessage(
+      "अभी कोई ऐप नहीं चुना गया है, इसलिए सब कुछ VPN का इस्तेमाल करता है।",
+    ),
+    "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
+      "बाकी सभी ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं और आपका असली IP पता दिखाते हैं।",
+    ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("आपके ऐप लोड नहीं हो सके"),
+    "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("चुने गए ऐप"),
+    "splitTunnelingModesDesc": MessageLookupByLibrary.simpleMessage(
+      "चुनें कि कौन से ऐप VPN का इस्तेमाल करें",
+    ),
+    "splitTunnelingNamesNote": MessageLookupByLibrary.simpleMessage(
+      "सभी ऐप के लिए वेबसाइटों के नाम VPN के ज़रिए खोजे जाते हैं। अगर VPN जवाब देना बंद कर दे, तो आपके डिस्कनेक्ट करने तक ऐप शायद वेबसाइटें न खोल पाएँ। router.lan जैसे लोकल नाम शायद न मिलें।",
+    ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("कोई ऐप नहीं मिला"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
       "OpenVPN के साथ उपलब्ध नहीं",
+    ),
+    "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
+      "Windows 11 24H2 या उसके बाद का वर्शन चाहिए",
     ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "लागू करने के लिए फिर से कनेक्ट करें",
@@ -832,8 +859,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "एक सामान्य घरेलू उपयोगकर्ता की तरह दिखें, जिससे आप स्ट्रीमिंग सेवाओं तक पहुँच पाएँ और VPN डिटेक्शन से बच सकें।",
     ),
-    "subscriptionPlanSavePercent": m40,
-    "subscriptionPlanSaveWith": m41,
+    "subscriptionPlanSavePercent": m41,
+    "subscriptionPlanSaveWith": m42,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("सर्वर"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("समर्थित देश"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN प्रोटोकॉल"),
@@ -845,15 +872,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("आपकी सदस्यता फिर से सक्रिय है।"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("अपग्रेड करें"),
-    "subscriptionUpgradeCTA": m42,
+    "subscriptionUpgradeCTA": m43,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7,500+ आवासीय IPs तक पहुँच के लिए",
     ),
-    "subscriptionUpgradeModalTitle": m43,
+    "subscriptionUpgradeModalTitle": m44,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("सभी प्लान देखें"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("सत्यापन दोबारा करें"),
     "subscripton": MessageLookupByLibrary.simpleMessage("सदस्यता"),
-    "switchToLocationBtn": m44,
+    "switchToLocationBtn": m45,
     "system": MessageLookupByLibrary.simpleMessage("सिस्टम"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("इंटरनेट को वापस पाएँ।"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("नियम और शर्तें"),
@@ -921,7 +948,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN टनल शुरू करने के लिए आपको अनुमति देनी होगी।",
     ),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("टनल सेटअप करते समय एक त्रुटि हुई"),
-    "typeDelete": m45,
+    "typeDelete": m46,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("अपना फ़ीडबैक यहाँ लिखें…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN पर स्विच करें"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

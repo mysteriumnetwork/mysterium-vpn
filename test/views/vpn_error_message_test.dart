@@ -42,6 +42,13 @@ void main() {
     );
   });
 
+  test('a refused split points to its settings', () {
+    expect(
+      vpnErrorMessage(VpnError(VpnErrorType.splitTunnelRefused)),
+      S.current.splitTunnelingConnectError,
+    );
+  });
+
   test('a request failure without its exception falls back to the generic message', () {
     expect(vpnErrorMessage(VpnError(VpnErrorType.apiError)), S.current.somethingWentWrong);
   });

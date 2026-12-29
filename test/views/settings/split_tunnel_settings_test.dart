@@ -8,9 +8,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/mockito.dart';
+import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/keys.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
@@ -29,9 +31,11 @@ import '../../support/test_localizations.dart';
 import '../../support/test_prefs.dart';
 
 const _apps = [
-  InstalledApp(packageName: 'com.bank', name: 'Bank'),
-  InstalledApp(packageName: 'com.maps', name: 'Maps'),
+  InstalledApp(id: 'com.bank', name: 'Bank'),
+  InstalledApp(id: 'com.maps', name: 'Maps'),
 ];
+
+const _split = AppSplit(mode: SplitTunnelMode.exclude, apps: ['com.bank']);
 
 void main() {
   const page = CustomScrollView(slivers: [SplitTunnelSettings()]);
@@ -51,7 +55,7 @@ void main() {
   late Observable<bool> connected;
   late Observable<bool> flag;
 
-  SplitTunnelStore createStore() {
+  SplitTunnelStore createStore({SplitTunnelPlatform platform = SplitTunnelPlatform.android}) {
     final store = SplitTunnelStore(
       settings: LocalConnectionSettingsRepository(db: db, prefs: prefs),
       installedApps: installedApps,
@@ -60,11 +64,24 @@ void main() {
       authSessionStore: authSessionStore,
       analyticsStore: MockAnalyticsStore(),
       logger: MockTalker(),
-      isAndroid: true,
+      platform: platform,
     );
     addTearDown(store.disposeStore);
     return store;
   }
+
+  /// With the settings and the apps in, which a change made earlier would not survive.
+  Future<SplitTunnelStore> loadStore([
+    SplitTunnelPlatform platform = SplitTunnelPlatform.android,
+  ]) async {
+    final store = createStore(platform: platform);
+    await asyncWhen((_) => store.loaded);
+    await store.loadApps();
+    return store;
+  }
+
+  void stubApps(List<InstalledApp> apps) =>
+      when(installedApps.list(picked: anyNamed('picked'))).thenAnswer((_) async => apps);
 
   setUp(() async {
     db = splitTunnelDb();
@@ -80,9 +97,12 @@ void main() {
     connected = Observable(false);
     flag = Observable(true);
 
-    when(installedApps.launchable()).thenAnswer((_) async => _apps);
-    when(installedApps.installed(any))
-        .thenAnswer((call) async => call.positionalArguments.single as List<String>);
+    stubApps(_apps);
+    when(installedApps.programs(any)).thenAnswer(
+      (call) async => {
+        for (final id in call.positionalArguments.single as Iterable<String>) id: [id],
+      },
+    );
     when(installedApps.icon(any, size: anyNamed('size'))).thenAnswer((_) async => null);
     when(protocolStore.protocol).thenReturn(ProtocolType.wireguard);
     when(vpnStore.isConnected).thenAnswer((_) => connected.value);
@@ -94,16 +114,12 @@ void main() {
 
     remoteConfig = MockRemoteConfigStore();
     when(remoteConfig.splitTunnelingEnabled).thenAnswer((_) => flag.value);
-    store = createStore();
-    await pumpEventQueue();
+    store = await loadStore();
   });
 
   /// More apps than fit on a screen.
-  void stubManyApps() => when(installedApps.launchable()).thenAnswer(
-    (_) async => [
-      for (var i = 0; i < 40; i++) InstalledApp(packageName: 'com.app$i', name: 'App $i'),
-    ],
-  );
+  void stubManyApps() =>
+      stubApps([for (var i = 0; i < 40; i++) InstalledApp(id: 'com.app$i', name: 'App $i')]);
 
   Future<void> pump(
     WidgetTester tester,
@@ -129,6 +145,7 @@ void main() {
           loggerPOD.overrideWithValue(MockTalker()),
         ],
         child: MaterialApp(
+          scaffoldMessengerKey: snackbarKey,
           theme: DesignSystem.lightTheme,
           locale: testLocale,
           localizationsDelegates: testLocalizationsDelegates,
@@ -184,6 +201,45 @@ void main() {
       verifyNever(tabsStore.openSettingsSubPage(any));
     });
 
+    testWidgets('on a Windows that is too old it says what it takes', (tester) async {
+      store = createStore(platform: SplitTunnelPlatform.oldWindows);
+      await pump(tester, card);
+
+      expect(find.text(S.current.splitTunnelingOldWindows), findsOneWidget);
+      expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
+      await tester.tap(find.byKey(K.splitTunnelCard), warnIfMissed: false);
+      verifyNever(tabsStore.openSettingsSubPage(any));
+    });
+
+    testWidgets('on Windows it is not there for VLESS', (tester) async {
+      store = createStore(platform: SplitTunnelPlatform.windows);
+      when(protocolStore.protocol).thenReturn(ProtocolType.vless);
+      await pump(tester, card);
+
+      expect(find.text(S.current.notAvailableMsg), findsOneWidget);
+      expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
+    });
+
+    testWidgets('on Windows it tells what the picked apps do', (tester) async {
+      store = await loadStore(SplitTunnelPlatform.windows);
+      await store.setEnabled(value: true);
+      await pump(tester, card);
+      expect(find.text(S.current.splitTunnelingModesDesc), findsOneWidget);
+
+      await store.toggleApp('com.bank');
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingAppsCount(1)), findsOneWidget);
+
+      await store.setMode(SplitTunnelMode.include);
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingModesDesc), findsOneWidget);
+
+      await store.toggleApp('com.bank');
+      await store.toggleApp('com.maps');
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingIncludeCount(2)), findsOneWidget);
+    });
+
     testWidgets('does not open while signed out', (tester) async {
       when(authSessionStore.isAuthenticated).thenReturn(false);
       await pump(tester, card);
@@ -216,7 +272,7 @@ void main() {
       await pump(tester, settings);
       expectCard(shown: false);
 
-      store.onTunnelStart(const ['com.bank']);
+      store.onTunnelStart(_split);
       await tester.pumpAndSettle();
       expectCard(shown: false, reason: 'the tunnel is not up');
 
@@ -227,7 +283,7 @@ void main() {
       await tester.tap(find.byKey(K.splitTunnelCard));
       verify(tabsStore.openSettingsSubPage(SettingCategory.splitTunneling)).called(1);
 
-      store.onTunnelStart(const []);
+      store.onTunnelStart(AppSplit.none);
       await tester.pumpAndSettle();
       expectCard(shown: false, reason: 'everything goes through the VPN');
     });
@@ -236,7 +292,7 @@ void main() {
       flag.value = false;
       when(protocolStore.protocol).thenReturn(ProtocolType.openvpn);
       // By the last WireGuard tunnel.
-      store.onTunnelStart(const ['com.bank']);
+      store.onTunnelStart(_split);
       connected.value = true;
       await pump(tester, settings);
       expectCard(shown: false);
@@ -254,6 +310,8 @@ void main() {
       expect(find.text('Bank'), findsOneWidget);
       expect(find.text('Maps'), findsOneWidget);
       expect(find.text(S.current.splitTunnelingBlockNote), findsOneWidget);
+      expect(find.byKey(K.splitTunnelModeCard), findsNothing);
+      expect(find.byKey(K.splitTunnelAdd), findsNothing);
     });
 
     testWidgets('tapping an app picks it', (tester) async {
@@ -307,6 +365,26 @@ void main() {
       }
     });
 
+    testWidgets('a screen reader hears the name of an app and whether it is picked', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await store.setEnabled(value: true);
+      await store.toggleApp('com.bank');
+      await pump(tester, page);
+      await tester.tap(find.byType(SearchField));
+
+      for (final (name, picked) in [('Bank', true), ('Maps', false)]) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(find.text(name)),
+          isSemantics(label: name, hasCheckedState: true, isChecked: picked, isFocused: true),
+        );
+      }
+      semantics.dispose();
+    });
+
     testWidgets('search narrows the list and says when nothing matches', (tester) async {
       await store.setEnabled(value: true);
       await pump(tester, page);
@@ -322,9 +400,7 @@ void main() {
     });
 
     testWidgets('search finds a package name in any case', (tester) async {
-      when(installedApps.launchable()).thenAnswer(
-        (_) async => const [InstalledApp(packageName: 'com.Example.Wallet', name: 'Coins')],
-      );
+      stubApps(const [InstalledApp(id: 'com.Example.Wallet', name: 'Coins')]);
       await store.setEnabled(value: true);
       await pump(tester, page);
 
@@ -349,12 +425,13 @@ void main() {
     });
 
     testWidgets('a failed list can be retried', (tester) async {
-      when(installedApps.launchable()).thenAnswer((_) => Future.error(StateError('no')));
+      when(installedApps.list(picked: anyNamed('picked')))
+          .thenAnswer((_) => Future.error(StateError('no')));
       await store.setEnabled(value: true);
       await pump(tester, page);
       expect(find.text(S.current.splitTunnelingLoadError), findsOneWidget);
 
-      when(installedApps.launchable()).thenAnswer((_) async => _apps);
+      stubApps(_apps);
       await tester.tap(find.text(S.current.retryBtn));
       await tester.pumpAndSettle();
       expect(find.text('Bank'), findsOneWidget);
@@ -372,12 +449,200 @@ void main() {
     });
   });
 
+  group('SplitTunnelSettings on Windows', () {
+    const desktop = Size(900, 800);
+    const firefox = InstalledApp(
+      id: r'C:\Program Files\Mozilla\ff.exe',
+      name: 'Firefox',
+      programs: [r'C:\Program Files\Mozilla\*'],
+    );
+    const tool = InstalledApp(id: r'D:\tools\tool.exe', name: 'The Tool', file: 'tool.exe');
+
+    setUp(() async {
+      stubApps(const [firefox, tool]);
+      store = await loadStore(SplitTunnelPlatform.windows);
+      await store.setEnabled(value: true);
+    });
+
+    Finder option(SplitTunnelMode mode) => find.byKey(Key('splitTunnelModeOption_${mode.name}'));
+
+    testWidgets('the picked apps can be the only ones that use the VPN', (tester) async {
+      await store.toggleApp(tool.id);
+      await pump(tester, page, size: desktop);
+      expect(find.text(S.current.splitTunnelingExclude), findsOneWidget);
+      expect(find.byType(MinimalAlert), findsNothing);
+
+      await tester.tap(find.text(S.current.splitTunnelingExclude));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.current.splitTunnelingInclude).last);
+      await tester.pumpAndSettle();
+      expect(store.mode, SplitTunnelMode.include);
+      expect(find.text(S.current.splitTunnelingIncludeNone), findsOneWidget);
+
+      await tester.tap(find.text('Firefox'));
+      await tester.pumpAndSettle();
+      expect(store.selected, {firefox.id});
+      expect(find.textContaining(S.current.splitTunnelingIncludeNote), findsOneWidget);
+      expect(find.textContaining(S.current.splitTunnelingNamesNote), findsOneWidget);
+    });
+
+    testWidgets('not everything uses the VPN before a tunnel with a split is gone', (tester) async {
+      await store.setMode(SplitTunnelMode.include);
+      await store.toggleApp(firefox.id);
+      store.onTunnelStart(await store.split(ProtocolType.wireguard));
+      connected.value = true;
+      await pump(tester, page, size: desktop);
+
+      await tester.tap(find.text('Firefox'));
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingIncludeNone), findsNothing);
+      expect(find.text(S.current.splitTunnelingReconnect), findsOneWidget);
+
+      store.onTunnelStart(AppSplit.none);
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingIncludeNone), findsOneWidget);
+    });
+
+    testWidgets('a kill switch is no matter of a VPN for the picked apps only', (tester) async {
+      await pump(tester, const ConnectionSettings(), size: desktop);
+      expect(find.text(S.current.killSwitch), findsOneWidget);
+
+      await store.setMode(SplitTunnelMode.include);
+      await store.toggleApp(firefox.id);
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.killSwitch), findsNothing);
+    });
+
+    testWidgets('a narrow window has a sheet for that', (tester) async {
+      await pump(tester, page);
+      await tester.tap(find.byKey(K.splitTunnelModeCard));
+      await tester.pumpAndSettle();
+      expect(find.byKey(K.splitTunnelModeSheet), findsOneWidget);
+
+      await tester.tap(option(SplitTunnelMode.include));
+      await tester.pumpAndSettle();
+      expect(store.mode, SplitTunnelMode.include);
+    });
+
+    testWidgets('a program picked by hand shows its file', (tester) async {
+      await pump(tester, page, size: desktop);
+      expect(find.text('tool.exe'), findsOneWidget);
+      expect(find.text('ff.exe'), findsNothing);
+    });
+
+    testWidgets('search finds a file but not a folder', (tester) async {
+      await pump(tester, page, size: desktop);
+      Future<void> search(String text) async {
+        await tester.enterText(find.byType(EditableText), text);
+        await tester.pumpAndSettle();
+      }
+
+      await search('ff.exe');
+      expect(find.text('Firefox'), findsOneWidget);
+      await search('mozilla');
+      expect(find.text(S.current.splitTunnelingNoResults), findsOneWidget);
+    });
+
+    testWidgets('the search field stays where it was clicked', (tester) async {
+      stubManyApps();
+      await pump(tester, page, size: desktop);
+      final field = tester.getTopLeft(find.byType(SearchField));
+
+      await tester.enterText(find.byType(EditableText), 'App');
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(SearchField)), field);
+    });
+
+    testWidgets('a program can be added', (tester) async {
+      const added = InstalledApp(id: r'D:\new.exe', name: 'Something new', file: 'new.exe');
+      final answer = Completer<InstalledApp?>();
+      when(installedApps.pickProgram(picked: anyNamed('picked'))).thenAnswer((_) => answer.future);
+      await pump(tester, page, size: desktop);
+      await tester.enterText(find.byType(EditableText), 'firefox');
+      await tester.pumpAndSettle();
+      ButtonSecondary button() => tester.widget(find.byKey(K.splitTunnelAdd));
+
+      await tester.tap(find.byKey(K.splitTunnelAdd));
+      await tester.pump();
+      expect(button().onPressed, isNull, reason: 'one dialog is enough');
+
+      answer.complete(added);
+      await tester.pumpAndSettle();
+      expect(button().onPressed, isNotNull);
+      expect(store.selected, {added.id});
+      expect(find.text('Something new'), findsOneWidget, reason: 'the search does not hide it');
+      expect(find.text('The Tool'), findsOneWidget);
+    });
+
+    testWidgets('a keyboard gets through all apps before the button', (tester) async {
+      stubManyApps();
+      when(tabsStore.selected).thenReturn(HomeTab.settings);
+      when(tabsStore.settingsSubPage).thenReturn(SettingCategory.splitTunneling);
+      connected.value = true;
+      await pump(tester, const SettingsDesktopRightPanel(), size: desktop);
+      await tester.tap(find.byType(SearchField));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+
+      for (var i = 0; i < 20; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+      }
+      expect(store.selected, {for (var i = 0; i < 20; i++) 'com.app$i'});
+      verifyNever(vpnStore.reconnectSession());
+    });
+
+    testWidgets('a program can be added once the list is there', (tester) async {
+      when(installedApps.list(picked: anyNamed('picked')))
+          .thenAnswer((_) => Future.error(StateError('no')));
+      await pump(tester, page, size: desktop);
+      ButtonSecondary button() => tester.widget(find.byKey(K.splitTunnelAdd));
+      expect(button().onPressed, isNull);
+
+      stubApps(const [firefox, tool]);
+      await tester.tap(find.text(S.current.retryBtn));
+      await tester.pumpAndSettle();
+      expect(button().onPressed, isNotNull);
+    });
+
+    testWidgets('a program that cannot be added is told, and one not chosen is not', (
+      tester,
+    ) async {
+      await pump(tester, page, size: desktop);
+      await tester.enterText(find.byType(EditableText), 'fire');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(K.splitTunnelAdd));
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingAddError), findsNothing);
+
+      when(installedApps.pickProgram(picked: anyNamed('picked')))
+          .thenAnswer((_) => Future.error(const UnsuitableProgram()));
+      await tester.tap(find.byKey(K.splitTunnelAdd));
+      await tester.pumpAndSettle();
+      expect(find.text(S.current.splitTunnelingAddError), findsOneWidget);
+      expect(find.text('fire'), findsOneWidget, reason: 'the search goes on');
+    });
+
+    testWidgets('is locked where Windows is too old', (tester) async {
+      store = createStore(platform: SplitTunnelPlatform.oldWindows);
+      await pump(tester, page, size: desktop);
+
+      final toggle = tester.widget<Switch>(find.byKey(K.splitTunnelSwitch));
+      expect(toggle.onChanged, isNull);
+      expect(toggle.value, isFalse);
+      expect(find.text(S.current.splitTunnelingOldWindows), findsOneWidget);
+      expect(find.byKey(K.splitTunnelModeCard), findsNothing);
+      expect(find.text('Firefox'), findsNothing);
+    });
+  });
+
   testWidgets('without the remote flag the page only puts the apps back into the VPN', (
     tester,
   ) async {
     await store.toggleApp('com.bank');
     await store.setEnabled(value: true);
-    store.onTunnelStart(const ['com.bank']);
+    store.onTunnelStart(_split);
     connected.value = true;
     await pump(tester, const SplitTunnelPage(header: SizedBox(), padding: EdgeInsets.zero));
     Switch toggle() => tester.widget(find.byKey(K.splitTunnelSwitch));
@@ -392,7 +657,7 @@ void main() {
 
     await tester.tap(find.byKey(K.splitTunnelReconnect));
     verify(vpnStore.reconnectSession()).called(1);
-    store.onTunnelStart(const []);
+    store.onTunnelStart(AppSplit.none);
     await tester.pumpAndSettle();
     expect(find.byKey(K.splitTunnelReconnect), findsNothing);
 
@@ -442,8 +707,8 @@ void main() {
 
     testWidgets('also when it was tapped before the apps were in', (tester) async {
       final apps = Completer<List<InstalledApp>>();
-      final all = await installedApps.launchable();
-      when(installedApps.launchable()).thenAnswer((_) => apps.future);
+      final all = await installedApps.list();
+      when(installedApps.list(picked: anyNamed('picked'))).thenAnswer((_) => apps.future);
       await pump(tester, page, size: const Size(360, 640), settle: false);
       await tester.tap(find.byType(SearchField));
       openKeyboard(tester);
@@ -509,18 +774,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(works(tester), isTrue);
 
-      store.onTunnelStart(const ['com.bank']);
+      store.onTunnelStart(_split);
       await tester.pumpAndSettle();
       expect(works(tester), isFalse);
     });
 
     testWidgets('switching off is something to apply too', (tester) async {
       connected.value = true;
-      store.onTunnelStart(const ['com.bank']);
+      store.onTunnelStart(_split);
       await pump(tester, const SplitTunnelReconnectBar());
       expect(works(tester), isTrue);
 
-      store.onTunnelStart(const []);
+      store.onTunnelStart(AppSplit.none);
       await tester.pumpAndSettle();
       expect(find.byKey(K.splitTunnelReconnect), findsNothing);
     });
@@ -572,7 +837,12 @@ void main() {
         findsWidgets,
       );
 
-      store.onTunnelStart(const ['com.bank']);
+      // The spinner takes no clicks, but a keyboard still gets there.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      store.onTunnelStart(_split);
       runInAction(() => connected.value = true);
       reconnect.complete();
       await tester.pumpAndSettle();

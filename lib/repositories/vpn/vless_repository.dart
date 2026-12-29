@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/env.dart';
@@ -10,20 +9,12 @@ import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
 import 'package:mysterium_vpn/repositories/vpn/split_tunnel.dart';
 import 'package:vless_dart/vless_dart.dart';
-import 'package:vless_dart/vpn_status.dart';
 import 'package:vpn_api/vpn_api.dart';
 
 /// VLESS over the `/connection/connect-vless` endpoint, tunnelled by
 /// `vless_dart`'s packet tunnel extension.
 /// Warn once the extension passes this; iOS jetsam kills it around 50 MB.
 const _footprintWarnBytes = 40 * 1024 * 1024;
-
-class _TunnelDidNotStart implements Exception {
-  const _TunnelDidNotStart();
-
-  @override
-  String toString() => 'the VLESS tunnel stopped before it came up';
-}
 
 class VlessRepository extends BaseVpnRepository {
   VlessRepository({
@@ -48,9 +39,6 @@ class VlessRepository extends BaseVpnRepository {
   /// error with a snackbar and a crash report.
   bool _connectCancelled = false;
 
-  /// The wait [connect] is in, which [disconnect] ends without the platform's help.
-  Completer<void>? _outcome;
-
   @override
   Future<void> init() async {
     await _service.initialize(
@@ -69,20 +57,22 @@ class VlessRepository extends BaseVpnRepository {
   Future<void> connect({
     required String config,
     String? dnsAddress,
-    List<String> excludedApps = const [],
+    AppSplit split = AppSplit.none,
   }) async {
     _connectPending = true;
     _connectCancelled = false;
     try {
-      if (excludedApps.isNotEmpty) {
-        logger.info('The tunnel leaves out ${excludedApps.length} apps');
-      }
+      logSplit(split);
       // Not after the connect: the tunnel comes up in its own process, even without the app.
-      _splitTunnel().onTunnelStart(excludedApps);
+      _splitTunnel().onTunnelStart(split);
       // The `vless://` URI carries no resolver, so unlike WireGuard and OpenVPN
       // the selection cannot come back from the API: it is applied here or not
       // at all, and the content blockers are exactly this selection.
-      await _startTunnel(config, dnsAddress, excludedApps);
+      await startTunnel(
+        () => _service.connect(config, dnsAddress: dnsAddress, excludedApps: split.apps),
+        stop: _service.disconnect,
+        engine: 'VLESS',
+      );
     } on TimeoutException {
       rethrow;
     } catch (e, stackTrace) {
@@ -94,60 +84,9 @@ class VlessRepository extends BaseVpnRepository {
       // is the only place it survives. A node refusing a connection is
       // expected, so it is a warning rather than a crash report.
       logger.warning('VLESS connect failed', e, stackTrace);
-      throw VpnConnectException(e.toString());
+      throw connectFailure(e);
     } finally {
       _connectPending = false;
-    }
-  }
-
-  /// The plugin answers on start requested; the outcome is on the status stream.
-  Future<void> _startTunnel(String config, String? dnsAddress, List<String> excludedApps) async {
-    final outcome = _outcome = Completer<void>();
-    // A failure can land before anything awaits it.
-    outcome.future.ignore();
-    void fail(Object error) {
-      if (!outcome.isCompleted) {
-        outcome.completeError(error);
-      }
-    }
-
-    var starting = false;
-    final statuses = _service.statusStream().listen(
-      (status) {
-        if (outcome.isCompleted) {
-          return;
-        }
-        if (status == ConnectionStatus.connected) {
-          outcome.complete();
-        } else if (status == ConnectionStatus.connecting) {
-          starting = true;
-        } else if (status == ConnectionStatus.disconnected && starting) {
-          fail(const _TunnelDidNotStart());
-        }
-      },
-      // Why a start failed, ahead of its disconnected; iOS before 16 sends no reason.
-      onError: fail,
-    );
-    // Not awaited: a teardown has to be able to end the wait before it answers.
-    unawaited(
-      _service
-          .connect(config, dnsAddress: dnsAddress, excludedApps: excludedApps)
-          .then((_) {}, onError: fail),
-    );
-    try {
-      await outcome.future.timeout(
-        const Duration(seconds: vpnConnectionTimeoutSeconds),
-        onTimeout: () {
-          // Left starting, it could come up after the error was shown.
-          unawaited(_service.disconnect().catchError((Object _) {}));
-          throw TimeoutException(
-            'VLESS connection timed out after $vpnConnectionTimeoutSeconds seconds',
-          );
-        },
-      );
-    } finally {
-      unawaited(statuses.cancel());
-      _outcome = null;
     }
   }
 
@@ -162,11 +101,7 @@ class VlessRepository extends BaseVpnRepository {
     }
     _connectCancelled = cancellingConnect;
     if (cancellingConnect) {
-      // Not left to the stream: Android reports `connected` before it stops.
-      final outcome = _outcome;
-      if (outcome != null && !outcome.isCompleted) {
-        outcome.completeError(OperationCancelledException());
-      }
+      cancelStart();
     }
     await _service.disconnect();
     return true;
@@ -239,7 +174,7 @@ class VlessRepository extends BaseVpnRepository {
     String? targetIp,
   }) async {
     // Before the request, which ends the session a running tunnel uses.
-    final excluded = await _splitTunnel().excludedApps();
+    final split = await _splitTunnel().split(ProtocolType.vless);
     final response = await apiService.fetchVlessConfig(
       request: VlessConnectRequest(
         countryOriginate: countryOriginate,
@@ -254,7 +189,7 @@ class VlessRepository extends BaseVpnRepository {
         targetIp: targetIp,
       ),
     );
-    return VpnConfig.fromVless(response).copyWith(excludedApps: excluded);
+    return VpnConfig.fromVless(response).copyWith(split: split);
   }
 
   @override
