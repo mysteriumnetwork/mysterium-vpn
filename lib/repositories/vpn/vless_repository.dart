@@ -69,7 +69,12 @@ class VlessRepository extends BaseVpnRepository {
       // the selection cannot come back from the API: it is applied here or not
       // at all, and the content blockers are exactly this selection.
       await startTunnel(
-        () => _service.connect(config, dnsAddress: dnsAddress, excludedApps: split.apps),
+        () => _service.connect(
+          config,
+          dnsAddress: dnsAddress,
+          excludedApps: split.mode == SplitTunnelMode.exclude ? split.apps : const [],
+          includedApps: split.mode == SplitTunnelMode.include ? split.apps : const [],
+        ),
         stop: _service.disconnect,
         engine: 'VLESS',
       );

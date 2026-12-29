@@ -221,15 +221,6 @@ void main() {
       verifyNever(tabsStore.openSettingsSubPage(any));
     });
 
-    testWidgets('on Windows it is not there for VLESS', (tester) async {
-      store = createStore(platform: SplitTunnelPlatform.windows);
-      when(protocolStore.protocol).thenReturn(ProtocolType.vless);
-      await pump(tester, card);
-
-      expect(find.text(S.current.notAvailableMsg), findsOneWidget);
-      expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
-    });
-
     testWidgets('on Windows it tells what the picked apps do', (tester) async {
       store = await loadStore(SplitTunnelPlatform.windows);
       await store.setEnabled(value: true);

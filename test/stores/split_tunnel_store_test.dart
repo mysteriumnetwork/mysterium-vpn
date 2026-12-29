@@ -117,11 +117,9 @@ void main() {
         };
       }
 
-      expect(await supported(SplitTunnelPlatform.android), {
-        ProtocolType.wireguard,
-        ProtocolType.vless,
-      });
-      expect(await supported(SplitTunnelPlatform.windows), {ProtocolType.wireguard});
+      for (final platform in [SplitTunnelPlatform.android, SplitTunnelPlatform.windows]) {
+        expect(await supported(platform), {ProtocolType.wireguard, ProtocolType.vless});
+      }
       expect(await supported(SplitTunnelPlatform.oldWindows), isEmpty);
     });
 
