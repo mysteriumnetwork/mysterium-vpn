@@ -134,7 +134,8 @@ class HomeMap extends HookConsumerWidget {
     useReaction(
       () => vpnStore.location,
       (location) {
-        if (location == null) {
+        // Only a connect settles the pick; an exit can also move by itself.
+        if (location == null || !vpnStore.isLoading) {
           return;
         }
         handleClearSelectedLocation();

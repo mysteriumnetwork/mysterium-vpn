@@ -114,6 +114,34 @@ void main() {
     });
   });
 
+  group('connectionInfo', () {
+    test('returns the state of the connection', () async {
+      final info = ConnectionInfoResponse(
+        active: true,
+        location: ConnectionInfoResponseLocation(
+          ip: '203.0.113.7',
+          country: 'DE',
+          city: 'berlin',
+          nodeType: 'residential',
+        ),
+      );
+      final token = CancelToken();
+      when(connection.connectionInfo(cancelToken: token))
+          .thenAnswer((_) async => response(200, info));
+
+      expect(await service.connectionInfo(cancelToken: token), info);
+    });
+
+    test('throws when the body is empty', () async {
+      when(connection.connectionInfo()).thenAnswer(
+        (_) async =>
+            Response<ConnectionInfoResponse>(requestOptions: RequestOptions(), statusCode: 200),
+      );
+
+      await expectLater(service.connectionInfo(), throwsA(isA<Exception>()));
+    });
+  });
+
   group('marketing contact', () {
     test('createMarketingContact delegates with country', () async {
       when(email.createContactRequest(createContactRequest: anyNamed('createContactRequest')))

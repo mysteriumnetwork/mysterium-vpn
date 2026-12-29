@@ -16,12 +16,14 @@ void main() {
     late MockConnectionsLimitStore mockConnectionsLimitStore;
 
     late MockUpdateAvailableStore mockUpdateAvailableStore;
+    late MockVpnStore mockVpnStore;
 
     setUp(() async {
       mockPrompts = MockPromptsRepository();
       mockSubscriptionStore = MockSubscriptionStore();
       mockAuthSessionStore = MockAuthSessionStore();
       mockConnectionsLimitStore = MockConnectionsLimitStore();
+      mockVpnStore = MockVpnStore();
 
       when(mockPrompts.shownBanners()).thenAnswer((_) async => <BannerType>[]);
       mockUpdateAvailableStore = MockUpdateAvailableStore();
@@ -36,11 +38,24 @@ void main() {
         mockAuthSessionStore,
         mockConnectionsLimitStore,
         mockUpdateAvailableStore,
+        mockVpnStore,
       );
     });
 
+    void endSession() {
+      when(mockVpnStore.isConnected).thenReturn(true);
+      when(mockVpnStore.vpnConnection).thenReturn(
+        const VpnConnection(
+          connectionIP: '2.2.2.2',
+          location: VPNLocation.closest,
+          sessionEnded: true,
+        ),
+      );
+    }
+
     group('banners', () {
       test('returns all banners when no banners are shown and not subscribed', () async {
+        endSession();
         when(mockSubscriptionStore.isSubscribed).thenReturn(false);
         when(mockUpdateAvailableStore.appUpdateAvailable).thenReturn(true);
         when(mockConnectionsLimitStore.connectionLimitReached).thenReturn(true);
@@ -60,6 +75,7 @@ void main() {
       });
 
       test('excludes shown banners from the list', () async {
+        endSession();
         when(mockSubscriptionStore.isSubscribed).thenReturn(false);
         when(mockUpdateAvailableStore.appUpdateAvailable).thenReturn(true);
         when(mockConnectionsLimitStore.connectionLimitReached).thenReturn(true);
@@ -73,6 +89,7 @@ void main() {
       });
 
       test('excludes subscription banner when subscribed', () async {
+        endSession();
         await bannersStore.shownBanners;
         when(mockUpdateAvailableStore.appUpdateAvailable).thenReturn(true);
         when(mockConnectionsLimitStore.connectionLimitReached).thenReturn(true);
@@ -84,6 +101,7 @@ void main() {
       });
 
       test('excludes tooManyConnections banner when connectionLimitReached is false', () async {
+        endSession();
         when(mockSubscriptionStore.isSubscribed).thenReturn(false);
         when(mockUpdateAvailableStore.appUpdateAvailable).thenReturn(true);
         when(mockConnectionsLimitStore.connectionLimitReached).thenReturn(false);
@@ -115,6 +133,25 @@ void main() {
         await bannersStore.shownBanners;
 
         expect(bannersStore.mainBanners, isNot(contains(BannerType.unauthenticated)));
+      });
+
+      test('shows an ended session, but not during a reconnect or after one that landed', () async {
+        const live = VpnConnection(connectionIP: '2.2.2.2', location: VPNLocation.closest);
+        final connection = Observable(live);
+        final connected = Observable(true);
+        when(mockVpnStore.vpnConnection).thenAnswer((_) => connection.value);
+        when(mockVpnStore.isConnected).thenAnswer((_) => connected.value);
+        when(mockAuthSessionStore.status).thenReturn(AuthStatus.authenticated);
+        await bannersStore.shownBanners;
+        final shown = <BannerType?>[];
+        addTearDown(autorun((_) => shown.add(bannersStore.mainBanner)).call);
+
+        runInAction(() => connection.value = live.copyWith(sessionEnded: true));
+        runInAction(() => connected.value = false);
+        runInAction(() => connected.value = true);
+        runInAction(() => connection.value = live);
+
+        expect(shown, [null, BannerType.sessionEnded, null, BannerType.sessionEnded, null]);
       });
 
       test('includes appUpdateAvailable banner when update is available', () async {

@@ -2,6 +2,7 @@
 enum BannerType {
   unauthenticated(isDismissable: false),
   subscription(isDismissable: false),
+  sessionEnded(isDismissable: false),
   appUpdateAvailable(shouldPersist: false),
   datacenter,
   highSpeedIPs(mainBanner: false),

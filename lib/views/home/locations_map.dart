@@ -71,7 +71,7 @@ class LocationsMap extends HookConsumerWidget {
     useValueChanged<LatLng?, void>(position, (_, _) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final center = position;
-        if (center == null || center == controller.camera.center) {
+        if (center == null || selectedLocation != null || center == controller.camera.center) {
           return;
         }
 
