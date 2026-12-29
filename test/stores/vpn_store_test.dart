@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
@@ -4822,6 +4823,9 @@ void main() {
       /// The exit IP the fetched config carries; null makes the store look the IP up.
       String? exitIp;
 
+      /// The apps the fetched config comes with, for the tunnel to leave out.
+      late List<String> excludedApps;
+
       setUp(() async {
         stubConnectFlow();
         calls = [];
@@ -4834,13 +4838,18 @@ void main() {
         duringConnect = null;
         teardown = Duration.zero;
         exitIp = '2.2.2.2';
+        excludedApps = const [];
         when(mockWireguardRepo.currentStatus()).thenAnswer(
           (_) async => starting
               ? VpnConnectionStatus.connecting
               : (up ? VpnConnectionStatus.connected : VpnConnectionStatus.disconnected),
         );
         when(
-          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+          mockWireguardRepo.connect(
+            config: anyNamed('config'),
+            dnsAddress: anyNamed('dnsAddress'),
+            excludedApps: anyNamed('excludedApps'),
+          ),
         ).thenAnswer((invocation) async {
           calls.add('connect ${invocation.namedArguments[#config]}');
           await duringConnect?.call();
@@ -4881,6 +4890,7 @@ void main() {
             sessionId: 'sess',
             country: invocation.namedArguments[#country] as String?,
             ipType: IPType.datacenter.key,
+            excludedApps: excludedApps,
           );
         });
 
@@ -4965,6 +4975,23 @@ void main() {
         await vpnStore.manageConnection(location: germany);
         expect(calls, ['fetch', 'disconnect', 'connect cfg']);
         verify(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '9.9.9.9')).called(1);
+      });
+
+      test('reconnects when the apps to leave out changed since the tunnel came up', () async {
+        excludedApps = const ['com.bank'];
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'connect cfg']);
+        verify(
+          mockWireguardRepo.connect(
+            config: 'cfg',
+            dnsAddress: anyNamed('dnsAddress'),
+            excludedApps: ['com.bank'],
+          ),
+        ).called(1);
+
+        calls.clear();
+        await vpnStore.manageConnection(location: france);
+        expect(calls, ['fetch'], reason: 'the same apps');
       });
 
       test('retries without the tunnel when the fetch through it gets no answer', () async {
@@ -5600,6 +5627,13 @@ void main() {
         expect(calls, ['fetch', 'disconnect', 'connect cfg-other-apps']);
       });
 
+      test('reconnectSession applies apps the config does not name to such a tunnel', () async {
+        final store = await relaunch();
+        excludedApps = const ['com.bank'];
+        await store.reconnectSession();
+        expect(calls, ['fetch', 'disconnect', 'connect cfg']);
+      });
+
       test('forgets a tunnel that is down at the next launch', () async {
         up = false;
         final store = await relaunch();
@@ -5614,6 +5648,14 @@ void main() {
         expect(
           prefsService.getString(StorageKeys.tunnelFingerprint.name),
           matches(RegExp(r'^[0-9a-f]{64}$')),
+        );
+      });
+
+      // A changed hash would cut every running tunnel off at the first switch after an update.
+      test('the hash of a tunnel that leaves no app out stays what it was', () {
+        expect(
+          prefsService.getString(StorageKeys.tunnelFingerprint.name),
+          sha256.convert(utf8.encode('null\n1.1.1.1\ncfg')).toString(),
         );
       });
 

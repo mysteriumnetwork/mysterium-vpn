@@ -1,4 +1,4 @@
-/// The apps a WireGuard tunnel leaves out, as `WireguardRepository` needs them.
+/// The apps a tunnel leaves out, as `WireguardRepository` and `VlessRepository` need them.
 abstract interface class SplitTunnel {
   /// Packages for the next tunnel to leave out; empty when everything goes through it.
   Future<List<String>> excludedApps();

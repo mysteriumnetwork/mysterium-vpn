@@ -93,7 +93,7 @@ dependencies:
   vless_dart:
     git:
       url: https://github.com/mysteriumnetwork/vless_dart.git
-      ref: 0.4.7
+      ref: 3e1256ad11cbd1cd61a1fd72302ed8d9819cb33b
   vpn_api:
     git:
       url: https://github.com/mysteriumnetwork/mysterium-vpn-api-client-dart.git

@@ -21,7 +21,7 @@ const _checkTimeout = Duration(seconds: 5);
 
 class SplitTunnelStore = _SplitTunnelStore with _$SplitTunnelStore;
 
-/// Which apps skip the VPN. Android with WireGuard only.
+/// Which apps skip the VPN. Android only, and not with OpenVPN.
 abstract class _SplitTunnelStore with Store implements SplitTunnel {
   _SplitTunnelStore({
     required ConnectionSettingsRepository settings,
@@ -78,7 +78,7 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   @readonly
   Set<String> _uninstalled = const {};
 
-  /// What the last WireGuard connect left out.
+  /// What the last WireGuard or VLESS connect left out.
   @readonly
   late Set<String> _applied = _settings.appliedExcludedApps();
 
@@ -90,9 +90,12 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   bool get isAvailable => _isAndroid && _remoteConfigStore.splitTunnelingEnabled;
 
   @computed
-  bool get isProtocolSupported => _protocolStore.protocol == ProtocolType.wireguard;
+  bool get isProtocolSupported => switch (_protocolStore.protocol) {
+    ProtocolType.wireguard || ProtocolType.vless => true,
+    ProtocolType.openvpn => false,
+  };
 
-  /// Whether the next WireGuard tunnel leaves the picks out.
+  /// Whether the next tunnel leaves the picks out, if its protocol can.
   @computed
   bool get isOn => isAvailable && _enabled;
 
@@ -102,8 +105,8 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
 
   Set<String> get _wanted => isOn ? selectedInstalled : const {};
 
-  /// Whether the running WireGuard tunnel was brought up with other settings. An app it leaves out
-  /// that cannot be picked any more counts: it may still be there.
+  /// Whether the running tunnel was brought up with other settings. An app it leaves out that
+  /// cannot be picked any more counts: it may still be there.
   @computed
   bool get needsReconnect => !const SetEquality<String>().equals(_wanted, _applied);
 
@@ -205,7 +208,7 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
       _logger.handle(e, stackTrace, 'Checking the excluded apps failed, all go through the VPN');
       return const [];
     }
-    // Without a pick made during the check. Sorted, as the tunnel is told apart by its config.
+    // Without a pick made during the check. Sorted, as a tunnel is told apart by the list.
     return _wanted.intersection(installed).sorted();
   }
 

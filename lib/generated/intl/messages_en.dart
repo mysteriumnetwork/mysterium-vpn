@@ -701,13 +701,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage("Choose apps that skip the VPN"),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("Couldn’t load your apps"),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("No apps found"),
+    "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
+      "Not available with OpenVPN",
+    ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("Reconnect to apply"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Search apps"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Selected apps use your normal connection",
-    ),
-    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
-      "Available with WireGuard only",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Stable connection"),
     "status": MessageLookupByLibrary.simpleMessage("Status"),

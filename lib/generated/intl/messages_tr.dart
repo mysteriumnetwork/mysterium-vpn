@@ -715,15 +715,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("Uygulama listesi yüklenemedi"),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Uygulama bulunamadı"),
+    "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
+      "OpenVPN ile kullanılamaz",
+    ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "Uygulamak için yeniden bağlan",
     ),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Uygulama ara"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Seçili uygulamalar normal bağlantını kullanır",
-    ),
-    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
-      "Yalnızca WireGuard ile kullanılabilir",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Kararlı bağlantı"),
     "status": MessageLookupByLibrary.simpleMessage("Durum"),

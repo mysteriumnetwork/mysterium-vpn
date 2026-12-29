@@ -71,7 +71,7 @@ class SplitTunnelSettings extends HookConsumerWidget {
               subtitleWidget: Text(
                 switch ((store.isAvailable, store.isProtocolSupported)) {
                   (false, _) => S.current.notAvailableMsg,
-                  (_, false) => S.current.splitTunnelingWireGuardOnly,
+                  (_, false) => S.current.splitTunnelingNotWithOpenVpn,
                   _ => S.current.splitTunnelingToggleDesc,
                 },
                 style: theme.textStyles.textXs.regular.copyWith(color: theme.palette.textTertiary),

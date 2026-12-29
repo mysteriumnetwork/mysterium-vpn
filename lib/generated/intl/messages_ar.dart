@@ -688,12 +688,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage("اختر التطبيقات التي تتجاوز VPN"),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("تعذّر تحميل تطبيقاتك"),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("لم يتم العثور على تطبيقات"),
+    "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage("غير متاح مع OpenVPN"),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("أعد الاتصال لتطبيق التغييرات"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("ابحث عن تطبيقات"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "تستخدم التطبيقات المحددة اتصالك العادي",
     ),
-    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage("متاح مع WireGuard فقط"),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("اتصال مستقر"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
     "stayButton": MessageLookupByLibrary.simpleMessage("البقاء"),

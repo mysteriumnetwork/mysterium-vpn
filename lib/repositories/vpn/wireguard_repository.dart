@@ -57,7 +57,11 @@ class WireguardRepository extends BaseVpnRepository {
   }
 
   @override
-  Future<void> connect({required String config, String? dnsAddress}) async {
+  Future<void> connect({
+    required String config,
+    String? dnsAddress,
+    List<String> excludedApps = const [],
+  }) async {
     try {
       final key = await _getWireguardKey();
       final replaced = config.replaceFirst('%private_key%', key.privateKey);

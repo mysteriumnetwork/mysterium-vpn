@@ -103,6 +103,8 @@ final vlessRepositoryPOD = Provider<VlessRepository>(
     service: ref.watch(vlessServicePOD),
     logger: ref.watch(loggerPOD),
     apiService: ref.watch(apiServicePOD),
+    // read, not watch: an invalidated store must not replace the repository.
+    splitTunnel: () => ref.read(splitTunnelStorePOD),
   ),
 );
 

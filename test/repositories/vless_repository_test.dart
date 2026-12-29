@@ -10,6 +10,7 @@ import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/vpn/vless_repository.dart';
 import 'package:vless_dart/vpn_statistics.dart';
 import 'package:vless_dart/vpn_status.dart';
@@ -36,6 +37,7 @@ void main() {
   late MockVlessDart service;
   late MockApiService api;
   late MockTalker logger;
+  late MockSplitTunnel splitTunnel;
   late VlessRepository repo;
   late StreamController<ConnectionStatus> statuses;
 
@@ -43,16 +45,29 @@ void main() {
     service = MockVlessDart();
     api = MockApiService();
     logger = MockTalker();
+    splitTunnel = MockSplitTunnel();
     statuses = StreamController<ConnectionStatus>.broadcast();
     when(service.statusStream()).thenAnswer((_) => statuses.stream);
-    repo = VlessRepository(service: service, apiService: api, logger: logger);
+    when(splitTunnel.excludedApps()).thenAnswer((_) async => const []);
+    repo = VlessRepository(
+      service: service,
+      splitTunnel: () => splitTunnel,
+      apiService: api,
+      logger: logger,
+    );
   });
 
   tearDown(() => statuses.close());
 
   /// The plugin acknowledges the start, then the platform reports [outcome].
   void tunnelReports(List<ConnectionStatus> outcome) {
-    when(service.connect(any, dnsAddress: anyNamed('dnsAddress'))).thenAnswer((_) async {
+    when(
+      service.connect(
+        any,
+        dnsAddress: anyNamed('dnsAddress'),
+        excludedApps: anyNamed('excludedApps'),
+      ),
+    ).thenAnswer((_) async {
       outcome.forEach(statuses.add);
     });
   }
@@ -299,6 +314,75 @@ void main() {
       await repo.connect(config: _vlessUri);
 
       expect(statuses.hasListener, isFalse);
+    });
+  });
+
+  group('split tunneling', () {
+    Future<VpnConfig> fetchConfig() {
+      when(api.fetchVlessConfig(request: anyNamed('request'))).thenAnswer((_) async => _response());
+      return repo.fetchVpnConfig(
+        countryOriginate: null,
+        country: 'US',
+        city: null,
+        ipType: null,
+        userIntent: null,
+        cluster: null,
+        resetConnection: false,
+        dnsAddress: '1.1.1.1',
+      );
+    }
+
+    test('the fetched config comes with the excluded apps, its URI untouched', () async {
+      when(splitTunnel.excludedApps()).thenAnswer((_) async => const ['com.a', 'com.b']);
+
+      final config = await fetchConfig();
+      expect(config.excludedApps, ['com.a', 'com.b']);
+      expect(config.config, _vlessUri);
+    });
+
+    // The request ends the session a running tunnel uses, so nothing slow may follow it.
+    test('the request waits until the excluded apps are known', () async {
+      final excluded = Completer<List<String>>();
+      when(splitTunnel.excludedApps()).thenAnswer((_) => excluded.future);
+
+      final config = fetchConfig();
+      await pumpEventQueue();
+      verifyNever(api.fetchVlessConfig(request: anyNamed('request')));
+
+      excluded.complete(const ['com.a', 'com.b']);
+      expect((await config).excludedApps, ['com.a', 'com.b']);
+    });
+
+    // The tunnel has its own process, and can come up when the app is gone.
+    test('the apps a tunnel leaves out are reported before it comes up', () async {
+      tunnelReports([ConnectionStatus.connecting, ConnectionStatus.connected]);
+      await repo.connect(config: _vlessUri, excludedApps: const ['com.a', 'com.b']);
+      verifyInOrder([
+        splitTunnel.onTunnelStart(['com.a', 'com.b']),
+        service.connect(_vlessUri, excludedApps: ['com.a', 'com.b']),
+      ]);
+    });
+
+    // A wait for them after the connect was accepted would let a teardown slip in ahead of it.
+    test('a teardown right after the connect still comes after it', () async {
+      final cancelled = expectLater(
+        repo.connect(config: _vlessUri, excludedApps: const ['com.a']),
+        throwsA(isA<OperationCancelledException>()),
+      );
+      final disconnected = repo.disconnect();
+      await cancelled;
+
+      expect(await disconnected, isTrue);
+      verifyInOrder([
+        service.connect(_vlessUri, excludedApps: ['com.a']),
+        service.disconnect(),
+      ]);
+    });
+
+    test('a tunnel that leaves nothing out is reported too', () async {
+      tunnelReports([ConnectionStatus.connecting, ConnectionStatus.connected]);
+      await repo.connect(config: _vlessUri);
+      verifyInOrder([splitTunnel.onTunnelStart(const []), service.connect(_vlessUri)]);
     });
   });
 
