@@ -616,7 +616,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   Future<void> disposeStore() async {
     await _connectionStatusStream?.cancel();
-    _connectionUpdates.cancel();
+    _connectionUpdates.dispose();
     _authReactionDisposer?.call();
     _protocolReactionDisposer?.call();
     _connectedReactionDisposer?.call();
@@ -697,13 +697,21 @@ abstract class _VpnStore extends VpnGuard with Store {
   Future<void> _resolveExistingConnection(_Engine engine) async {
     final location = potentialLocation;
     _connectingLocation = location;
+    // What a refresh aims for, since the check below moves the location to the exit's.
+    if (_inFlightAction == null) {
+      _requestedLocation = location == VPNLocation.closest ? null : location;
+    }
 
     try {
       // Tunnel was already up when the app launched: seed the exhaustion store
       // so refresh-IP presses are tracked this session (no fresh connect fired).
       _ipRefreshExhaustionStore.onConnected(location!);
       await _checkConnectionQuality(
-        checkLocation: () => _resolveIPAddress(location, existing: true),
+        checkLocation: () {
+          _followConnection(_vpnConfig?.id);
+          _connectionUpdates.check().ignore();
+          return _resolveIPAddress(location, existing: true);
+        },
         location: location,
         hash: _vpnConfig?.hash ?? '',
       );
@@ -756,7 +764,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         return;
       }
       if (status == VpnConnectionStatus.disconnecting) {
-        _vpnConnection = null;
+        _dropConnection();
         // A teardown cannot start from `disconnected`, so the event is stale.
         // Writing it re-sticks the UI with nothing left to clear it.
         if (_connectionStatus == VpnConnectionStatus.disconnected) {
@@ -765,13 +773,19 @@ abstract class _VpnStore extends VpnGuard with Store {
       } else if (status == VpnConnectionStatus.disconnected &&
           (_tunnelWasUp || _connectionStatus == VpnConnectionStatus.connected)) {
         // Not before it was up: Android OpenVPN repeats `disconnected` into the next connect.
-        _vpnConnection = null;
+        _dropConnection();
       }
       _connectionStatus = status;
     });
     engine
       ..listening = true
       ..startFailed = false;
+  }
+
+  /// For a tunnel that went down: nothing that comes for it counts any more.
+  void _dropConnection() {
+    _connectionUpdates.cancel();
+    _vpnConnection = null;
   }
 
   /// Byte counters from whichever protocol is active — `_vpnRepository` is
@@ -840,6 +854,35 @@ abstract class _VpnStore extends VpnGuard with Store {
     } finally {
       _inFlightAction = null;
     }
+  }
+
+  /// Puts the live session through a connect, for settings a running tunnel cannot take.
+  @action
+  Future<void> reconnectSession() async {
+    if (!isConnected || _inFlightAction != null) {
+      return;
+    }
+    // The backend picks the place for a purpose, and another one for each new IP.
+    final intent = _requestedLocation == null && !_refreshIPStore.refreshIPConnection
+        ? _userIntentsStore.userIntent
+        : null;
+    _inFlightAction = ConnectionAction.reconnect;
+    try {
+      await _startConnection(
+        location: intent == null ? _sessionRetargetLocation : null,
+        intent: intent,
+        targetIp: _sessionTargetIp,
+        isSessionRestore: true,
+      );
+    } finally {
+      _inFlightAction = null;
+    }
+  }
+
+  /// The favorite IP asked for, unless a refresh or the backend has moved the session off it.
+  String? get _sessionTargetIp {
+    final ip = _vpnConnection?.connectionIP ?? '';
+    return ip.isEmpty || ip == _requestedTargetIp ? _requestedTargetIp : null;
   }
 
   @action
@@ -912,10 +955,17 @@ abstract class _VpnStore extends VpnGuard with Store {
       _restoreRequest(previous);
       if (attempt.killed) {
         // No switch replaced that connection, so the notice held back was a real one.
-        _connectionsLimitStore.connectionLimitReached = true;
+        _handleConnectionKilled();
+      } else {
+        if (attempt.update case final update?) {
+          _applyConnectionUpdate(update, session: _connectionSession).ignore();
+        }
+        // An end reported during the switch was ignored.
+        _connectionUpdates.check().ignore();
       }
     } else if (!succeeded) {
       // That session is gone, so a tunnel still up serves nothing the app can show.
+      _connectionUpdates.cancel();
       await _ensureDisconnected().catchError(
         (Object e) => _logger.warning('Teardown after a failed switch failed: $e'),
       );
@@ -1186,7 +1236,9 @@ abstract class _VpnStore extends VpnGuard with Store {
       _connectCompletedEpoch++;
     }
 
-    _followConnection(_vpnConfig!.id);
+    if (_vpnConnection != null) {
+      _followConnection(_vpnConfig!.id);
+    }
     unawaited(_udpBlockedCheck());
   }
 
@@ -1515,6 +1567,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       _vpnConnection = _vpnConnection?.copyWith(connectionIP: ipAddress);
     } else if (!(existing && _inFlightAction != null) &&
         (_vpnConnection?.connectionIP.isEmpty ?? true) &&
+        !(_vpnConnection?.sessionEnded ?? false) &&
         _connectingLocation == location) {
       await disconnectTunnel(reason: VpnDisconnectReason.user);
       _vpnConnection = null;
@@ -1565,22 +1618,26 @@ abstract class _VpnStore extends VpnGuard with Store {
   // ==================== MQTT & Monitoring ====================
 
   /// Follows the connection's updates, each checked against the session current now.
-  void _followConnection(String connectionId) {
+  void _followConnection(String? connectionId) {
     final session = _connectionSession;
     _connectionUpdates.follow(
       connectionId,
-      onUpdate: (update, {required replay}) =>
-          _applyConnectionUpdate(update, replay: replay, session: session),
+      onUpdate: (update) => _applyConnectionUpdate(update, session: session),
       onKilled: _handleConnectionKilled,
+      onEnded: () => _handleSessionEnded(session),
     );
   }
 
   @action
   Future<void> _applyConnectionUpdate(
     ConnectionMessageLocation payload, {
-    required bool replay,
     required int session,
   }) async {
+    // It may be about the connection a switch is asking for, so it counts only if that is refused.
+    if (_isSwitching) {
+      _switch?.update = payload;
+      return;
+    }
     final connection = _vpnConnection;
     if (connection == null || session != _connectionSession) {
       return;
@@ -1607,10 +1664,6 @@ abstract class _VpnStore extends VpnGuard with Store {
       return;
     }
 
-    // A replay may come with any resubscribe, the auto-reconnect on resume
-    // included, so `replay` cannot tell it from a renewal: keying on it wiped
-    // the hash on every resume.
-    //
     // Only a value known on both sides is evidence of a move: connectionIP is
     // empty until the exit IP lands, and sessionId is absent when the connect
     // response omitted it.
@@ -1628,12 +1681,12 @@ abstract class _VpnStore extends VpnGuard with Store {
       sessionId: payload.sessionId ?? current.sessionId,
       // A renewal carries no hash and may have moved us to another provider,
       // so reporting the old one would blame the wrong node. Dropping it on
-      // a replay too would leave every report hash-less for no reason, since
+      // a repeat too would leave every report hash-less for no reason, since
       // nothing changed.
       hash: describesSameConnection ? current.hash : null,
     );
 
-    if (!replay && payload.ip != current.connectionIP) {
+    if (movedIp) {
       _analyticsStore.logEvent(AnalyticsEvent.ipChanged);
     }
   }
@@ -1644,7 +1697,18 @@ abstract class _VpnStore extends VpnGuard with Store {
       _switch?.killed = true;
       return;
     }
+    _connectionUpdates.cancel();
     _connectionsLimitStore.connectionLimitReached = true;
+  }
+
+  /// The tunnel stays up, so nothing leaks before the user reconnects.
+  @action
+  void _handleSessionEnded(int session) {
+    if (session != _connectionSession || _isSwitching) {
+      return;
+    }
+    _connectionUpdates.cancel();
+    _vpnConnection = _vpnConnection?.copyWith(sessionEnded: true);
   }
 
   @action
@@ -1705,6 +1769,9 @@ class _TunnelSwitch {
 
   /// Whether a kill notice came for the connection while it was being replaced.
   bool killed = false;
+
+  /// The last exit reported while the connection was being replaced.
+  ConnectionMessageLocation? update;
 
   /// The first config fetch.
   final Stopwatch fetch = Stopwatch();

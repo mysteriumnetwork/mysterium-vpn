@@ -122,6 +122,16 @@ class RestApiService extends ApiService {
   }
 
   @override
+  Future<ConnectionInfoResponse> connectionInfo({CancelToken? cancelToken}) async {
+    final response = await _apiConnection.connectionInfo(cancelToken: cancelToken);
+    final info = response.data;
+    if (info == null) {
+      throw Exception('connection info is empty');
+    }
+    return info;
+  }
+
+  @override
   Future<bool> getMarketingContactStatus() async {
     final res = await _apiEmailMarketing.contactStatusRequest();
     return res.data?.consent ?? false;

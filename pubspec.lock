@@ -2121,11 +2121,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "1.0.123"
-      resolved-ref: a68a91dbc7d8fa09acbff8602086c6dde797208a
+      ref: "1.0.127"
+      resolved-ref: d925af30313b90a793aafc50b36d5e50ffc805c6
       url: "https://github.com/mysteriumnetwork/mysterium-vpn-api-client-dart.git"
     source: git
-    version: "1.0.123+103"
+    version: "1.0.127+107"
   watcher:
     dependency: transitive
     description:

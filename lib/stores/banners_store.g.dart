@@ -24,6 +24,14 @@ mixin _$BannersStore on _BannersStore, Store {
         () => super.shouldShowSubscriptionBanner,
         name: '_BannersStore.shouldShowSubscriptionBanner',
       )).value;
+  Computed<bool>? _$shouldShowSessionEndedBannerComputed;
+
+  @override
+  bool get shouldShowSessionEndedBanner =>
+      (_$shouldShowSessionEndedBannerComputed ??= Computed<bool>(
+        () => super.shouldShowSessionEndedBanner,
+        name: '_BannersStore.shouldShowSessionEndedBanner',
+      )).value;
   Computed<List<BannerType>>? _$mainBannersComputed;
 
   @override
@@ -97,6 +105,7 @@ mixin _$BannersStore on _BannersStore, Store {
     return '''
 shown: ${shown},
 shouldShowSubscriptionBanner: ${shouldShowSubscriptionBanner},
+shouldShowSessionEndedBanner: ${shouldShowSessionEndedBanner},
 mainBanners: ${mainBanners},
 mainBanner: ${mainBanner},
 secondaryBanners: ${secondaryBanners},

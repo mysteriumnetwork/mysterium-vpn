@@ -15,6 +15,7 @@ abstract class _BannersStore with Store {
     this._authSessionStore,
     this._connectionsLimitStore,
     this._updateAvailableStore,
+    this._vpnStore,
   );
 
   final PromptsRepository _prompts;
@@ -22,6 +23,7 @@ abstract class _BannersStore with Store {
   final AuthSessionStore _authSessionStore;
   final ConnectionsLimitStore _connectionsLimitStore;
   final UpdateAvailableStore _updateAvailableStore;
+  final VpnStore _vpnStore;
 
   /// User can dismiss the banner when unauthenticated
   /// Banners will be hidden until the app is restarted or the user logs in.
@@ -34,6 +36,7 @@ abstract class _BannersStore with Store {
   final Set<BannerType> _bannerRequireConditions = {
     BannerType.unauthenticated,
     BannerType.subscription,
+    BannerType.sessionEnded,
     BannerType.appUpdateAvailable,
     BannerType.tooManyConnections,
   };
@@ -55,12 +58,17 @@ abstract class _BannersStore with Store {
   }
 
   @computed
+  bool get shouldShowSessionEndedBanner =>
+      _vpnStore.isConnected && (_vpnStore.vpnConnection?.sessionEnded ?? false);
+
+  @computed
   List<BannerType> get mainBanners {
     final authStatus = _authSessionStore.status;
 
     final banners = <BannerType>{
       if (authStatus == AuthStatus.unauthenticated) BannerType.unauthenticated,
       if (shouldShowSubscriptionBanner) BannerType.subscription,
+      if (shouldShowSessionEndedBanner) BannerType.sessionEnded,
       if (shouldShowAppUpdateBanner) BannerType.appUpdateAvailable,
       if (_connectionsLimitStore.connectionLimitReached) BannerType.tooManyConnections,
 

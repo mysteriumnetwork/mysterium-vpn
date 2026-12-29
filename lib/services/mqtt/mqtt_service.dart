@@ -66,9 +66,18 @@ class MQTTService {
       // One breadcrumb per side of a flap: every one is a platform hop on the main thread.
       ..onConnected = () {
         _logger.debug('MQTT connected');
+        _unanswered
+          ..clear()
+          ..addAll(_subscriptions.keys);
         _subscriptions.forEach(_subscribeReal);
+        if (_subscriptions.isEmpty) {
+          _resubscribed.add(null);
+        }
         onConnectionChanged?.call(connected: true);
       }
+      ..onSubscribed = _answered
+      ..onSubscribeFail = _refused
+      ..onUnsubscribed = _onUnsubscribed
       ..onDisconnected = () {
         _logger.debug('MQTT disconnected');
         onConnectionChanged?.call(connected: false);
@@ -78,6 +87,13 @@ class MQTTService {
 
   final Map<String, StreamController<String>> _subscriptions = {};
   final Map<String, StreamSubscription<String>> _forwards = {};
+
+  /// Topics of the last connect that the broker has yet to answer.
+  final Set<String> _unanswered = {};
+  final _resubscribed = StreamController<void>.broadcast();
+
+  /// Fires once the broker has answered every topic after a connect; it retains nothing for later.
+  Stream<void> get resubscribed => _resubscribed.stream;
 
   /// Notified on every transition, so the owner can tell a deliberate close
   /// from a dropped socket, and reconnect after one.
@@ -106,7 +122,37 @@ class MQTTService {
 
   MqttServerClient _detach(MqttServerClient client) => client
     ..onConnected = null
-    ..onDisconnected = null;
+    ..onDisconnected = null
+    ..onSubscribed = null
+    ..onSubscribeFail = null
+    ..onUnsubscribed = null;
+
+  void _answered(MqttSubscription subscription) => _settle(subscription.topic.rawTopic);
+
+  void _refused(MqttSubscription subscription) {
+    _logger.warning(
+      'MQTT broker refused ${subscription.topic.rawTopic}: ${subscription.reasonCode?.name}',
+    );
+    _answered(subscription);
+  }
+
+  /// The client sends nothing for a topic it still holds, so one taken up again is subscribed here.
+  void _onUnsubscribed(MqttSubscription subscription) {
+    // It lets go of the topic right after this callback.
+    scheduleMicrotask(() {
+      final topic = subscription.topic.rawTopic;
+      final subject = _subscriptions[topic];
+      if (topic != null && subject != null) {
+        _subscribeReal(topic, subject);
+      }
+    });
+  }
+
+  void _settle(String? topic) {
+    if (_unanswered.remove(topic) && _unanswered.isEmpty) {
+      _resubscribed.add(null);
+    }
+  }
 
   /// Closes the connection, from any state but already-disconnected.
   ///
@@ -191,6 +237,7 @@ class MQTTService {
     // Retried by the next onConnected, since the topic stays registered in _subscriptions.
     final sub = _brokerSubscription(topic);
     if (sub == null) {
+      _settle(topic);
       return;
     }
 
