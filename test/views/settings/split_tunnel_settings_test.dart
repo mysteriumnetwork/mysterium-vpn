@@ -542,10 +542,33 @@ void main() {
       expect(store.mode, SplitTunnelMode.include);
     });
 
-    testWidgets('a program picked by hand shows its file', (tester) async {
+    testWidgets('a program that was added says that it is one file, and can be removed', (
+      tester,
+    ) async {
+      await store.toggleApp(tool.id);
       await pump(tester, page, size: desktop);
-      expect(find.text('tool.exe'), findsOneWidget);
-      expect(find.text('ff.exe'), findsNothing);
+      expect(find.text('The Tool'), findsOneWidget);
+      expect(find.text(S.current.splitTunnelingOnlyFile('tool.exe')), findsOneWidget);
+      expect(find.byType(Checkbox), findsOneWidget, reason: 'the other row');
+
+      await tester.tap(find.byTooltip(S.current.splitTunnelingRemove));
+      await tester.pumpAndSettle();
+      expect(store.selected, isEmpty);
+      expect(find.text('The Tool'), findsNothing);
+      expect(find.text('Firefox'), findsOneWidget);
+    });
+
+    testWidgets('a program that was added is there in the mode it was added in', (tester) async {
+      await store.toggleApp(tool.id);
+      await pump(tester, page, size: desktop);
+
+      await store.setMode(SplitTunnelMode.include);
+      await tester.pumpAndSettle();
+      expect(find.text('The Tool'), findsNothing);
+
+      await store.setMode(SplitTunnelMode.exclude);
+      await tester.pumpAndSettle();
+      expect(find.text('The Tool'), findsOneWidget);
     });
 
     testWidgets('search finds a file but not a folder', (tester) async {
@@ -572,6 +595,7 @@ void main() {
     });
 
     testWidgets('a program can be added', (tester) async {
+      await store.toggleApp(tool.id);
       const added = InstalledApp(id: r'D:\new.exe', name: 'Something new', file: 'new.exe');
       final answer = Completer<InstalledApp?>();
       when(installedApps.pickProgram(picked: anyNamed('picked'))).thenAnswer((_) => answer.future);
@@ -587,7 +611,7 @@ void main() {
       answer.complete(added);
       await tester.pumpAndSettle();
       expect(button().onPressed, isNotNull);
-      expect(store.selected, {added.id});
+      expect(store.selected, {tool.id, added.id});
       expect(find.text('Something new'), findsOneWidget, reason: 'the search does not hide it');
       expect(find.text('The Tool'), findsOneWidget);
     });

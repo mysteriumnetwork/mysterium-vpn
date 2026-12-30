@@ -90,7 +90,8 @@ const _runtimes = {'java.exe', 'javaw.exe', 'python.exe', 'pythonw.exe', 'node.e
 /// Tells which programs belong to an app, as a tunnel knows no apps.
 ///
 /// An app is everything in its folder except what belongs to another one of the Start menu. So
-/// its helpers and updates are covered, and picking Word does not take Outlook along.
+/// its helpers and updates are covered, and picking Word does not take Outlook along. A program
+/// that was picked by hand is that one file, whatever else is in its folder.
 class WindowsApps {
   WindowsApps(
     Iterable<StartMenuEntry> entries, {
@@ -202,36 +203,30 @@ class WindowsApps {
   }
 
   InstalledApp? _byHand(String id) {
-    final program = id.contains(r'\') ? _current(id) : null;
-    if (program == null) {
+    final programs = id.contains(r'\') ? _files(id) : const <String>[];
+    if (programs.isEmpty) {
       return null;
     }
-    final home = _homeOf(id, listed: false);
-    final file = _nameOf(program);
+    final file = _nameOf(programs.last);
     return InstalledApp(
       id: id,
-      name: disk.describe(program) ?? file,
-      programs: home == null ? [program] : _within(home, _apps.values, except: program),
-      shellName: program,
+      name: disk.describe(programs.last) ?? file,
+      programs: programs,
+      shellName: programs.last,
       file: file,
     );
   }
 
-  /// The program that [id] stands for now, null if it is gone.
-  String? _current(String id) {
+  /// What [id] stands for now: a file, or one of each version that is there.
+  List<String> _files(String id) {
     final star = id.indexOf(r'\*\');
     if (star < 0) {
-      return disk.isFile(id) ? id : null;
+      return [if (disk.isFile(id)) id];
     }
-    for (final folder in disk.list(id.substring(0, star)).folders) {
-      final program = _versionFolder.hasMatch(_nameOf(folder))
-          ? _current(folder + id.substring(star + 2))
-          : null;
-      if (program != null) {
-        return program;
-      }
-    }
-    return null;
+    return [
+      for (final folder in disk.list(id.substring(0, star)).folders)
+        if (_versionFolder.hasMatch(_nameOf(folder))) ..._files(folder + id.substring(star + 2)),
+    ];
   }
 
   List<String> _programs(_App app) {
@@ -260,13 +255,10 @@ class WindowsApps {
       .where((folder) => !_isBelow(home, folder) && disk.isFolder(folder));
 
   /// All there is in [folder] but [others], as few entries as possible.
-  List<String> _within(String folder, Iterable<_App> others, {String? except}) {
+  List<String> _within(String folder, Iterable<_App> others) {
     final inside = [
       for (final app in others)
-        if (app.program != null &&
-            _isBelow(folder, app.program!) &&
-            (except == null || !_same(app.program!, except)))
-          app,
+        if (app.program != null && _isBelow(folder, app.program!)) app,
     ];
     if (inside.isEmpty) {
       return ['$folder\\*'];

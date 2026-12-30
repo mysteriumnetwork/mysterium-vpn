@@ -275,9 +275,11 @@ class _AppList extends StatelessWidget {
       }
       final apps = [
         for (final app in all)
-          // Of a path the file only: in the folders there is `Program Files` and the like.
-          if ([app.name, app.id.split(r'\').last].any((it) => it.toLowerCase().contains(query)))
-            app,
+          // One that was added by hand is there while it is picked.
+          if (app.file == null || store.selected.contains(app.id))
+            // Of a path the file only: in the folders there is `Program Files` and the like.
+            if ([app.name, app.id.split(r'\').last].any((it) => it.toLowerCase().contains(query)))
+              app,
       ];
       if (apps.isEmpty) {
         return _Message(text: S.current.splitTunnelingNoResults);
@@ -309,22 +311,38 @@ class _AppRow extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = useFuture(useMemoized(() => store.icon(app), [store, app.id])).data;
+    final bytes = useFuture(useMemoized(() => store.icon(app), [store, app.id])).data;
+    final icon = bytes == null
+        ? const SizedBox.square(dimension: _iconSize)
+        : Image.memory(bytes, width: _iconSize, height: _iconSize);
 
+    void toggle() {
+      HapticLevel.selection.fire();
+      unawaited(store.toggleApp(app.id));
+    }
+
+    // The others are whole apps, this is one that was added by hand.
+    if (app.file case final file?) {
+      return SettingsCard(
+        title: app.name,
+        subtitle: S.current.splitTunnelingOnlyFile(file),
+        position: position,
+        icon: icon,
+        trailing: IconButton(
+          icon: const Icon(UntitledUI.x_close, size: 20),
+          tooltip: S.current.splitTunnelingRemove,
+          onPressed: toggle,
+        ),
+      );
+    }
     return Observer(
       // A screen reader says the name and whether it is picked at once.
       builder: (_) => MergeSemantics(
         child: SettingsCard(
           title: app.name,
-          subtitle: app.file,
           position: position,
-          icon: icon == null
-              ? const SizedBox.square(dimension: _iconSize)
-              : Image.memory(icon, width: _iconSize, height: _iconSize),
-          onTap: () {
-            HapticLevel.selection.fire();
-            unawaited(store.toggleApp(app.id));
-          },
+          icon: icon,
+          onTap: toggle,
           // The row takes the taps and the focus.
           trailing: ExcludeFocus(
             child: IgnorePointer(

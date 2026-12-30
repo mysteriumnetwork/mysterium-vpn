@@ -36,6 +36,12 @@ folder that belongs to it alone, as in `C:\Program Files\Mozilla Firefox\*`, or 
 where the folder is shared with others. Steam takes its games along, except those with an entry of
 their own.
 
+A program that was picked by hand is only its own file, in the folder of every version that is
+there now. So of two in one folder each can be picked without the other. The other side of it:
+a helper that such a program starts has to be picked too, and so does a new version that comes
+while a tunnel is up, which happens by itself on the next connect. If the program is part of an app
+in the list, `pickProgram` returns that app.
+
 Two things cannot be told apart. Apps that show web pages with WebView2 use a browser engine that
 all of them share, and services that Windows runs in `svchost.exe` share that one. `companions`
 has what must go along with apps that alone use a VPN: this app and the shared engine.

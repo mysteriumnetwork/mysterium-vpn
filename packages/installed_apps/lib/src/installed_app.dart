@@ -23,6 +23,7 @@ class InstalledApp {
   /// Windows only: what the shell finds it by.
   final String? shellName;
 
-  /// Windows only: the file that was picked by hand, null if the app is in the Start menu.
+  /// Windows only: the file that was picked by hand, and all there is to the app then. Null if it
+  /// is in the Start menu.
   final String? file;
 }

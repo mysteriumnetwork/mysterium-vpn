@@ -355,28 +355,28 @@ void main() {
       expect(names(create(const [], files: [tool], picked: [tool])), ['tool.exe']);
     });
 
-    test('has a folder of its own where apps have one', () {
-      const helper = r'C:\Program Files\Tool\helper.exe';
-      final app = create(const [], files: [helper]).pick(helper)!;
-
-      expect(app.id, helper);
-      expect(app.programs, [r'C:\Program Files\Tool\*']);
+    test('is that file only, also where the folder is its own', () {
+      for (final path in [
+        tool,
+        r'C:\Program Files\Tool\tool.exe',
+        r'D:\PortableApps\FirefoxPortable\FirefoxPortable.exe',
+        r'D:\Telegram Desktop\Telegram.exe',
+      ]) {
+        final app = create(const [], files: [path]).pick(path)!;
+        expect(app.id, path);
+        expect(app.programs, [path]);
+      }
     });
 
-    test('has a folder that is named after it', () {
-      for (final (path, folder) in [
-        (
-          r'D:\PortableApps\FirefoxPortable\FirefoxPortable.exe',
-          r'D:\PortableApps\FirefoxPortable',
-        ),
-        (r'D:\Telegram Desktop\Telegram.exe', r'D:\Telegram Desktop'),
-        (r'D:\ffmpeg-7.1\bin\ffmpeg.exe', r'D:\ffmpeg-7.1'),
-        (r'D:\Games\Launcher\Launcher.exe', r'D:\Games\Launcher'),
-      ]) {
-        expect(create(const [], files: [path]).pick(path)!.programs, ['$folder\\*']);
-      }
-      for (final path in [r'D:\Work\WorkTime.exe', tool, r'D:\Go\Go.exe']) {
-        expect(create(const [], files: [path]).pick(path)!.programs, [path]);
+    test('leaves another one of its folder alone', () {
+      for (final folder in [r'C:\Program Files\Tools', r'D:\First', _local]) {
+        final (first, second) = ('$folder\\first.exe', '$folder\\second.exe');
+        final apps = create(const [], files: [first, second], picked: [first, second]);
+
+        expect(programs(apps), {
+          'first.exe': {first},
+          'second.exe': {second},
+        });
       }
     });
 
@@ -392,7 +392,10 @@ void main() {
         final updated = '$folder\\1.1.0\\$file';
         final app = create(const [], files: [updated], picked: [id]).list().single;
         expect((app.id, app.shellName), (id, updated));
-        expect(app.programs, ['$folder\\*']);
+        expect(app.programs, [updated]);
+
+        final both = create(const [], files: [old, updated], picked: [id]).list().single;
+        expect(both.programs, [old, updated], reason: 'the old one can still run');
       }
     });
 
@@ -410,6 +413,17 @@ void main() {
         expect(apps.pick('C:\\Program Files\\Firefox\\$path.exe')!.name, 'Firefox');
       }
       expect(apps.pick('$_calculator\\App.exe')!.id, 'Calculator_8wek');
+    });
+
+    test('elsewhere belongs to an app only if the folder is named after it', () {
+      const game = r'D:\Games\Shooter';
+      final apps = create(
+        [_shortcut('Shooter', '$game\\Launcher.exe')],
+        files: ['$game\\Shooter.exe', '$game\\server.exe'],
+      );
+
+      expect(apps.pick('$game\\Shooter.exe')!.name, 'Shooter');
+      expect(apps.pick('$game\\server.exe')!.programs, ['$game\\server.exe']);
     });
 
     test('of a folder with several apps is one more', () {
