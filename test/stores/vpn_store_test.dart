@@ -3774,34 +3774,47 @@ void main() {
             await store.disposeStore();
           });
 
-          test('a pick of another protocol whose stop takes longer than the IP lookup', () async {
-            stubStart(Future<void>.value());
-            when(wireguardFetch()).thenAnswer(
-              (_) async =>
-                  const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr'),
+          for (final (down, downFirst) in const [
+            ('down before it', true),
+            ('down after it', false),
+          ]) {
+            test(
+              'a pick of another protocol whose stop takes longer than the IP lookup, the tunnel $down',
+              () async {
+                stubStart(Future<void>.value());
+                when(wireguardFetch()).thenAnswer(
+                  (_) async =>
+                      const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr'),
+                );
+                final lookup = Completer<String?>();
+                when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
+                final stop = Completer<bool>();
+                when(mockWireguardRepo.disconnect()).thenAnswer((_) => stop.future);
+                final store = buildStore();
+                await pumpEventQueue();
+
+                final attempt = store.manageConnection(location: paris);
+                await untilCalled(mockExternalApi.getIPAddress());
+                pickProtocol(ProtocolType.openvpn);
+                await pumpEventQueue();
+                if (downFirst) {
+                  report(VpnConnectionStatus.disconnected);
+                }
+                lookup.complete('3.3.3.3');
+                await attempt;
+                expect(notices, 0);
+                if (!downFirst) {
+                  report(VpnConnectionStatus.disconnected);
+                }
+                stop.complete(true);
+                await pumpEventQueue();
+
+                expectCancelled(store);
+                expect(notices, 1);
+                await store.disposeStore();
+              },
             );
-            final lookup = Completer<String?>();
-            when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
-            final stop = Completer<bool>();
-            when(mockWireguardRepo.disconnect()).thenAnswer((_) => stop.future);
-            final store = buildStore();
-            await pumpEventQueue();
-
-            final attempt = store.manageConnection(location: paris);
-            await untilCalled(mockExternalApi.getIPAddress());
-            pickProtocol(ProtocolType.openvpn);
-            await pumpEventQueue();
-            lookup.complete('3.3.3.3');
-            await attempt;
-            expect(notices, 0);
-            report(VpnConnectionStatus.disconnected);
-            stop.complete(true);
-            await pumpEventQueue();
-
-            expectCancelled(store);
-            expect(notices, 1);
-            await store.disposeStore();
-          });
+          }
 
           for (final (moment, stopTakes) in const [
             ('while it is stopped', Duration(milliseconds: 100)),
