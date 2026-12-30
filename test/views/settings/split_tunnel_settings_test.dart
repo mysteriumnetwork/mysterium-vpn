@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,11 @@ const _apps = [
   InstalledApp(id: 'com.bank', name: 'Bank'),
   InstalledApp(id: 'com.maps', name: 'Maps'),
 ];
+
+/// A single pixel.
+final _icon = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+);
 
 const _split = AppSplit(mode: SplitTunnelMode.exclude, apps: ['com.bank']);
 
@@ -373,6 +379,7 @@ void main() {
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
+      when(installedApps.icon(any, size: anyNamed('size'))).thenAnswer((_) async => _icon);
       await store.setEnabled(value: true);
       await store.toggleApp('com.bank');
       await pump(tester, page);
@@ -383,7 +390,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           tester.getSemantics(find.text(name)),
-          isSemantics(label: name, hasCheckedState: true, isChecked: picked, isFocused: true),
+          isSemantics(
+            label: name,
+            hasCheckedState: true,
+            isChecked: picked,
+            isFocused: true,
+            isImage: false,
+          ),
         );
       }
       semantics.dispose();

@@ -314,7 +314,8 @@ class _AppRow extends HookWidget {
     final bytes = useFuture(useMemoized(() => store.icon(app), [store, app.id])).data;
     final icon = bytes == null
         ? const SizedBox.square(dimension: _iconSize)
-        : Image.memory(bytes, width: _iconSize, height: _iconSize);
+        // On Windows a row with an image in it would be one for a screen reader, not a checkbox.
+        : Image.memory(bytes, width: _iconSize, height: _iconSize, excludeFromSemantics: true);
 
     void toggle() {
       HapticLevel.selection.fire();
