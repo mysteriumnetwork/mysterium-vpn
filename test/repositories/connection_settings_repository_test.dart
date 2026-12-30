@@ -32,8 +32,8 @@ void main() {
   });
 
   tearDown(() async {
-    // setUser counts app opens in the background.
-    await pumpEventQueue();
+    // setUser counts app opens in the background, and reads the box again after its first write.
+    await Hive.box<UserData>('user_data').flush();
     await Hive.deleteBoxFromDisk('user_data');
   });
 
