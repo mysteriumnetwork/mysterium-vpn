@@ -34,6 +34,9 @@ const String tunnelSetupTriggerPermissionFlow = 'permission_flow';
 const _teardownPollInterval = Duration(milliseconds: 50);
 const _teardownDeadline = Duration(seconds: 10);
 
+/// How often a tunnel that was just started is looked for, at [_teardownPollInterval].
+const _startPolls = 20;
+
 /// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
 const _engineStartDeadline = Duration(seconds: 10);
 
@@ -342,7 +345,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     if (grantsAccess) {
       return;
     }
-    if (_connectionStatus != VpnConnectionStatus.connected &&
+    // The status knows nothing of a connect that has no tunnel yet.
+    if (_inFlightAction == null &&
+        _connectionStatus != VpnConnectionStatus.connected &&
         _connectionStatus != VpnConnectionStatus.connecting) {
       return;
     }
@@ -1489,6 +1494,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     final config = _vpnConfig!;
     final dnsAddress = _dnsStore.dnsAddress;
+    // A pick can swap it while the tunnel starts.
+    final repository = _vpnRepository;
     // A connect can fail after the platform took the config, so the old one no longer holds.
     _forgetTunnel();
     _tunnelWasUp = false;
@@ -1501,10 +1508,35 @@ abstract class _VpnStore extends VpnGuard with Store {
             connect,
             isDown: () async => await checkTunnelStatus() == VpnConnectionStatus.disconnected,
           ));
-    if (_connectCalledOff) {
+    if (_engine != _configEngine || _connectCalledOff) {
+      await _stopUnwanted(repository);
       throw OperationCancelledException();
     }
     _rememberTunnel(_fingerprint(config, dnsAddress));
+  }
+
+  /// Takes down what [repository] has started for a connect that was called off meanwhile: the
+  /// teardown for that found no tunnel yet.
+  @action
+  Future<void> _stopUnwanted(VpnRepository repository) async {
+    try {
+      // Apple answers on start requested, so the tunnel gets a moment to show.
+      for (var polls = 0; polls < _startPolls; polls++) {
+        final stopped = await repository.disconnect().timeout(
+          _teardownDeadline,
+          onTimeout: () => true,
+        );
+        if (stopped) {
+          if (repository == _vpnRepository) {
+            _connectionStatus = VpnConnectionStatus.disconnected;
+          }
+          return;
+        }
+        await Future<void>.delayed(_teardownPollInterval);
+      }
+    } catch (e, stackTrace) {
+      _logger.warning('Teardown of a cancelled connect failed', e, stackTrace);
+    }
   }
 
   Future<void> _finalizeConnection(

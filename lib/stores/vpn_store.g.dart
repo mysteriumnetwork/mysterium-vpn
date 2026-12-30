@@ -520,6 +520,13 @@ mixin _$VpnStore on _VpnStore, Store {
     );
   }
 
+  late final _$_stopUnwantedAsyncAction = AsyncAction('_VpnStore._stopUnwanted', context: context);
+
+  @override
+  Future<void> _stopUnwanted(VpnRepository repository) {
+    return _$_stopUnwantedAsyncAction.run(() => super._stopUnwanted(repository));
+  }
+
   late final _$_tearDownAsyncAction = AsyncAction('_VpnStore._tearDown', context: context);
 
   @override
