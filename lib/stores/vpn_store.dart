@@ -165,6 +165,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// The engine the last config was fetched for.
   _Engine? _configEngine;
 
+  /// Whether a teardown was asked for since the connect in flight began.
+  bool _connectCalledOff = false;
+
   @readonly
   VpnConnectionStatus _connectionStatus = VpnConnectionStatus.disconnected;
 
@@ -422,7 +425,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       if (tunnelUp) {
         _logger.info('Disconnecting before protocol switch');
         try {
-          await disconnectTunnel(reason: reason);
+          await _tearDown(reason: reason);
         } catch (e, stackTrace) {
           if (!beforeConnect) {
             rethrow;
@@ -615,6 +618,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> disposeStore() async {
+    _connectCalledOff = true;
     await _connectionStatusStream?.cancel();
     _connectionUpdates.dispose();
     _authReactionDisposer?.call();
@@ -717,7 +721,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       );
     } catch (e) {
       if (engine == _engine) {
-        await disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
+        await _tearDown(reason: VpnDisconnectReason.appInitiated);
       }
     }
   }
@@ -894,6 +898,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     UserIntent? intent,
     String? targetIp,
   }) async {
+    _connectCalledOff = false;
     // Restoring a live session is never gated: the tunnel is proof enough, and
     // blocking it would strand a user whose plan changed mid-session.
     final gatePlan = !refreshIP && !isSessionRestore;
@@ -1085,7 +1090,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     // The connect time never counted the teardown.
     final timed = _stopwatch.isRunning;
     _stopwatch.stop();
-    await disconnectTunnel(reason: VpnDisconnectReason.reconnect);
+    await _tearDown(reason: VpnDisconnectReason.reconnect);
     await _waitForDisconnection();
     if (timed) {
       _stopwatch.start();
@@ -1479,7 +1484,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     if (_engine.startFailed) {
       _failTunnelCheck();
     }
-    if (_engine != _configEngine) {
+    if (_engine != _configEngine || _connectCalledOff) {
       throw OperationCancelledException();
     }
     final config = _vpnConfig!;
@@ -1496,6 +1501,9 @@ abstract class _VpnStore extends VpnGuard with Store {
             connect,
             isDown: () async => await checkTunnelStatus() == VpnConnectionStatus.disconnected,
           ));
+    if (_connectCalledOff) {
+      throw OperationCancelledException();
+    }
     _rememberTunnel(_fingerprint(config, dnsAddress));
   }
 
@@ -1569,15 +1577,21 @@ abstract class _VpnStore extends VpnGuard with Store {
         (_vpnConnection?.connectionIP.isEmpty ?? true) &&
         !(_vpnConnection?.sessionEnded ?? false) &&
         _connectingLocation == location) {
-      await disconnectTunnel(reason: VpnDisconnectReason.user);
+      await _tearDown(reason: VpnDisconnectReason.user);
       _vpnConnection = null;
     }
   }
 
   // ==================== Disconnection ====================
 
+  /// Also ends a connect that has no tunnel yet, which would bring one up later.
+  Future<void> disconnectTunnel({required VpnDisconnectReason reason}) {
+    _connectCalledOff = true;
+    return _tearDown(reason: reason);
+  }
+
   @action
-  Future<void> disconnectTunnel({required VpnDisconnectReason reason}) async {
+  Future<void> _tearDown({required VpnDisconnectReason reason}) async {
     // Cleared first: Android can report `connected` while the teardown runs.
     _pendingConnect = null;
     _disconnectReason = reason;

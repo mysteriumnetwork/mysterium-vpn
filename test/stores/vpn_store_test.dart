@@ -3427,6 +3427,52 @@ void main() {
           await store.disposeStore();
         });
 
+        for (final (name, callOff) in <(String, Future<void> Function(VpnStore))>[
+          ('a sign-out', (store) => store.disconnectTunnel(reason: VpnDisconnectReason.logout)),
+          ('the end of the session', (store) => store.disposeStore()),
+        ]) {
+          test('$name while the config is fetched ends the connect', () async {
+            final store = buildStore();
+            await pumpEventQueue();
+            final fetch = Completer<VpnConfig>();
+            when(wireguardFetch()).thenAnswer((_) => fetch.future);
+
+            final attempt = store.manageConnection(location: paris);
+            await pumpEventQueue();
+            await callOff(store);
+            fetch.complete(
+              const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr'),
+            );
+            await attempt;
+
+            verifyNever(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'));
+            expect(store.connectionError, isNull);
+            await store.disposeStore();
+          });
+        }
+
+        test('a disconnect while the tunnel starts is no connect that worked', () async {
+          final store = buildStore();
+          await pumpEventQueue();
+          final start = Completer<void>();
+          when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) => start.future);
+
+          final attempt = store.manageConnection(location: paris);
+          await pumpEventQueue();
+          await store.disconnectTunnel(reason: VpnDisconnectReason.user);
+          start.complete();
+          await attempt;
+          expect(store.vpnConnection, isNull);
+          expect(store.userConnectEpoch, 0);
+          expect(store.connectionError, isNull);
+
+          await store.manageConnection(location: paris);
+          expect(store.vpnConnection, isNotNull, reason: 'the next one is not called off');
+          expect(store.userConnectEpoch, 1);
+          await store.disposeStore();
+        });
+
         test('keeps WireGuard when the OpenVPN tunnel check throws', () async {
           final failure = PlatformException(code: 'NATIVE_ERR', message: 'lookup failed');
           final store = await connectedOverWireguard();
