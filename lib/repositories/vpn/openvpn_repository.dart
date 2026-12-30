@@ -107,7 +107,7 @@ class OpenVpnRepository extends BaseVpnRepository {
     final start = latestStart;
     var status = await currentStatus();
     if (start != latestStart || !stoppable(status)) {
-      return calledOff;
+      return calledOff && start == latestStart;
     }
     final starting = status == VpnConnectionStatus.connecting;
     await _service.disconnect();

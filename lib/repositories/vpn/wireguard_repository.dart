@@ -86,7 +86,7 @@ class WireguardRepository extends BaseVpnRepository {
     final start = latestStart;
     final status = await currentStatus();
     if (start != latestStart || !stoppable(status)) {
-      return calledOff;
+      return calledOff && start == latestStart;
     }
     await _service.disconnect();
     return true;

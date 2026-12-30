@@ -177,11 +177,13 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// How often one was asked for, for a switch of the protocol that connects again only later.
   int _callOffs = 0;
 
-  /// Whether the connect in flight has a config that nobody waits for any more.
-  bool get _configUnwanted => _connectCalledOff || _engine != _configEngine;
+  /// Whether the connect in flight has a config that nobody waits for any more, or whose session is
+  /// over.
+  bool get _configUnwanted =>
+      _connectCalledOff || _engine != _configEngine || _backendSession == null;
 
-  /// Whether the backend gave out a config since it last heard that the session is over.
-  bool _backendHoldsSession = false;
+  /// The session of the latest config, until the backend hears that it is over.
+  Object? _backendSession;
 
   /// Whether a cancelled connect left the end of its session to the stop under way.
   bool _endLeftToStop = false;
@@ -945,6 +947,10 @@ abstract class _VpnStore extends VpnGuard with Store {
     String? targetIp,
   }) async {
     _connectCalledOff = _disposed;
+    // It would take the new tunnel and the new session for its own.
+    while (_stopping > 0) {
+      await Future<void>.delayed(_teardownPollInterval);
+    }
     _endLeftToStop = false;
     // Restoring a live session is never gated: the tunnel is proof enough, and
     // blocking it would strand a user whose plan changed mid-session.
@@ -1151,6 +1157,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     // Down already or taken down here, the session the tunnel had ends either way.
     _switch?.sessionIntact = false;
     final status = await checkTunnelStatus();
+    if (_connectCalledOff) {
+      throw OperationCancelledException();
+    }
     // One still starting comes up on its own, so it is stopped like one that is up.
     if (status != VpnConnectionStatus.connected && status != VpnConnectionStatus.connecting) {
       return;
@@ -1240,12 +1249,13 @@ abstract class _VpnStore extends VpnGuard with Store {
   void consumeConnectionError() => _connectionError = null;
 
   void _handleOperationCancelled() {
-    // A tunnel that stays up keeps its session.
-    if (_backendHoldsSession && vpnStatus == VpnConnectionStatus.disconnected) {
-      if (_stopping == 0) {
-        _endSession();
-      } else {
+    if (_backendSession != null) {
+      if (_stopping > 0) {
+        // It finds out whether there is a tunnel, and fails if it cannot stop it.
         _endLeftToStop = true;
+      } else if (vpnStatus == VpnConnectionStatus.disconnected) {
+        // A tunnel that stays up keeps its session.
+        _endSession();
       }
     }
     if (!_disposed) {
@@ -1494,7 +1504,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
     try {
       final config = await _fetchConfigFuture!;
-      _backendHoldsSession = true;
+      _backendSession = Object();
       _ipRefreshCooldownStore.onConnectResponse(
         config.uniqueIpsTtl,
         askedForNewIp: askedForNewIp,
@@ -1693,6 +1703,11 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   @action
   Future<void> _tearDown({required VpnDisconnectReason reason}) async {
+    if (_disposed) {
+      // A tunnel that is up may be that of the next session.
+      return;
+    }
+    final session = _backendSession;
     final starting = _pendingConnect;
     // Cleared first: Android can report `connected` while the teardown runs.
     _pendingConnect = null;
@@ -1711,7 +1726,9 @@ abstract class _VpnStore extends VpnGuard with Store {
       _connectionStatus = VpnConnectionStatus.disconnected;
     }
 
-    if ((disconnectSucceeded || _endLeftToStop) && reason != VpnDisconnectReason.reconnect) {
+    // Another stop can have ended it already, or a config for the next one have come.
+    final ended = _endLeftToStop || disconnectSucceeded && session == _backendSession;
+    if (ended && reason != VpnDisconnectReason.reconnect) {
       _endSession();
     }
   }
@@ -1726,7 +1743,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       // The rest would hit the next session, if the user has signed in again.
       return;
     }
-    _backendHoldsSession = false;
+    _backendSession = null;
     _userIntentsStore.userIntent = null;
     _ipRefreshExhaustionStore.onDisconnected();
     // Best-effort: awaiting it held the UI on "Disconnecting" for its retries.

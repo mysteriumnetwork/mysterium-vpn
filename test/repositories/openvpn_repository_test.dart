@@ -156,6 +156,27 @@ void main() {
       expect(verify(service.connect(captureAny)).captured, ['new']);
     });
 
+    test('a stop that called off a start before it', () async {
+      final waiting = Completer<ConnectionStatus>();
+      final lookup = Completer<ConnectionStatus>();
+      final answers = [waiting.future, lookup.future];
+      when(service.getVPNStatus()).thenAnswer(
+        (_) => answers.isEmpty ? Future.value(ConnectionStatus.disconnected) : answers.removeAt(0),
+      );
+      final old = expectLater(
+        repo.connect(config: 'old'),
+        throwsA(isA<OperationCancelledException>()),
+      );
+      final stop = repo.disconnect();
+      await old;
+      await repo.connect(config: 'new');
+      lookup.complete(ConnectionStatus.connected);
+
+      // Its caller would take the new tunnel for down.
+      expect(await stop, false);
+      verifyNever(service.disconnect());
+    });
+
     test('a stop whose lookup of the status is late', () async {
       final stop = repo.disconnect();
       await repo.connect(config: 'new');

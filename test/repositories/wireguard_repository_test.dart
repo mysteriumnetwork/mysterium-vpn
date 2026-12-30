@@ -156,6 +156,23 @@ void main() {
         verifyNever(mockService.disconnect());
       });
 
+      test('a stop that called off a start before it', () async {
+        final lookup = Completer<ConnectionStatus>();
+        when(mockService.status()).thenAnswer((_) => lookup.future);
+        final old = expectLater(
+          repository.connect(config: 'old'),
+          throwsA(isA<OperationCancelledException>()),
+        );
+        final stop = repository.disconnect();
+        await old;
+        await repository.connect(config: 'new');
+        lookup.complete(ConnectionStatus.connected);
+
+        // Its caller would take the new tunnel for down.
+        expect(await stop, false);
+        verifyNever(mockService.disconnect());
+      });
+
       test('but a stop calls off a start that waits for the key', () async {
         when(mockService.status()).thenAnswer((_) async => ConnectionStatus.disconnected);
         final start = expectLater(
