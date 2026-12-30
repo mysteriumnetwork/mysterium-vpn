@@ -75,8 +75,13 @@ final _versionFolder = RegExp(
 );
 final _innerFolder = RegExp(
   '^(bin(32|64)?|binaries|win(32|64)|x(64|86)|a(rm|md)64|(32|64)bit|current|'
-  'boot|cmd|launcher|runtime|tools|ui|common7|ide|'
-  r'riot client|mtgalauncher|bsglauncher|selfserviceplugin)$',
+  r'boot|cmd|launcher|runtime|tools|ui|common7|ide|mtgalauncher|selfserviceplugin)$',
+  caseSensitive: false,
+);
+
+/// A launcher beside its games, in the folder of their maker.
+final _besideGames = RegExp(
+  r'\\[^\\]*(riot|battlestate|tarkov)[^\\]*\\(riot client|bsglauncher)$',
   caseSensitive: false,
 );
 
@@ -92,12 +97,16 @@ final _steamLibrary = RegExp(r'"path"\s+"([^"]+)"');
 
 /// The games in what Riot's client keeps about them, and the one that a shortcut of GOG's starts.
 final _riotGame = RegExp(r'"([A-Za-z]:/[^"]+?)/?"\s*:');
-final _gogGame = RegExp(r'/command=runGame .*/path="([^"]+?)\\?"');
+final _gogGame = RegExp(r'/path="([^"]+?)\\?"');
+
+/// The arguments of a shortcut for one of these games.
+final _startsGame = RegExp('--launch-product=|/path=');
 
 final _uninstaller = RegExp('^unins|uninstall', caseSensitive: false);
 
-/// Sets an app up, and with arguments removes it too.
+/// Sets an app up if the entry says so, and removes it with arguments or under another name.
 final _setup = RegExp(r'^(setup|installer)\.exe$');
+final _setsUp = RegExp(r'\b(setup|install)', caseSensitive: false);
 
 /// How the `Update.exe` of Squirrel starts an app, whatever version is there.
 final _squirrelStart = RegExp(
@@ -112,7 +121,16 @@ final _registered = RegExp(r'\bExecutable="([^"]+)"');
 final _placeholder = RegExp(r'\\Installer\\\{[0-9A-F-]{36}\}\\', caseSensitive: false);
 
 /// Run what their arguments say, which is not theirs.
-const _runtimes = {'java.exe', 'javaw.exe', 'python.exe', 'pythonw.exe', 'node.exe', 'pwsh.exe'};
+const _runtimes = {
+  'java.exe',
+  'javaw.exe',
+  'python.exe',
+  'pythonw.exe',
+  'node.exe',
+  'pwsh.exe',
+  'wsl.exe',
+  'wslg.exe',
+};
 
 /// Belong to an app that is in the list itself.
 const _parts = {'private_browsing.exe', 'eaupdater.exe', 'errorreporter.exe'};
@@ -226,7 +244,7 @@ class WindowsApps {
         _uninstaller.hasMatch(name) ||
         // The arguments tell it in every language.
         '${entry.name} $arguments'.toLowerCase().contains('uninstall') ||
-        (_setup.hasMatch(name) && arguments.isNotEmpty) ||
+        (_setup.hasMatch(name) && (arguments.isNotEmpty || !_setsUp.hasMatch(entry.name))) ||
         _placeholder.hasMatch(program) ||
         name.endsWith('_proxy.exe') ||
         _parts.contains(name) ||
@@ -380,10 +398,20 @@ class WindowsApps {
     final rules = {
       ?app.package,
       for (final home in app.homes)
-        for (final folder in [home, ..._steamLibraries(home)]) ..._within(folder, others, seen),
+        if (!_isOthers(home, app, others))
+          for (final folder in [home, ..._steamLibraries(home)])
+            ..._within(folder, app, others, seen),
     };
     return [...rules, ...app.files.where((file) => !_covers(rules, file))];
   }
+
+  /// Whether [home] is a game that is another app, as only an entry of its own starts it. Riot's
+  /// client, if [app] is that, knows where all of its games are.
+  bool _isOthers(String home, _App app, List<_App> others) =>
+      app.files.any((it) => _nameOf(it).toLowerCase() == 'riotclientservices.exe') &&
+      !app.isIn(home) &&
+      others.any((it) => it.livesIn(home)) &&
+      !app.entries.any((it) => _key(home).contains(_key(it.name)));
 
   /// Where Steam, if this is its [home], has games: on other drives too, and in its own folder,
   /// where one can be a link to where it was moved.
@@ -393,8 +421,8 @@ class WindowsApps {
       .map(disk.resolve)
       .where(disk.isFolder);
 
-  /// All there is in [folder] but [others], in as few entries as possible.
-  List<String> _within(String folder, List<_App> others, Set<String> seen) {
+  /// All that [app] has in [folder], so without [others], in as few entries as possible.
+  List<String> _within(String folder, _App app, List<_App> others, Set<String> seen) {
     if (!seen.add(_key(folder))) {
       return const [];
     }
@@ -407,10 +435,10 @@ class WindowsApps {
     bool isApart(String target) =>
         _isCommon(target) ||
         _isBelow(target, folder) ||
-        others.any((app) => app.has(target) || app.livesAround(target));
+        others.any((it) => it.has(target) || it.livesAround(target));
     final near = [
-      for (final app in others)
-        if (app.isIn(folder) || linked.any(app.isIn)) app,
+      for (final it in others)
+        if (it.isIn(folder) || linked.any(it.isIn)) it,
     ];
     if (near.isEmpty && !linked.any(isApart)) {
       return ['$folder\\*'];
@@ -418,9 +446,10 @@ class WindowsApps {
     linked.removeWhere(isApart);
     return [
       for (final file in _programsAmong([...files, ...linked.where(disk.isFile)]))
-        if (!near.any((app) => app.has(file))) file,
+        if (!near.any((it) => it.has(file))) file,
       for (final inner in [...folders, ...linked.where(disk.isFolder)])
-        if (!near.any((app) => app.livesIn(inner))) ..._within(inner, others, seen),
+        if (app.isIn(inner) || !near.any((it) => it.livesIn(inner)))
+          ..._within(inner, app, others, seen),
     ];
   }
 
@@ -434,14 +463,15 @@ class WindowsApps {
     var hasVersions = false;
     for (var parent = _folderOf(home); !_isShared(parent); parent = _folderOf(home)) {
       final isVersion = _versionFolder.hasMatch(_nameOf(home));
-      // What is in the folder of a version is a part of the app around it, whatever it is called.
-      final isInVersion = _versionFolder.hasMatch(_nameOf(parent)) && !_isShared(_folderOf(parent));
-      if (!isVersion && !isInVersion && !_innerFolder.hasMatch(_nameOf(home))) {
+      if (!isVersion && !_innerFolder.hasMatch(_nameOf(home)) && !_besideGames.hasMatch(home)) {
         // The Unreal Engine keeps a game in a folder beside its own.
         if (!disk.isFolder('$home\\Engine') && disk.isFolder('$parent\\Engine')) {
           return parent;
         }
-        break;
+        // What an app has in the folder of a version is a part of it, whatever that is called.
+        if (!listed || !_versionFolder.hasMatch(_nameOf(parent)) || _isShared(_folderOf(parent))) {
+          break;
+        }
       }
       hasVersions |= isVersion;
       home = parent;
@@ -552,10 +582,12 @@ class _App {
         else
           ...entries.map((it) => it.name),
     };
-    // Such as the games of a launcher, but not the safe mode of an app.
+    // Those of the games that come along too, but not of a safe mode or a page in the browser.
     final started = {
       for (final entry in entries)
-        if (!own.any((it) => _key(entry.name).contains(_key(it)))) entry.name,
+        if ((entry.arguments.isEmpty || _startsGame.hasMatch(entry.arguments)) &&
+            !own.any((it) => _key(entry.name).contains(_key(it))))
+          entry.name,
     };
     return [..._byName(own), ..._byName(started)].join(', ');
   }

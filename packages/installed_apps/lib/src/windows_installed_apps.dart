@@ -91,6 +91,7 @@ WindowsFolders _folders(Disk disk) {
       ?folder('PUBLIC'),
       ?folder('OneDrive'),
       ?folder('OneDriveCommercial'),
+      ?folder('OneDriveConsumer'),
       if (home != null) ...[home, File(home).parent.path, '$home\\AppData'],
       // Often moved, to OneDrive for one.
       ...userFolders(),

@@ -163,7 +163,6 @@ void main() {
         'ui',
         r'Common7\IDE',
         'MTGALauncher',
-        'BsgLauncher',
         'SelfServicePlugin',
       ]) {
         final app = create([_shortcut('Tool', 'C:\\Program Files\\Tool\\$folder\\tool.exe')])
@@ -172,8 +171,20 @@ void main() {
         expect(app.single.id, 'C:\\Program Files\\Tool\\$folder\\tool.exe');
         expect(app.single.programs, [r'C:\Program Files\Tool\*']);
       }
-      final riot = create([_shortcut('Riot Client', r'C:\Riot Games\Riot Client\Services.exe')]);
-      expect(riot.list().single.programs, [r'C:\Riot Games\*'], reason: 'its games are beside it');
+    });
+
+    test('that starts games has those beside it if all is in a folder of their maker', () {
+      for (final (folder, home) in const [
+        (r'C:\Riot Games\Riot Client', r'C:\Riot Games'),
+        (r'C:\Battlestate Games\BsgLauncher', r'C:\Battlestate Games'),
+        (r'D:\Escape from Tarkov\BsgLauncher', r'D:\Escape from Tarkov'),
+        (r'D:\Spiele\BsgLauncher', r'D:\Spiele\BsgLauncher'),
+        (r'D:\Spiele\Riot Client', r'D:\Spiele\Riot Client'),
+      ]) {
+        final app = create([_shortcut('Launcher', '$folder\\launcher.exe')]).list().single;
+
+        expect(app.programs, ['$home\\*']);
+      }
     });
 
     test('that is in a folder of a version has all versions, whatever that folder is called', () {
@@ -340,16 +351,23 @@ void main() {
           for (final (name, folder) in [
             ('Chess', r'D:\Games\Chess'),
             ('Bridge', r'C:\Program Files (x86)\GOG Galaxy\Games\Bridge'),
+            ('Heroes', r'D:\Games\HoMM'),
             ('Unplugged', r'G:\Unplugged'),
             ('Loose', r'D:\Games'),
           ])
             _shortcut(name, galaxy, arguments: '/command=runGame /gameId=1 /path="$folder"'),
+          _shortcut('Older', galaxy, arguments: r'/gameId=1 /command=launch /path="D:\Older"'),
           _shortcut('GOG GALAXY', galaxy),
+          _shortcut('Help', galaxy, arguments: '/help'),
+          _shortcut('Map Editor', r'D:\Games\HoMM\editor.exe'),
         ],
         files: [
           r'C:\Riot Games\Arena\arena.exe',
           r'E:\Riot Games\Tactics\live\Game\Binaries\Win64\tactics.exe',
           r'D:\Games\Chess\bin\chess.exe',
+          r'D:\Games\HoMM\heroes.exe',
+          r'D:\Games\Tool\tool.exe',
+          r'D:\Older\older.exe',
           r'C:\Program Files (x86)\GOG Galaxy\Games\Bridge\bridge.exe',
         ],
         links: {r'D:\Riot Games': r'E:\Riot Games'},
@@ -372,13 +390,55 @@ void main() {
           r'C:\Riot Games\Arena\*',
           r'E:\Riot Games\Tactics\live\*',
         },
-        'GOG GALAXY, Bridge, Chess, Loose, Unplugged': {
+        'GOG GALAXY, Bridge, Chess, Heroes, Loose, Older, Unplugged': {
           r'C:\Program Files (x86)\GOG Galaxy\*',
           r'C:\Program Files (x86)\GOG Galaxy\Games\Bridge\*',
           r'D:\Games\Chess\*',
+          r'D:\Games\HoMM\heroes.exe',
+          r'D:\Older\*',
         },
+        'Map Editor': {r'D:\Games\HoMM\*'},
       });
       expect(apps.pick(r'D:\Games\Chess\bin\chess.exe')!.name, contains('GOG GALAXY'));
+    });
+
+    test('that starts games leaves out one that only an entry of its own starts', () {
+      const client = r'C:\Riot Games\Riot Client';
+      const legends = r'D:\Riot Games\Legends';
+      final entries = [
+        _shortcut('Riot Client', '$client\\RiotClientServices.exe'),
+        _shortcut('Support Tool', '$client\\support.exe'),
+        _shortcut('Legends', '$legends\\LegendsClient.exe'),
+      ];
+      final both = _shortcut(
+        'Legends',
+        '$client\\RiotClientServices.exe',
+        arguments: '--launch-product=legends',
+      );
+      WindowsApps appsOf(List<StartMenuEntry> entries) => create(
+        entries,
+        files: ['$client\\crash.exe', '$legends\\Game\\Legends.exe'],
+        texts: {
+          r'C:\ProgramData\Riot Games\RiotClientInstalls.json': '"D:/Riot Games/Legends/": ""',
+        },
+      );
+
+      const rest = {
+        'Support Tool': {'$client\\support.exe', '$client\\crash.exe'},
+        'Legends': {'$legends\\*'},
+      };
+      expect(programs(appsOf(entries)), {
+        'Riot Client': {'$client\\RiotClientServices.exe', '$client\\crash.exe'},
+        ...rest,
+      });
+      expect(programs(appsOf([...entries, both])), {
+        'Riot Client, Legends': {
+          '$client\\RiotClientServices.exe',
+          '$client\\crash.exe',
+          '$legends\\Game\\*',
+        },
+        ...rest,
+      });
     });
 
     test('that has another program load its games has that one too', () {
@@ -393,11 +453,13 @@ void main() {
     });
 
     test('made with the Unreal Engine has the folder with the engine', () {
-      final app = create(
-        [_shortcut('Shooter', r'D:\Games\Shooter\ShooterGame\Binaries\Win64\Shooter.exe')],
-        files: [r'D:\Games\Shooter\Engine\Binaries\Win64\CrashReport.exe'],
-      ).list().single;
-      expect(app.programs, [r'D:\Games\Shooter\*']);
+      for (final home in const [r'D:\Games\Shooter', r'D:\Spiele\1.0.2']) {
+        final app = create(
+          [_shortcut('Shooter', '$home\\ShooterGame\\Binaries\\Win64\\Shooter.exe')],
+          files: ['$home\\Engine\\Binaries\\Win64\\CrashReport.exe'],
+        ).list().single;
+        expect(app.programs, ['$home\\*']);
+      }
 
       final neighbour = create(
         [_shortcut('Tool', r'C:\Program Files\Tool\tool.exe')],
@@ -751,6 +813,20 @@ void main() {
       expect(apps.pick('$suite\\bin\\x64\\helper.exe')!.file, 'helper.exe');
     });
 
+    test('has the helpers beside its program, though all of that folder is another one', () {
+      const part = r'C:\Program Files\Suite\1.0\part';
+      final apps = create(
+        [_shortcut('One', '$part\\one.exe'), _package('Two', 'Two_pub!App', part)],
+        files: ['$part\\two.exe', '$part\\helper.exe'],
+        texts: {'$part\\AppxManifest.xml': '<Application Executable="two.exe">'},
+      );
+
+      expect(programs(apps), {
+        'One': {'$part\\one.exe', '$part\\helper.exe'},
+        'Two': {'$part\\two.exe', '$part\\helper.exe'},
+      });
+    });
+
     test('with a shortcut and a package, or a package with several entries, is one', () {
       const office = r'C:\Program Files\WindowsApps\Office_1.0.0.0_x64__pub';
       final apps = create(
@@ -783,15 +859,17 @@ void main() {
       expect(apps.list(), hasLength(4));
     });
 
-    test('with several shortcuts goes by the plainest', () {
+    test('with several shortcuts goes by the plainest, and by others for the same', () {
       const program = r'C:\Program Files\Editor\editor.exe';
-      final apps = create([
+      final entries = [
         _shortcut('Editor (Safe Mode)', program, arguments: '-safe'),
+        _shortcut('Repair', program, arguments: '-repair'),
         _shortcut('Editor', program),
         _shortcut('Editor for Everybody', '"$program"'),
-      ]);
+      ];
 
-      expect(names(apps), ['Editor']);
+      expect(names(create(entries)), ['Editor']);
+      expect(names(create([...entries, _shortcut('Notepad', program)])), ['Editor, Notepad']);
     });
   });
 
@@ -809,11 +887,18 @@ void main() {
           arguments: '--Uninstall',
         ),
         _shortcut('Tool entfernen', r'C:\Program Files\Tool\Setup.exe', arguments: '/remove'),
+        _shortcut('Remove', r'C:\Program Files\Tool\installer\installer.exe'),
         _shortcut('Mail in the browser', r'C:\Program Files\Browser\browser_proxy.exe'),
         _shortcut('Private window', r'C:\Program Files\Browser\private_browsing.exe'),
         _shortcut('EA Updater', r'C:\Program Files\EA\EAUpdater.exe'),
         _shortcut('EA Error Reporter', r'C:\Program Files\EA\ErrorReporter.exe'),
         _shortcut('A script', python, arguments: 'script.py'),
+        _shortcut('Linux', r'C:\Program Files\WSL\wsl.exe', arguments: '--cd ~'),
+        _shortcut(
+          'A program in Linux',
+          r'C:\Program Files\WSL\wslg.exe',
+          arguments: '-d Linux -- /usr/bin/editor',
+        ),
         _shortcut(
           'Another one',
           r'C:\Program Files\PowerShell\7\pwsh.exe',
@@ -983,6 +1068,18 @@ void main() {
         expect(apps.pick('C:\\Program Files\\Firefox\\$path.exe')!.name, 'Firefox');
       }
       expect(apps.pick('$_calculator\\App.exe')!.id, 'Calculator_8wek');
+    });
+
+    test('in a part of an app is one more, in the folder of a version as well', () {
+      for (final folder in ['$_local\\Programs\\Chat', '$_local\\Chat\\app-1.0.1']) {
+        final apps = create(
+          [_shortcut('Chat', '$folder\\chat.exe')],
+          files: ['$folder\\crash.exe', '$folder\\resources\\tool.exe'],
+        );
+
+        expect(apps.pick('$folder\\crash.exe')!.name, 'Chat');
+        expect(apps.pick('$folder\\resources\\tool.exe')!.file, 'tool.exe');
+      }
     });
 
     test('elsewhere belongs to an app only if the folder is named after it', () {
