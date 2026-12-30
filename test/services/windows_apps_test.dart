@@ -304,16 +304,64 @@ void main() {
       expect(chat.shellName, '$_local\\Chat\\app-1.1.0\\chat.exe');
     });
 
-    test('that was picked stays so when its entry starts another program', () {
+    test('that was picked while an updater started it stays so when its entry does', () {
       final app = create(
         [_shortcut('Chat', '$_local\\Chat\\app-1.1.0\\chat.exe')],
-        files: ['$_local\\Chat\\Update.exe'],
+        files: ['$_local\\Chat\\Update.exe', '$_local\\Chat\\packages\\RELEASES'],
         picked: ['$_local\\Chat\\Update.exe'],
       ).list().single;
 
       expect((app.id, app.name), ('$_local\\Chat\\Update.exe', 'Chat'));
       expect(app.shellName, r'shell:AppsFolder\Chat');
       expect(app.programs, ['$_local\\Chat\\*']);
+    });
+
+    test('is not picked by one of its folder that has no entry any more', () {
+      const folder = r'C:\Program Files\PuTTY';
+      const listed = '$folder\\putty.exe';
+      for (final (gone, other) in [
+        ('$folder\\psftp.exe', '$folder\\packages\\RELEASES'),
+        ('$folder\\Update.exe', '$folder\\putty.chm'),
+      ]) {
+        Map<String, List<String>> after(List<String> files) => {
+          for (final app in create(
+            [_shortcut('PuTTY', listed)],
+            files: files,
+            picked: [gone],
+          ).list())
+            app.id: app.programs,
+        };
+
+        expect(after([other]).keys, [listed]);
+        final programs = after([gone, other]);
+        expect(programs.keys, [listed, gone]);
+        expect(programs[gone], isNot(contains(listed)));
+        expect(programs[listed], isNot(contains(gone)));
+      }
+    });
+
+    test('that was picked stays apart from another one of its folder that was too', () {
+      for (final (folder, listed, gone) in [
+        (r'C:\Program Files\PuTTY', 'putty.exe', 'psftp.exe'),
+        ('$_local\\Chat', 'chat.exe', 'Update.exe'),
+      ]) {
+        final (first, second) = ('$folder\\$listed', '$folder\\$gone');
+        for (final picked in [
+          [first, second],
+          [second, first],
+        ]) {
+          final apps = create(
+            [_shortcut('First', first)],
+            files: [second, '$folder\\packages\\RELEASES'],
+            picked: picked,
+          );
+
+          final programs = {for (final app in apps.list()) app.id: app.programs};
+          expect(programs.keys, unorderedEquals(picked));
+          expect(programs[first], allOf(contains(first), isNot(contains(second))));
+          expect(programs[second], allOf(contains(second), isNot(contains(first))));
+        }
+      }
     });
 
     test('with several shortcuts goes by the plainest', () {

@@ -215,16 +215,10 @@ class WindowsApps {
   /// The app that was picked with [id] from the list and has no entry with that program any more.
   _App? _withoutEntry(String id) {
     final home = _homeOf(id, listed: true);
-    if (home != null) {
-      // An update can give its entry another program, as when `Update.exe` started it before.
-      final now = _find(
-        (app) =>
-            app.program != null &&
-            app.home != null &&
-            _same(app.home!, home) &&
-            _isNamedAfter(app.program!, home),
-      );
-      if (now != null) {
+    // Squirrel starts its app with this, until an update lets the entry start the app itself.
+    if (home != null && _same(id, '$home\\Update.exe') && disk.isFolder('$home\\packages')) {
+      final now = _find((app) => app.program != null && app.home != null && _same(app.home!, home));
+      if (now != null && !_picked.containsKey(_key(now.id))) {
         _apps.remove(_key(now.id));
         return _App(id: id, entry: now.entry, program: now.program, home: home);
       }
