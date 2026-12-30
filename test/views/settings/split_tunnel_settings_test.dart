@@ -483,28 +483,45 @@ void main() {
 
     Finder option(SplitTunnelMode mode) => find.byKey(Key('splitTunnelModeOption_${mode.name}'));
 
+    void expectNotes(List<String> notes) => expect(find.text(notes.join('\n')), findsOneWidget);
+
     testWidgets('the picked apps can be the only ones that use the VPN', (tester) async {
       await store.toggleApp(tool.id);
       await pump(tester, page, size: desktop);
       expect(find.text(S.current.splitTunnelingExclude), findsOneWidget);
-      expect(find.text(S.current.splitTunnelingWebViewNote), findsOneWidget);
+      expectNotes([S.current.splitTunnelingWebViewNote, S.current.splitTunnelingNamesNote]);
 
       await tester.tap(find.text(S.current.splitTunnelingExclude));
       await tester.pumpAndSettle();
       await tester.tap(find.text(S.current.splitTunnelingInclude).last);
       await tester.pumpAndSettle();
       expect(store.mode, SplitTunnelMode.include);
-      expect(find.text(S.current.splitTunnelingIncludeNone), findsOneWidget);
+      expectNotes([
+        S.current.splitTunnelingIncludeNone,
+        S.current.splitTunnelingWebViewNote,
+        S.current.splitTunnelingNamesNote,
+      ]);
 
       await tester.tap(find.text('Firefox'));
       await tester.pumpAndSettle();
       expect(store.selected, {firefox.id});
-      for (final note in [
+      expectNotes([
         S.current.splitTunnelingIncludeNote,
         S.current.splitTunnelingWebViewNote,
         S.current.splitTunnelingNamesNote,
-      ]) {
-        expect(find.textContaining(note), findsOneWidget);
+      ]);
+    });
+
+    testWidgets('the first pick moves nothing', (tester) async {
+      for (final mode in SplitTunnelMode.values) {
+        await store.setMode(mode);
+        // Each note on one line, which takes more room in the font of the tests.
+        await pump(tester, page, size: const Size(1600, 800));
+        final before = tester.getCenter(find.text('Firefox'));
+        await tester.tapAt(before);
+        await tester.pumpAndSettle();
+        expect(store.selected, {firefox.id});
+        expect(tester.getCenter(find.text('Firefox')), before, reason: 'a second click undoes it');
       }
     });
 
@@ -517,12 +534,12 @@ void main() {
 
       await tester.tap(find.text('Firefox'));
       await tester.pumpAndSettle();
-      expect(find.text(S.current.splitTunnelingIncludeNone), findsNothing);
-      expect(find.text(S.current.splitTunnelingReconnect), findsOneWidget);
+      expect(find.textContaining(S.current.splitTunnelingIncludeNone), findsNothing);
+      expect(find.textContaining('${S.current.splitTunnelingReconnect}\n'), findsOneWidget);
 
       store.onTunnelStart(AppSplit.none);
       await tester.pumpAndSettle();
-      expect(find.text(S.current.splitTunnelingIncludeNone), findsOneWidget);
+      expect(find.textContaining(S.current.splitTunnelingIncludeNone), findsOneWidget);
     });
 
     testWidgets('there is no kill switch while the VPN tells apps apart', (tester) async {

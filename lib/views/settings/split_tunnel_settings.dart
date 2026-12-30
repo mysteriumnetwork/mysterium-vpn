@@ -117,20 +117,23 @@ class SplitTunnelSettings extends HookConsumerWidget {
   }
 }
 
-/// What else has to be known for the picks to do what they are meant to.
+/// What else has to be known for the picks to do what they are meant to. The notes that hold either
+/// way are there before the first pick, which would push the list down with them.
 String _note(SplitTunnelStore store, {required bool connected}) =>
-    switch ((store.platform, store.mode)) {
-      (SplitTunnelPlatform.android, _) => S.current.splitTunnelingBlockNote,
-      (_, SplitTunnelMode.exclude) => S.current.splitTunnelingWebViewNote,
-      _ when store.selectedInstalled.isNotEmpty => [
-        S.current.splitTunnelingIncludeNote,
+    store.platform == SplitTunnelPlatform.android
+    ? S.current.splitTunnelingBlockNote
+    : [
+        if (store.mode == SplitTunnelMode.include)
+          if (store.selectedInstalled.isNotEmpty)
+            S.current.splitTunnelingIncludeNote
+          // Until then the running tunnel is for the apps picked before.
+          else if (connected && store.needsReconnect)
+            S.current.splitTunnelingReconnect
+          else
+            S.current.splitTunnelingIncludeNone,
         S.current.splitTunnelingWebViewNote,
         S.current.splitTunnelingNamesNote,
-      ].join('\n'),
-      // Until then the running tunnel is for the apps picked before.
-      _ when connected && store.needsReconnect => S.current.splitTunnelingReconnect,
-      _ => S.current.splitTunnelingIncludeNone,
-    };
+      ].join('\n');
 
 class _ModePicker extends StatelessWidget {
   const _ModePicker({required this.store});
