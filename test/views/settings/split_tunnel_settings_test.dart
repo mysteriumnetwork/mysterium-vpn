@@ -114,6 +114,7 @@ void main() {
 
     remoteConfig = MockRemoteConfigStore();
     when(remoteConfig.splitTunnelingEnabled).thenAnswer((_) => flag.value);
+    when(remoteConfig.splitTunnelingWindowsEnabled).thenAnswer((_) => flag.value);
     store = await loadStore();
   });
 

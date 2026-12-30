@@ -79,18 +79,29 @@ void main() {
     signedIn = Observable(true);
     when(authSessionStore.isAuthenticated).thenAnswer((_) => signedIn.value);
     when(remoteConfig.splitTunnelingEnabled).thenReturn(true);
+    when(remoteConfig.splitTunnelingWindowsEnabled).thenReturn(true);
     selectedProtocol = Observable(ProtocolType.wireguard);
     when(protocolStore.protocol).thenAnswer((_) => selectedProtocol.value);
     stubInstalled({'com.a', 'com.b', 'com.c'});
   });
 
   group('availability', () {
-    test('needs a system that can do it and the remote flag', () async {
-      expect((await build()).isAvailable, isTrue);
-      expect((await build(platform: null)).isAvailable, isFalse);
+    test('needs a system that can do it and the remote flag for it', () async {
+      Future<bool> available(SplitTunnelPlatform? platform, {required bool android}) async {
+        when(remoteConfig.splitTunnelingEnabled).thenReturn(android);
+        when(remoteConfig.splitTunnelingWindowsEnabled).thenReturn(!android);
+        return (await build(platform: platform)).isAvailable;
+      }
 
-      when(remoteConfig.splitTunnelingEnabled).thenReturn(false);
-      expect((await build()).isAvailable, isFalse);
+      expect(await available(SplitTunnelPlatform.android, android: true), isTrue);
+      expect(await available(SplitTunnelPlatform.android, android: false), isFalse);
+      for (final platform in [SplitTunnelPlatform.windows, SplitTunnelPlatform.oldWindows]) {
+        expect(await available(platform, android: false), isTrue);
+        expect(await available(platform, android: true), isFalse);
+      }
+      for (final android in [true, false]) {
+        expect(await available(null, android: android), isFalse);
+      }
     });
 
     test('knows the protocols that can do it', () async {

@@ -100,7 +100,12 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   bool get hasModes => (platform?.modes.length ?? 0) > 1;
 
   @computed
-  bool get isAvailable => platform != null && _remoteConfigStore.splitTunnelingEnabled;
+  bool get isAvailable => switch (platform) {
+    null => false,
+    SplitTunnelPlatform.android => _remoteConfigStore.splitTunnelingEnabled,
+    SplitTunnelPlatform.windows ||
+    SplitTunnelPlatform.oldWindows => _remoteConfigStore.splitTunnelingWindowsEnabled,
+  };
 
   @computed
   ProtocolType get protocol => _protocolStore.protocol;
