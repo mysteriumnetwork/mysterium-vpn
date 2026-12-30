@@ -7,7 +7,7 @@ import 'package:installed_apps/src/windows_installed_apps.dart';
 export 'package:installed_apps/src/installed_app.dart';
 export 'package:installed_apps/src/windows_installed_apps.dart' show UnsuitableProgram;
 
-/// Android and Windows only: every call throws [MissingPluginException] elsewhere.
+/// Android and Windows only: [list], [programs] and [icon] throw [MissingPluginException] elsewhere.
 class InstalledApps {
   const InstalledApps();
 

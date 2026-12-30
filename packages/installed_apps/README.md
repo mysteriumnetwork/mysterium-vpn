@@ -1,7 +1,8 @@
 # installed_apps
 
 Lists the apps of an Android device or a Windows PC, with their icons, for the split tunneling
-picker. Every call throws a `MissingPluginException` on other systems.
+picker. On other systems `list`, `programs` and `icon` throw a `MissingPluginException`.
+`pickProgram` and `companions` are for Windows only.
 
 ```dart
 import 'package:installed_apps/installed_apps.dart';
@@ -28,19 +29,24 @@ The ID is the package name, and so is the only program.
 The apps are those of the Start menu, without the ones that Windows brings along to manage itself.
 Also missing is what has a shortcut to something other than a program, as the Windows Installer
 makes some. `pickProgram` lets the user look for any other `.exe`. Pass the IDs that were picked so
-far as `picked`: `list` leaves out programs that were picked by hand otherwise.
+far as `picked`: otherwise `list` leaves out the programs that were picked by hand, and the apps
+that lost their entry since.
 
 A tunnel tells programs apart by their files, but an app is seldom one file: browsers and launchers
 start helpers, and updates move everything to a new folder. So the programs of an app are the
-folder that belongs to it alone, as in `C:\Program Files\Mozilla Firefox\*`, or only its own file
-where the folder is shared with others. Steam takes its games along, except those with an entry of
+folder that belongs to it alone, as in `C:\Program Files\Mozilla Firefox\*`. Apps that share a
+folder each have all of it but the programs of the others, and in a folder of unrelated things, such
+as Downloads, an app is only its own file. Steam takes its games along, except those with an entry of
 their own.
 
 A program that was picked by hand is only its own file, in the folder of every version that is
 there now. So of two in one folder each can be picked without the other. The other side of it:
 a helper that such a program starts has to be picked too, and so does a new version that comes
-while a tunnel is up, which happens by itself on the next connect. If the program is part of an app
-in the list, `pickProgram` returns that app.
+while a tunnel is up, which happens by itself on the next connect.
+
+`pickProgram` returns an app of the list for that app's own program, and for any other only where the
+folder tells that it is that app's alone. The rest, such as a helper in its `resources` folder, get an
+entry of their own, even though the app covers them.
 
 Two things cannot be told apart. Apps that show web pages with WebView2 use a browser engine that
 all of them share, and services that Windows runs in `svchost.exe` share that one. `companions`

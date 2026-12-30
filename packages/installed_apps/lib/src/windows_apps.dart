@@ -109,7 +109,17 @@ class WindowsApps {
         }
       }
     }
+    for (final MapEntry(:key, value: id) in _picked.entries) {
+      if (_isProgram(id) && !_apps.containsKey(key)) {
+        if (_withoutEntry(id) case final app?) {
+          _apps[key] = app;
+        }
+      }
+    }
   }
+
+  /// In front of the ID of a program that was picked by hand.
+  static const _byHandMark = 'file:';
 
   final WindowsFolders folders;
   final Disk disk;
@@ -124,8 +134,8 @@ class WindowsApps {
   /// the ID it was picked with.
   List<InstalledApp> list() => [
     ..._apps.values.map(_describe),
-    for (final MapEntry(:key, value: id) in _picked.entries)
-      if (!_apps.containsKey(key)) ?_byHand(id),
+    for (final id in _picked.values)
+      if (id.startsWith(_byHandMark)) ?_byHand(id),
   ];
 
   /// The app that the program at [path] belongs to, or the program as an app of its own. Null if
@@ -147,7 +157,7 @@ class WindowsApps {
     final app =
         _find((app) => app.program != null && _same(app.program!, path)) ??
         (home == null ? null : _find((app) => app.home != null && _same(app.home!, home)));
-    return app == null ? _byHand(_asPicked(_idOf(path, home))) : _describe(app);
+    return app == null ? _byHand(_asPicked('$_byHandMark${_idOf(path, home)}')) : _describe(app);
   }
 
   _App? _find(bool Function(_App app) test) => switch (_apps.values.where(test).toList()) {
@@ -202,18 +212,47 @@ class WindowsApps {
     return _App(id: _idOf(program, home), entry: entry, program: program, home: home);
   }
 
+  /// The app that was picked with [id] from the list and has no entry with that program any more.
+  _App? _withoutEntry(String id) {
+    final home = _homeOf(id, listed: true);
+    if (home != null) {
+      // An update can give its entry another program, as when `Update.exe` started it before.
+      final now = _find(
+        (app) =>
+            app.program != null &&
+            app.home != null &&
+            _same(app.home!, home) &&
+            _isNamedAfter(app.program!, home),
+      );
+      if (now != null) {
+        _apps.remove(_key(now.id));
+        return _App(id: id, entry: now.entry, program: now.program, home: home);
+      }
+    }
+    final program = _files(id).lastOrNull;
+    return program == null
+        ? null
+        : _App(
+            id: id,
+            entry: StartMenuEntry(name: _titleOf(program), shellName: program),
+            program: program,
+            home: home,
+          );
+  }
+
+  String _titleOf(String program) => disk.describe(program) ?? _nameOf(program);
+
   InstalledApp? _byHand(String id) {
-    final programs = id.contains(r'\') ? _files(id) : const <String>[];
+    final programs = _files(id.substring(_byHandMark.length));
     if (programs.isEmpty) {
       return null;
     }
-    final file = _nameOf(programs.last);
     return InstalledApp(
       id: id,
-      name: disk.describe(programs.last) ?? file,
+      name: _titleOf(programs.last),
       programs: programs,
       shellName: programs.last,
-      file: file,
+      file: _nameOf(programs.last),
     );
   }
 

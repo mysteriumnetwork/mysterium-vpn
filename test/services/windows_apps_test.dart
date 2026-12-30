@@ -281,6 +281,41 @@ void main() {
       expect(app.programs, ['$folder\\*']);
     });
 
+    test('that was picked keeps its folder when its entry is gone', () {
+      const office = r'C:\Program Files\Office\Office16';
+      final apps = create(
+        [_shortcut('Mail', '$office\\MAIL.EXE')],
+        files: ['$office\\WORD.EXE', '$office\\sync.exe', '$_local\\Chat\\app-1.1.0\\chat.exe'],
+        descriptions: {'$_local\\Chat\\app-1.1.0\\chat.exe': 'Chat'},
+        picked: [
+          '$office\\WORD.EXE',
+          '$_local\\Chat\\*\\chat.exe',
+          r'C:\Program Files\Gone\gone.exe',
+        ],
+      );
+
+      expect(programs(apps), {
+        'Mail': {'$office\\MAIL.EXE', '$office\\sync.exe'},
+        'WORD.EXE': {'$office\\WORD.EXE', '$office\\sync.exe'},
+        'Chat': {'$_local\\Chat\\*'},
+      });
+      final chat = apps.list().last;
+      expect((chat.id, chat.file), ('$_local\\Chat\\*\\chat.exe', null));
+      expect(chat.shellName, '$_local\\Chat\\app-1.1.0\\chat.exe');
+    });
+
+    test('that was picked stays so when its entry starts another program', () {
+      final app = create(
+        [_shortcut('Chat', '$_local\\Chat\\app-1.1.0\\chat.exe')],
+        files: ['$_local\\Chat\\Update.exe'],
+        picked: ['$_local\\Chat\\Update.exe'],
+      ).list().single;
+
+      expect((app.id, app.name), ('$_local\\Chat\\Update.exe', 'Chat'));
+      expect(app.shellName, r'shell:AppsFolder\Chat');
+      expect(app.programs, ['$_local\\Chat\\*']);
+    });
+
     test('with several shortcuts goes by the plainest', () {
       const program = r'C:\Program Files\Editor\editor.exe';
       final apps = create([
@@ -337,22 +372,24 @@ void main() {
 
   group('a program picked by hand', () {
     const tool = r'D:\Tools\tool.exe';
+    const id = 'file:$tool';
 
     test('is in the list while it is picked and there', () {
       final app = create(
         const [],
         files: [tool],
         descriptions: {tool: 'The Tool'},
-        picked: [tool, r'D:\Tools\gone.exe'],
+        picked: [id, r'file:D:\Tools\gone.exe'],
       ).list().single;
 
-      expect((app.id, app.name, app.file), (tool, 'The Tool', 'tool.exe'));
+      expect((app.id, app.name, app.file), (id, 'The Tool', 'tool.exe'));
+      expect(app.shellName, tool);
       expect(app.programs, [tool]);
       expect(names(create(const [], files: [tool])), isEmpty);
     });
 
     test('goes by its file name if it has no other', () {
-      expect(names(create(const [], files: [tool], picked: [tool])), ['tool.exe']);
+      expect(names(create(const [], files: [tool], picked: [id])), ['tool.exe']);
     });
 
     test('is that file only, also where the folder is its own', () {
@@ -363,7 +400,7 @@ void main() {
         r'D:\Telegram Desktop\Telegram.exe',
       ]) {
         final app = create(const [], files: [path]).pick(path)!;
-        expect(app.id, path);
+        expect(app.id, 'file:$path');
         expect(app.programs, [path]);
       }
     });
@@ -371,13 +408,34 @@ void main() {
     test('leaves another one of its folder alone', () {
       for (final folder in [r'C:\Program Files\Tools', r'D:\First', _local]) {
         final (first, second) = ('$folder\\first.exe', '$folder\\second.exe');
-        final apps = create(const [], files: [first, second], picked: [first, second]);
+        final apps = create(
+          const [],
+          files: [first, second],
+          picked: ['file:$first', 'file:$second'],
+        );
 
         expect(programs(apps), {
           'first.exe': {first},
           'second.exe': {second},
         });
       }
+    });
+
+    test('is still that file only when it comes into the Start menu', () {
+      final apps = create(
+        [_shortcut('First', r'D:\Stuff\first.exe')],
+        files: [r'D:\Stuff\second.exe'],
+        picked: [r'file:D:\Stuff\first.exe'],
+      );
+
+      expect(programs(apps), {
+        'First': {r'D:\Stuff\*'},
+        'first.exe': {r'D:\Stuff\first.exe'},
+      });
+      expect(
+        [for (final app in apps.list()) (app.id, app.file)],
+        [(r'D:\Stuff\first.exe', null), (r'file:D:\Stuff\first.exe', 'first.exe')],
+      );
     });
 
     test('is found again after an update', () {
@@ -387,7 +445,7 @@ void main() {
       ]) {
         final old = '$folder\\1.0.9\\$file';
         final id = create(const [], files: [old]).pick(old)!.id;
-        expect(id, '$folder\\*\\$file');
+        expect(id, 'file:$folder\\*\\$file');
 
         final updated = '$folder\\1.1.0\\$file';
         final app = create(const [], files: [updated], picked: [id]).list().single;
@@ -434,9 +492,7 @@ void main() {
       );
 
       expect(apps.pick('$office\\WORD.EXE')!.name, 'Word');
-      final sync = apps.pick('$office\\sync.exe')!;
-      expect(sync.id, '$office\\sync.exe');
-      expect(sync.programs, ['$office\\sync.exe']);
+      expect(apps.pick('$office\\sync.exe')!.programs, ['$office\\sync.exe']);
     });
 
     test('cannot be this app, one for the services of Windows, or no program', () {
@@ -455,14 +511,14 @@ void main() {
       final apps = create(
         [_shortcut('Editor', r'C:\Program Files\Editor\Editor.exe')],
         files: [tool],
-        picked: [r'c:\program files\editor\EDITOR.EXE', r'd:\tools\TOOL.exe'],
+        picked: [r'c:\program files\editor\EDITOR.EXE', r'file:d:\tools\TOOL.exe'],
       );
 
       expect(
         [for (final app in apps.list()) app.id],
-        [r'c:\program files\editor\EDITOR.EXE', r'd:\tools\TOOL.exe'],
+        [r'c:\program files\editor\EDITOR.EXE', r'file:d:\tools\TOOL.exe'],
       );
-      expect(apps.pick(tool)!.id, r'd:\tools\TOOL.exe');
+      expect(apps.pick(tool)!.id, r'file:d:\tools\TOOL.exe');
     });
   });
 
