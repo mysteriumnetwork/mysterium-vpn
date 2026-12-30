@@ -20,8 +20,11 @@ class $AssetsDataGen {
   /// File path: assets/data/countries_latlng.json
   String get countriesLatlng => 'assets/data/countries_latlng.json';
 
+  /// File path: assets/data/domain_discovery.json
+  String get domainDiscovery => 'assets/data/domain_discovery.json';
+
   /// List of all assets
-  List<String> get values => [countriesLatlng];
+  List<String> get values => [countriesLatlng, domainDiscovery];
 }
 
 class $AssetsGoogleFontsGen {

@@ -10,7 +10,7 @@ import 'discovery_fakes.dart';
 
 void main() {
   test('verifies the published document with the bundled production key', () async {
-    final source = File('test/services/discovery/fixtures/production.json').readAsStringSync();
+    final source = File('assets/data/domain_discovery.json').readAsStringSync();
     expect(
       (await DiscoveryConfig.parse(source, now: DateTime.utc(2026, 11, 16))).mappings[apiHost],
       contains(alternativeApiHost),
@@ -34,7 +34,7 @@ void main() {
   });
 
   test('the bundled production config is not about to expire', () async {
-    final source = File('test/services/discovery/fixtures/production.json').readAsStringSync();
+    final source = File('assets/data/domain_discovery.json').readAsStringSync();
     final config = await DiscoveryConfig.parse(source, allowExpired: true);
 
     final left = config.expiresAt.difference(DateTime.now());
@@ -44,8 +44,8 @@ void main() {
       greaterThan(const Duration(days: 30)),
       reason:
           'the signed discovery config expires in ${left.inDays} days. Re-sign and republish it, '
-          'then refresh test/services/discovery/fixtures/production.json — once it lapses, new '
-          'installs get no failover at all.',
+          'then refresh assets/data/domain_discovery.json — once it lapses, installs are stuck on '
+          'the bundled copy.',
     );
   });
 

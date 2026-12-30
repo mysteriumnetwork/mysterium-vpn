@@ -16,22 +16,25 @@ const alternativeApiHost = 'unblocked-api.mysteriumvpn.com';
 const appHost = 'app.mysteriumvpn.com';
 const alternativeAppHost = 'unblocked-app.mysteriumvpn.com';
 
-Future<String> discoveryJson({Map<String, List<String>>? mappings, int version = 1}) =>
-    signTestEnvelope({
-      'signed': {
-        'schema_version': 1,
-        'version': version,
-        'issued_at': '2026-01-01T00:00:00Z',
-        'expires_at': '2099-01-01T00:00:00Z',
-        'mappings':
-            mappings ??
-            {
-              apiHost: [alternativeApiHost],
-              appHost: [alternativeAppHost],
-            },
-      },
-      'signatures': [],
-    });
+Future<String> discoveryJson({
+  Map<String, List<String>>? mappings,
+  int version = 1,
+  String expiresAt = '2099-01-01T00:00:00Z',
+}) => signTestEnvelope({
+  'signed': {
+    'schema_version': 1,
+    'version': version,
+    'issued_at': '2026-01-01T00:00:00Z',
+    'expires_at': expiresAt,
+    'mappings':
+        mappings ??
+        {
+          apiHost: [alternativeApiHost],
+          appHost: [alternativeAppHost],
+        },
+  },
+  'signatures': [],
+});
 
 ResponseBody jsonResponse(String body, [int status = 200]) => ResponseBody.fromString(
   body,
@@ -83,6 +86,7 @@ DiscoveryTestAdapter discoverySource({Set<String> down = const {}}) =>
 DomainDiscovery testDiscovery(
   DiscoveryTestAdapter adapter, {
   Map<String, String>? storage,
+  Future<String> Function()? bundled,
   DateTime Function()? now,
   Talker? logger,
   Future<bool> Function()? online,
@@ -97,6 +101,7 @@ DomainDiscovery testDiscovery(
       values[key] = value;
       return true;
     },
+    bundled: bundled,
     client: adapterClient(adapter),
     logger: logger,
     online: online,

@@ -19,6 +19,7 @@ class DomainDiscovery {
   DomainDiscovery({
     required String? Function(String) read,
     required Future<bool> Function(String, String) write,
+    Future<String> Function()? bundled,
     Dio? client,
     Talker? logger,
     Future<bool> Function()? online,
@@ -31,6 +32,7 @@ class DomainDiscovery {
     this.browserHosts = const {},
   }) : _read = read,
        _write = write,
+       _bundled = bundled,
        _client = client ?? Dio(),
        _logger = logger,
        _online = online ?? (() async => true),
@@ -58,6 +60,7 @@ class DomainDiscovery {
 
   final String? Function(String) _read;
   final Future<bool> Function(String, String) _write;
+  final Future<String> Function()? _bundled;
   final Dio _client;
   final Talker? _logger;
   final Future<bool> Function() _online;
@@ -421,7 +424,7 @@ class DomainDiscovery {
     }
   }
 
-  Future<void> _loadConfig() => _verifying ??= _verifyCached();
+  Future<void> _loadConfig() => _verifying ??= _verifyCached().then((_) => _verifyBundled());
 
   Future<void> _verifyCached() async {
     final cached = _cachedConfig;
@@ -448,6 +451,31 @@ class DomainDiscovery {
     } on Exception catch (error) {
       _cachedConfig = null;
       _logger?.warning('[discovery] Ignoring invalid cached configuration (${error.runtimeType})');
+    }
+  }
+
+  // The list shipped with the app, for a device that cannot reach the published one.
+  Future<void> _verifyBundled() async {
+    final read = _bundled;
+    if (read == null) {
+      return;
+    }
+    try {
+      final config = await DiscoveryConfig.parse(
+        await read(),
+        verifier: _verifier,
+        allowExpired: true,
+      );
+      if (config.version <= (_config?.version ?? 0)) {
+        return;
+      }
+      _config = config;
+      _logger?.info(
+        '[discovery] Using the bundled configuration: ${config.mappings.length} domain mappings',
+      );
+    } catch (error) {
+      // A missing asset throws an Error, and must not fail the request either.
+      _logger?.warning('[discovery] Ignoring the bundled configuration (${error.runtimeType})');
     }
   }
 
