@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:mobx/mobx.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/extensions/string.dart';
+import 'package:mysterium_vpn/common/utils/semantic_version.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
@@ -187,6 +188,11 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
 
   @computed
   String get latestStableAppVersion => _string(_FeatureToggleKey.latestStableAppVersion, '2.0.2');
+
+  /// Whether [latestStableAppVersion] is a configured version and not the default.
+  @computed
+  bool get hasLatestStableAppVersion =>
+      isSemanticVersion(_string(_FeatureToggleKey.latestStableAppVersion, ''));
 
   @computed
   Set<String>? get cancelSubscriptionReasonKeys =>

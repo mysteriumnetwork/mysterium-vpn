@@ -22,6 +22,11 @@ int compareSemanticVersions({required String versionA, required String versionB}
   return 0;
 }
 
+final _version = RegExp(r'^v?\d+(\.\d+)*([-+].*)?$');
+
+/// Whether [compareSemanticVersions] can read [value]; it takes anything else for zeros.
+bool isSemanticVersion(String value) => _version.hasMatch(value);
+
 /// Returns true if [currentAppVersion] is behind [comparisonVersion].
 /// Useful for checking if an update is needed or if minimum version is not met.
 bool isCurrentVersionBehind({

@@ -131,6 +131,13 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.latestStableAppVersion,
     name: 'RemoteConfigStoreBase.latestStableAppVersion',
   )).value;
+  Computed<bool>? _$hasLatestStableAppVersionComputed;
+
+  @override
+  bool get hasLatestStableAppVersion => (_$hasLatestStableAppVersionComputed ??= Computed<bool>(
+    () => super.hasLatestStableAppVersion,
+    name: 'RemoteConfigStoreBase.hasLatestStableAppVersion',
+  )).value;
   Computed<Set<String>?>? _$cancelSubscriptionReasonKeysComputed;
 
   @override
@@ -462,6 +469,7 @@ hideResetAppSetting: ${hideResetAppSetting},
 browseUnauthenticated: ${browseUnauthenticated},
 shouldCheckUdp: ${shouldCheckUdp},
 latestStableAppVersion: ${latestStableAppVersion},
+hasLatestStableAppVersion: ${hasLatestStableAppVersion},
 cancelSubscriptionReasonKeys: ${cancelSubscriptionReasonKeys},
 pauseSubscriptionEnabled: ${pauseSubscriptionEnabled},
 useStoreVersionChecker: ${useStoreVersionChecker},

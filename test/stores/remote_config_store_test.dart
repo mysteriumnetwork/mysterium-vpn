@@ -1344,6 +1344,27 @@ void main() {
       });
     }
 
+    for (final (value, configured) in [
+      ('3.1.0', true),
+      (' v3.1.0-dev ', true),
+      (null, false),
+      ('  ', false),
+      ('latest', false),
+      ('3.', false),
+      (3, false),
+    ]) {
+      test(
+        'latestStableAppVersion is${configured ? '' : ' not'} configured with "$value"',
+        () async {
+          final store = await storeWith({
+            'latestStableAppVersion': ?value,
+            'showUserIntents': true,
+          });
+          expect(store.hasLatestStableAppVersion, configured);
+        },
+      );
+    }
+
     test('logs a rejected value once however often it is read', () async {
       final store = await storeWith({'showUserIntents': 'yes'});
       for (var i = 0; i < 3; i++) {

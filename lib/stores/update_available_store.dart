@@ -38,6 +38,12 @@ abstract class _UpdateAvailableStore with Store {
     return null;
   }
 
+  /// Without it, no update being available may only mean that nobody told us about one.
+  @computed
+  bool get isLatestVersionKnown =>
+      _remoteConfigStore.hasLatestStableAppVersion ||
+      updateAvailabilityFuture.value == UpdateAvailability.updateNotAvailable;
+
   @computed
   bool get appUpdateAvailable {
     final latestStableAppVersion = _remoteConfigStore.latestStableAppVersion;

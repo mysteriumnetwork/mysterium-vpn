@@ -21,7 +21,14 @@ const _maxClockSkew = Duration(minutes: 5);
 typedef _Attempt<T> = ({T? value, Object? error});
 
 /// What carries the checks. A dead one fails all of them, whatever they look at.
-enum _Path { working, deadTunnel, offline }
+enum _Path {
+  working,
+  deadTunnel,
+  offline,
+
+  /// Nothing gets through the tunnel, for a reason that can't be told from here.
+  unclear,
+}
 
 class DiagnosticsStore = _DiagnosticsStore with _$DiagnosticsStore;
 
@@ -154,7 +161,7 @@ abstract class _DiagnosticsStore with Store {
   );
 
   /// With the VPN on every check runs through it, so only a request that goes around it can
-  /// tell a dead tunnel from a dead network.
+  /// tell a dead tunnel from a dead network. VLESS lets none around.
   Future<_Path> _findPath(
     Future<_Attempt<Duration>> internet,
     Future<_Attempt<ApiReply>> api,
@@ -171,9 +178,17 @@ abstract class _DiagnosticsStore with Store {
     if (reply.value != null || _gotAnswer(reply.error)) {
       return _Path.working;
     }
-    return sample != null && (sample.direct.elapsed != null || sample.controlReachable)
-        ? _Path.deadTunnel
-        : _Path.offline;
+    if (tunnel == null) {
+      return _Path.offline;
+    }
+    final isVless = _protocolStore.protocol == ProtocolType.vless;
+    if (sample?.direct.elapsed != null) {
+      return isVless ? _Path.working : _Path.deadTunnel;
+    }
+    if (sample == null || isVless) {
+      return _Path.unclear;
+    }
+    return sample.controlReachable ? _Path.deadTunnel : _Path.offline;
   }
 
   Future<DiagnosticResult> _checkInternet(
@@ -181,14 +196,18 @@ abstract class _DiagnosticsStore with Store {
     Future<_Attempt<Duration>> internet,
   ) async {
     final attempt = await internet;
-    return await path == _Path.offline
-        ? _found(DiagnosticFinding.internetDown, error: attempt.error)
-        : _found(DiagnosticFinding.internetUp, latency: attempt.value);
+    return switch (await path) {
+      _Path.working ||
+      _Path.deadTunnel => _found(DiagnosticFinding.internetUp, latency: attempt.value),
+      _Path.offline => _found(DiagnosticFinding.internetDown, error: attempt.error),
+      _Path.unclear => _notChecked(attempt.error),
+    };
   }
 
   Future<DiagnosticResult> _checkDns(Future<_Path> path) async {
     final attempt = await _attempt(_probe.dns);
-    if (attempt.value case final latency?) {
+    // Where nothing gets through, an answer can only come from a cache.
+    if (attempt.value case final latency? when await path == _Path.working) {
       return _found(DiagnosticFinding.dnsUp, latency: latency);
     }
     return _failed(path, DiagnosticFinding.dnsDown, attempt.error);
@@ -199,7 +218,7 @@ abstract class _DiagnosticsStore with Store {
     if (attempt.value case final latency?) {
       return _found(DiagnosticFinding.udpUp, latency: latency);
     }
-    if (attempt.error is! TimeoutException) {
+    if (attempt.error is! NoUdpReplyException) {
       return _notChecked(attempt.error);
     }
     return _failed(
@@ -245,18 +264,40 @@ abstract class _DiagnosticsStore with Store {
     }
     return switch (await path) {
       _Path.offline => _notChecked(sample.tunnelled.error),
-      _Path.deadTunnel => _found(DiagnosticFinding.tunnelNoTraffic, error: sample.tunnelled.error),
-      _Path.working when _isBypassed(sample) => _found(DiagnosticFinding.tunnelBypassed),
-      _Path.working => _found(DiagnosticFinding.tunnelUp, latency: sample.tunnelled.elapsed),
+      _Path.deadTunnel ||
+      _Path.unclear => _found(DiagnosticFinding.tunnelNoTraffic, error: sample.tunnelled.error),
+      _Path.working => switch (_leavesFromExit(sample)) {
+        true => _found(DiagnosticFinding.tunnelUp, latency: sample.tunnelled.elapsed),
+        false => _found(DiagnosticFinding.tunnelBypassed),
+        null => _notChecked(sample.tunnelled.error ?? 'unknown exit'),
+      },
     };
   }
 
-  /// An exit can change its address, so differing from the known one is not enough: it must
-  /// also be the address of the request that goes around the tunnel.
-  bool _isBypassed(TunnelHealthSample sample) {
-    final exitIp = _vpnStore.vpnConnection?.connectionIP ?? '';
+  /// Null when the addresses don't tell.
+  bool? _leavesFromExit(TunnelHealthSample sample) {
     final seen = sample.tunnelled.ip;
-    return exitIp.isNotEmpty && seen != null && seen != exitIp && seen == sample.direct.ip;
+    if (seen == null) {
+      return null;
+    }
+    // Before the exit, whose address can come from the same lookup.
+    if (seen == _realIPInfoStore.info?.ip) {
+      return false;
+    }
+    final exitIp = _vpnStore.vpnConnection?.connectionIP ?? '';
+    if (seen == exitIp) {
+      return true;
+    }
+    // With VLESS the direct request goes through the tunnel too.
+    final own = _protocolStore.protocol == ProtocolType.vless ? null : sample.direct.ip;
+    if (own == null) {
+      return null;
+    }
+    if (seen == own) {
+      return exitIp.isEmpty ? null : false;
+    }
+    // An exit can change its address. An IPv6 one next to IPv4 says nothing.
+    return seen.contains(':') == own.contains(':') ? true : null;
   }
 
   Future<DiagnosticResult?> _checkOtherVpn(
@@ -294,11 +335,10 @@ abstract class _DiagnosticsStore with Store {
     if (_updateAvailableStore.appUpdateAvailable) {
       return _found(DiagnosticFinding.appVersionOutdated);
     }
-    // Without a config the latest version is only the one that this build knows of.
     return _found(
-      _remoteConfigStore.config.isEmpty
-          ? DiagnosticFinding.notChecked
-          : DiagnosticFinding.appVersionLatest,
+      _updateAvailableStore.isLatestVersionKnown
+          ? DiagnosticFinding.appVersionLatest
+          : DiagnosticFinding.notChecked,
     );
   }
 
@@ -347,6 +387,7 @@ abstract class _DiagnosticsStore with Store {
     null => null,
     final String text => text,
     TimeoutException() => 'timeout',
+    NoUdpReplyException() => 'no reply',
     ApiException(:final kind, response: null) => kind.name,
     ApiException(:final kind, :final code) => '${kind.name} $code',
     DioException(:final type) => type.name,

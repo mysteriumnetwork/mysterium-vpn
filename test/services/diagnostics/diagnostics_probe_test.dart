@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
 import 'package:mysterium_vpn/services/services.dart';
 import 'package:vpn_api/vpn_api.dart' show Healthcheck200Response;
 
+import '../../support/loopback_tls.dart';
 import '../../support/mocks.dart';
 
 void main() {
@@ -20,6 +22,7 @@ void main() {
     int port = 1,
     Duration timeout = const Duration(seconds: 2),
     Duration stunWait = const Duration(milliseconds: 100),
+    Future<List<InternetAddress>> Function(String host) resolve = InternetAddress.lookup,
   }) => NetworkDiagnosticsProbe(
     api ?? MockInfrastructure(),
     apiHost: apiHost,
@@ -30,6 +33,7 @@ void main() {
     timeout: timeout,
     apiTimeout: timeout,
     stunWait: stunWait,
+    resolve: resolve,
   );
 
   /// Answers each datagram with what [reply] returns for it and its number.
@@ -57,15 +61,31 @@ void main() {
   }
 
   group('internet', () {
-    test('times the first host to accept a connection', () async {
-      final server = await ServerSocket.bind(loopback, 0);
+    test('times the handshake with the first host to answer', () async {
+      final server = await bindLoopbackTls();
       addTearDown(server.close);
-      server.listen((socket) => socket.destroy());
+      server.listen((socket) => socket.destroy(), onError: (Object _) {});
 
       final probe = createProbe(internetHosts: ['invalid.invalid', '127.0.0.1'], port: server.port);
 
       expect(await probe.internet(), greaterThan(Duration.zero));
     });
+
+    // As VLESS does on the device, whether or not its tunnel works.
+    for (final (name, onConnect) in [
+      ('stays silent', (Socket _) {}),
+      ('closes it', (Socket socket) => socket.destroy()),
+    ]) {
+      test('fails when something accepts the connection and $name', () async {
+        final server = await ServerSocket.bind(loopback, 0);
+        addTearDown(server.close);
+        server.listen(onConnect);
+
+        final probe = createProbe(port: server.port, timeout: const Duration(milliseconds: 200));
+
+        await expectLater(probe.internet(), throwsException);
+      });
+    }
 
     test('fails once every host has failed', () async {
       final probe = createProbe(
@@ -111,22 +131,38 @@ void main() {
       expect(roundTrip, lessThan(const Duration(milliseconds: 100)));
     });
 
-    test('times out when nothing answers', () async {
+    test('tells when nothing answers', () async {
       var requests = 0;
       final port = await startUdpServer((_, number) {
         requests = number;
         return null;
       });
 
-      await expectLater(createProbe(port: port).udp(), throwsA(isA<TimeoutException>()));
+      await expectLater(createProbe(port: port).udp(), throwsA(isA<NoUdpReplyException>()));
       expect(requests, 3);
     });
 
     test('ignores a reply to someone else', () async {
       final port = await startUdpServer((_, _) => [1, 1, 0, 0, ...List.filled(16, 7)]);
 
-      await expectLater(createProbe(port: port).udp(), throwsA(isA<TimeoutException>()));
+      await expectLater(createProbe(port: port).udp(), throwsA(isA<NoUdpReplyException>()));
     });
+  });
+
+  test('a lookup that never ends is not a missing UDP reply', () async {
+    var requests = 0;
+    final port = await startUdpServer((_, number) {
+      requests = number;
+      return null;
+    });
+    final probe = createProbe(
+      port: port,
+      timeout: const Duration(milliseconds: 50),
+      resolve: (_) => Completer<List<InternetAddress>>().future,
+    );
+
+    await expectLater(probe.udp(), throwsA(isA<TimeoutException>()));
+    expect(requests, 0);
   });
 
   group('api', () {

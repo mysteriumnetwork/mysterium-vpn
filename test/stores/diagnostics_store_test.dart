@@ -16,6 +16,7 @@ import 'package:mysterium_vpn/stores/stores.dart';
 import '../support/mocks.dart';
 
 const _exitIp = '203.0.113.7';
+const _newExitIp = '203.0.113.99';
 const _homeIp = '198.51.100.4';
 final _now = DateTime.utc(2026, 12, 30, 10);
 
@@ -60,7 +61,7 @@ void main() {
     );
     when(probe.internet()).thenAnswer((_) async => throw error);
     when(probe.dns()).thenAnswer((_) async => throw error);
-    when(probe.udp()).thenAnswer((_) async => throw TimeoutException('No reply'));
+    when(probe.udp()).thenAnswer((_) async => throw const NoUdpReplyException());
     when(probe.api()).thenAnswer((_) async => throw apiException(answered: false));
   }
 
@@ -72,13 +73,14 @@ void main() {
     ),
     TunnelHealthLeg direct = const (elapsed: Duration(milliseconds: 40), ip: _homeIp, error: null),
     bool controlReachable = false,
+    String exitIp = _exitIp,
   }) {
     when(vpnStore.isConnected).thenReturn(true);
     when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.connected);
     when(vpnStore.location).thenReturn(_location);
     when(vpnStore.vpnConnection)
-        .thenReturn(const VpnConnection(connectionIP: _exitIp, location: _location));
-    when(tunnelProbe.probe(exitIp: _exitIp, controlIps: anyNamed('controlIps'))).thenAnswer(
+        .thenReturn(VpnConnection(connectionIP: exitIp, location: _location));
+    when(tunnelProbe.probe(exitIp: exitIp, controlIps: anyNamed('controlIps'))).thenAnswer(
       (_) async => TunnelHealthSample(
         tunnelled: tunnelled,
         direct: direct,
@@ -128,7 +130,7 @@ void main() {
     when(pushNotificationsStore.supportsPushNotifications).thenReturn(true);
     when(pushNotificationsStore.pushNotificationsPermissionGranted).thenReturn(true);
     when(updateAvailableStore.appUpdateAvailable).thenReturn(false);
-    when(remoteConfigStore.config).thenReturn({'latestStableAppVersion': '3.0.0'});
+    when(updateAvailableStore.isLatestVersionKnown).thenReturn(true);
     when(remoteConfigStore.mqttExperiment).thenReturn(true);
     when(remoteConfigStore.tunnelHealthConfig).thenReturn(const TunnelHealthConfig());
     when(realIPInfoStore.info)
@@ -250,6 +252,15 @@ void main() {
       },
     );
 
+    test('a cached lookup does not show that DNS works', () async {
+      networkIsDown();
+      when(probe.dns()).thenAnswer((_) async => Duration.zero);
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.dns), DiagnosticFinding.notChecked);
+    });
+
     test('a failed lookup is the fault of DNS when there is internet', () async {
       when(probe.dns()).thenAnswer((_) async => throw const SocketException('nope'));
 
@@ -263,7 +274,7 @@ void main() {
       (ProtocolType.openvpn, DiagnosticFinding.udpBlockedUnused),
     ]) {
       test('blocked UDP is ${finding.status.name} on ${protocol.name}', () async {
-        when(probe.udp()).thenAnswer((_) async => throw TimeoutException('No reply'));
+        when(probe.udp()).thenAnswer((_) async => throw const NoUdpReplyException());
         when(protocolStore.protocol).thenReturn(protocol);
 
         await store.run();
@@ -273,13 +284,18 @@ void main() {
       });
     }
 
-    test('UDP that never got sent says nothing about the network', () async {
-      when(probe.udp()).thenAnswer((_) async => throw const SocketException('no address'));
+    for (final (name, error) in [
+      ('has no server address', const SocketException('no address')),
+      ('timed out looking it up', TimeoutException('lookup')),
+    ]) {
+      test('UDP is not blamed when the check $name', () async {
+        when(probe.udp()).thenAnswer((_) async => throw error);
 
-      await store.run();
+        await store.run();
 
-      expect(found(DiagnosticCheck.udp), DiagnosticFinding.notChecked);
-    });
+        expect(found(DiagnosticCheck.udp), DiagnosticFinding.notChecked);
+      });
+    }
 
     for (final (answered, finding) in [
       (true, DiagnosticFinding.apiError),
@@ -358,6 +374,99 @@ void main() {
       expect(found(DiagnosticCheck.internet), DiagnosticFinding.internetDown);
     });
 
+    test('is not called up when its own request failed, even with internet', () async {
+      connectedWith(tunnelled: deadLeg);
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.internet), DiagnosticFinding.internetUp);
+      expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.notChecked);
+      expect(store.report(), contains('tunnel: info (notChecked), connectionTimeout'));
+    });
+
+    for (final (name, tunnelled, direct, exitIp) in [
+      ('the reply names no address', null, _homeIp, _exitIp),
+      ('there is no other address to compare with', _newExitIp, null, _exitIp),
+      ('both requests take the same way and the exit is unknown', _newExitIp, _newExitIp, ''),
+      ('the addresses are of different kinds', '2001:db8::7', _homeIp, _exitIp),
+    ]) {
+      test('is not judged when $name', () async {
+        connectedWith(
+          tunnelled: (elapsed: Duration.zero, ip: tunnelled, error: null),
+          direct: (elapsed: Duration.zero, ip: direct, error: null),
+          exitIp: exitIp,
+        );
+
+        await store.run();
+
+        expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.notChecked);
+      });
+    }
+
+    test('is bypassed even when the exit was looked up around it', () async {
+      connectedWith(tunnelled: (elapsed: Duration.zero, ip: _homeIp, error: null), exitIp: _homeIp);
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.tunnelBypassed);
+    });
+
+    test('is up when the direct request takes the tunnel too', () async {
+      connectedWith(direct: (elapsed: Duration.zero, ip: _exitIp, error: null));
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.tunnelUp);
+    });
+
+    group('over VLESS, which takes every request,', () {
+      setUp(() => when(protocolStore.protocol).thenReturn(ProtocolType.vless));
+
+      test('is up when traffic leaves from the exit', () async {
+        connectedWith(direct: (elapsed: Duration.zero, ip: _exitIp, error: null));
+
+        await store.run();
+
+        expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.tunnelUp);
+      });
+
+      test('is not judged by an address that is neither the exit nor the own one', () async {
+        connectedWith(
+          tunnelled: (elapsed: Duration.zero, ip: _newExitIp, error: null),
+          direct: (elapsed: Duration.zero, ip: _newExitIp, error: null),
+        );
+
+        await store.run();
+
+        expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.notChecked);
+      });
+
+      test(
+        'a dead one leaves the network unknown, as the control address proves nothing',
+        () async {
+          connectedWith(tunnelled: deadLeg, direct: deadLeg, controlReachable: true);
+          networkIsDown();
+
+          await store.run();
+
+          expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.tunnelNoTraffic);
+          expect(found(DiagnosticCheck.internet), DiagnosticFinding.notChecked);
+          expect(found(DiagnosticCheck.udp), DiagnosticFinding.notChecked);
+          expect(found(DiagnosticCheck.api), DiagnosticFinding.notChecked);
+        },
+      );
+
+      test('a direct request that works shows that traffic gets through', () async {
+        connectedWith(tunnelled: deadLeg);
+        networkIsDown();
+
+        await store.run();
+
+        expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.notChecked);
+        expect(found(DiagnosticCheck.internet), DiagnosticFinding.internetUp);
+      });
+    });
+
     test('is bypassed when traffic leaves from the own address', () async {
       connectedWith(tunnelled: (elapsed: Duration.zero, ip: _homeIp, error: null));
 
@@ -367,7 +476,7 @@ void main() {
     });
 
     test('is not bypassed when only the exit changed its address', () async {
-      connectedWith(tunnelled: (elapsed: Duration.zero, ip: '203.0.113.99', error: null));
+      connectedWith(tunnelled: (elapsed: Duration.zero, ip: _newExitIp, error: null));
 
       await store.run();
 
@@ -444,8 +553,8 @@ void main() {
       expect(found(DiagnosticCheck.appVersion), DiagnosticFinding.appVersionOutdated);
     });
 
-    test('the latest version is unknown without a remote config', () async {
-      when(remoteConfigStore.config).thenReturn({});
+    test('is not called current when the latest version is unknown', () async {
+      when(updateAvailableStore.isLatestVersionKnown).thenReturn(false);
 
       await store.run();
 
@@ -480,7 +589,7 @@ void main() {
   group('report', () {
     test('sums up the run in English', () async {
       connectedWith();
-      when(probe.udp()).thenAnswer((_) async => throw TimeoutException('No reply'));
+      when(probe.udp()).thenAnswer((_) async => throw const NoUdpReplyException());
 
       await store.run();
 
@@ -497,7 +606,7 @@ api: 0.570
 
 internet: passed (internetUp), 11 ms
 dns: passed (dnsUp), 12 ms
-udp: failed (udpBlocked), timeout
+udp: failed (udpBlocked), no reply
 api: passed (apiUp), 14 ms
 liveUpdates: passed (liveUpdatesUp)
 tunnel: passed (tunnelUp), 80 ms
@@ -535,7 +644,7 @@ clock: passed (clockRight)''');
 
   group('analytics', () {
     test('logs what a run found', () async {
-      when(probe.udp()).thenAnswer((_) async => throw TimeoutException('No reply'));
+      when(probe.udp()).thenAnswer((_) async => throw const NoUdpReplyException());
       when(updateAvailableStore.appUpdateAvailable).thenReturn(true);
       when(vpnStore.isTunnelConfigured()).thenAnswer((_) async => false);
 

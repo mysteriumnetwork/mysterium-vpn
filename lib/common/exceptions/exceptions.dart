@@ -5,6 +5,7 @@ export 'incorrect_code.dart';
 export 'incorrect_magic_link.dart';
 export 'key_does_not_exist.dart';
 export 'mqtt_exception.dart';
+export 'no_udp_reply_exception.dart';
 export 'non_actionable.dart';
 export 'notifier_exception.dart';
 export 'operation_cancelled.dart';
