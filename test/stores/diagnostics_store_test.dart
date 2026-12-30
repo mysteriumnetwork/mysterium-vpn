@@ -252,6 +252,25 @@ void main() {
       },
     );
 
+    test('UDP that gets through means there is internet', () async {
+      networkIsDown();
+      when(probe.udp()).thenAnswer((_) async => Duration.zero);
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.internet), DiagnosticFinding.internetUp);
+      expect(found(DiagnosticCheck.udp), DiagnosticFinding.udpUp);
+    });
+
+    test('live updates that have not noticed a dead network do not count', () async {
+      networkIsDown();
+      when(mqtt.isStarted()).thenReturn(true);
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.liveUpdates), DiagnosticFinding.notChecked);
+    });
+
     test('a cached lookup does not show that DNS works', () async {
       networkIsDown();
       when(probe.dns()).thenAnswer((_) async => Duration.zero);
@@ -386,6 +405,9 @@ void main() {
 
     for (final (name, tunnelled, direct, exitIp) in [
       ('the reply names no address', null, _homeIp, _exitIp),
+      ('the reply is no address', 'Service unavailable', _homeIp, _exitIp),
+      ('the direct reply is no address', _newExitIp, 'Service unavailable', _exitIp),
+      ('both replies are the same error', 'Bad gateway', 'Bad gateway', _exitIp),
       ('there is no other address to compare with', _newExitIp, null, _exitIp),
       ('both requests take the same way and the exit is unknown', _newExitIp, _newExitIp, ''),
       ('the addresses are of different kinds', '2001:db8::7', _homeIp, _exitIp),
@@ -400,6 +422,39 @@ void main() {
         await store.run();
 
         expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.notChecked);
+      });
+    }
+
+    test('is up when the same IPv6 address is written differently', () async {
+      connectedWith(
+        tunnelled: (elapsed: Duration.zero, ip: '2001:db8::7', error: null),
+        exitIp: '2001:DB8:0:0:0:0:0:7',
+      );
+
+      await store.run();
+
+      expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.tunnelUp);
+    });
+
+    for (final protocol in ProtocolType.values) {
+      test('is not called dead over ${protocol.name} when UDP gets through', () async {
+        when(protocolStore.protocol).thenReturn(protocol);
+        connectedWith(
+          tunnelled: deadLeg,
+          direct: protocol == ProtocolType.vless
+              ? deadLeg
+              : (elapsed: Duration.zero, ip: _homeIp, error: null),
+          controlReachable: true,
+        );
+        networkIsDown();
+        when(probe.udp()).thenAnswer((_) async => Duration.zero);
+
+        await store.run();
+
+        expect(found(DiagnosticCheck.udp), DiagnosticFinding.udpUp);
+        expect(found(DiagnosticCheck.internet), DiagnosticFinding.internetUp);
+        expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.notChecked);
+        expect(found(DiagnosticCheck.api), DiagnosticFinding.apiUnreachable);
       });
     }
 

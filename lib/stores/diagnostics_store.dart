@@ -107,15 +107,16 @@ abstract class _DiagnosticsStore with Store {
     _results.clear();
 
     final internet = _attempt(_probe.internet);
+    final udp = _attempt(_probe.udp);
     final api = _attempt(_probe.api);
     final tunnel = _vpnStore.isConnected ? _attempt(_sampleTunnel) : null;
     final networks = _attempt(_connectivity);
-    final path = _findPath(internet, api, tunnel);
+    final path = _findPath(internet, udp, api, tunnel);
 
     final checks = <DiagnosticCheck, Future<DiagnosticResult?>>{
       DiagnosticCheck.internet: _checkInternet(path, internet),
       DiagnosticCheck.dns: _checkDns(path),
-      DiagnosticCheck.udp: _checkUdp(path),
+      DiagnosticCheck.udp: _checkUdp(path, udp),
       DiagnosticCheck.api: _checkApi(path, api),
       if (_remoteConfigStore.mqttExperiment) DiagnosticCheck.liveUpdates: _checkLiveUpdates(path),
       DiagnosticCheck.tunnel: _checkTunnel(path, tunnel),
@@ -164,6 +165,7 @@ abstract class _DiagnosticsStore with Store {
   /// tell a dead tunnel from a dead network. VLESS lets none around.
   Future<_Path> _findPath(
     Future<_Attempt<Duration>> internet,
+    Future<_Attempt<Duration>> udp,
     Future<_Attempt<ApiReply>> api,
     Future<_Attempt<TunnelHealthSample>>? tunnel,
   ) async {
@@ -175,7 +177,7 @@ abstract class _DiagnosticsStore with Store {
       return _Path.working;
     }
     final reply = await api;
-    if (reply.value != null || _gotAnswer(reply.error)) {
+    if (reply.value != null || _gotAnswer(reply.error) || (await udp).value != null) {
       return _Path.working;
     }
     if (tunnel == null) {
@@ -213,8 +215,8 @@ abstract class _DiagnosticsStore with Store {
     return _failed(path, DiagnosticFinding.dnsDown, attempt.error);
   }
 
-  Future<DiagnosticResult> _checkUdp(Future<_Path> path) async {
-    final attempt = await _attempt(_probe.udp);
+  Future<DiagnosticResult> _checkUdp(Future<_Path> path, Future<_Attempt<Duration>> udp) async {
+    final attempt = await udp;
     if (attempt.value case final latency?) {
       return _found(DiagnosticFinding.udpUp, latency: latency);
     }
@@ -242,13 +244,12 @@ abstract class _DiagnosticsStore with Store {
     );
   }
 
-  Future<DiagnosticResult> _checkLiveUpdates(Future<_Path> path) async {
-    // First, as it also gives a connection that is just starting time to come up.
-    await path;
-    return _mqtt.isStarted()
-        ? _found(DiagnosticFinding.liveUpdatesUp)
-        : _failed(path, DiagnosticFinding.liveUpdatesDown);
-  }
+  /// The path first, as it also gives a connection that is just starting time to come up.
+  /// MQTT notices a dead one late, so its own word is not enough.
+  Future<DiagnosticResult> _checkLiveUpdates(Future<_Path> path) async =>
+      await path == _Path.working && _mqtt.isStarted()
+      ? _found(DiagnosticFinding.liveUpdatesUp)
+      : _failed(path, DiagnosticFinding.liveUpdatesDown);
 
   Future<DiagnosticResult> _checkTunnel(
     Future<_Path> path,
@@ -276,29 +277,32 @@ abstract class _DiagnosticsStore with Store {
 
   /// Null when the addresses don't tell.
   bool? _leavesFromExit(TunnelHealthSample sample) {
-    final seen = sample.tunnelled.ip;
+    final seen = _address(sample.tunnelled.ip);
     if (seen == null) {
       return null;
     }
     // Before the exit, whose address can come from the same lookup.
-    if (seen == _realIPInfoStore.info?.ip) {
+    if (seen == _address(_realIPInfoStore.info?.ip)) {
       return false;
     }
-    final exitIp = _vpnStore.vpnConnection?.connectionIP ?? '';
-    if (seen == exitIp) {
+    final exit = _address(_vpnStore.vpnConnection?.connectionIP);
+    if (seen == exit) {
       return true;
     }
     // With VLESS the direct request goes through the tunnel too.
-    final own = _protocolStore.protocol == ProtocolType.vless ? null : sample.direct.ip;
+    final own = _protocolStore.protocol == ProtocolType.vless ? null : _address(sample.direct.ip);
     if (own == null) {
       return null;
     }
     if (seen == own) {
-      return exitIp.isEmpty ? null : false;
+      return exit == null ? null : false;
     }
     // An exit can change its address. An IPv6 one next to IPv4 says nothing.
-    return seen.contains(':') == own.contains(':') ? true : null;
+    return seen.type == own.type ? true : null;
   }
+
+  /// Null as well for what is no address, such as an error page with status 200.
+  InternetAddress? _address(String? text) => text == null ? null : InternetAddress.tryParse(text);
 
   Future<DiagnosticResult?> _checkOtherVpn(
     Future<_Attempt<List<ConnectivityResult>>> networks,
