@@ -706,15 +706,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("आपके ऐप लोड नहीं हो सके"),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("कोई ऐप नहीं मिला"),
+    "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
+      "OpenVPN के साथ उपलब्ध नहीं",
+    ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "लागू करने के लिए फिर से कनेक्ट करें",
     ),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("ऐप खोजें"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "चुने गए ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं",
-    ),
-    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
-      "सिर्फ़ WireGuard के साथ उपलब्ध",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("स्थिर कनेक्शन"),
     "status": MessageLookupByLibrary.simpleMessage("स्थिति"),

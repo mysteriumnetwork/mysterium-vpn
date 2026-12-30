@@ -735,13 +735,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Deine Apps konnten nicht geladen werden",
     ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Keine Apps gefunden"),
+    "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
+      "Mit OpenVPN nicht verfügbar",
+    ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("Zum Anwenden neu verbinden"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Apps suchen"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Ausgewählte Apps nutzen deine normale Verbindung",
-    ),
-    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
-      "Nur mit WireGuard verfügbar",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Stabile Verbindung"),
     "status": MessageLookupByLibrary.simpleMessage("Status"),

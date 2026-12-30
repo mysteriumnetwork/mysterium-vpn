@@ -696,15 +696,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("Gagal memuat aplikasimu"),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Aplikasi tidak ditemukan"),
+    "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
+      "Tidak tersedia dengan OpenVPN",
+    ),
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "Sambung ulang untuk menerapkan",
     ),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Cari aplikasi"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Aplikasi yang dipilih memakai koneksi biasamu",
-    ),
-    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
-      "Hanya tersedia dengan WireGuard",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Koneksi stabil"),
     "status": MessageLookupByLibrary.simpleMessage("Status"),

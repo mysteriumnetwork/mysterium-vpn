@@ -34,7 +34,11 @@ class OpenVpnRepository extends BaseVpnRepository {
   }
 
   @override
-  Future<void> connect({required String config, String? dnsAddress}) async {
+  Future<void> connect({
+    required String config,
+    String? dnsAddress,
+    List<String> excludedApps = const [],
+  }) async {
     try {
       var finalConfig = config;
       if (Platform.isWindows) {

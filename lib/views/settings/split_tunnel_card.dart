@@ -43,7 +43,7 @@ class SplitTunnelCard extends ConsumerWidget {
 
   static String _subtitle(SplitTunnelStore store, {required bool connected}) {
     if (!store.isProtocolSupported) {
-      return S.current.splitTunnelingWireGuardOnly;
+      return S.current.splitTunnelingNotWithOpenVpn;
     }
     // The picks do not describe the running tunnel yet.
     if (connected && store.needsReconnect) {

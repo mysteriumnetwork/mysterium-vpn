@@ -439,10 +439,10 @@ class S {
     'splitTunnelingDesc': [],
     'splitTunnelingLoadError': [],
     'splitTunnelingNoResults': [],
+    'splitTunnelingNotWithOpenVpn': [],
     'splitTunnelingReconnect': [],
     'splitTunnelingSearch': [],
     'splitTunnelingToggleDesc': [],
-    'splitTunnelingWireGuardOnly': [],
     'stableConnectionReason': [],
     'status': [],
     'stayButton': [],
@@ -3346,6 +3346,16 @@ class S {
     return Intl.message('No apps found', name: 'splitTunnelingNoResults', desc: '', args: []);
   }
 
+  /// `Not available with OpenVPN`
+  String get splitTunnelingNotWithOpenVpn {
+    return Intl.message(
+      'Not available with OpenVPN',
+      name: 'splitTunnelingNotWithOpenVpn',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Reconnect to apply`
   String get splitTunnelingReconnect {
     return Intl.message('Reconnect to apply', name: 'splitTunnelingReconnect', desc: '', args: []);
@@ -3361,16 +3371,6 @@ class S {
     return Intl.message(
       'Selected apps use your normal connection',
       name: 'splitTunnelingToggleDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Available with WireGuard only`
-  String get splitTunnelingWireGuardOnly {
-    return Intl.message(
-      'Available with WireGuard only',
-      name: 'splitTunnelingWireGuardOnly',
       desc: '',
       args: [],
     );

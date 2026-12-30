@@ -16,6 +16,8 @@ abstract class VpnConfig with _$VpnConfig {
     String? city,
     String? type, // "wireguard", "openvpn" or "vless"
     int? uniqueIpsTtl, // seconds until a new unique IP is allowed; above 0 at the limit
+    // Packages the tunnel leaves out. For VLESS only: a WireGuard `config` names its own.
+    @Default(<String>[]) List<String> excludedApps,
   }) = _VpnConfig;
 
   /// Factory to map WireguardConnectResponse to VpnConfig

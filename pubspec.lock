@@ -2111,8 +2111,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "0.4.7"
-      resolved-ref: "1460871f3254df8b996d8c9ff975677e660191c7"
+      ref: "3e1256ad11cbd1cd61a1fd72302ed8d9819cb33b"
+      resolved-ref: "3e1256ad11cbd1cd61a1fd72302ed8d9819cb33b"
       url: "https://github.com/mysteriumnetwork/vless_dart.git"
     source: git
     version: "0.4.7"

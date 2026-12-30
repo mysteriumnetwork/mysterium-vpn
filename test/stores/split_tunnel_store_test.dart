@@ -76,11 +76,15 @@ void main() {
       expect((await build()).isAvailable, isFalse);
     });
 
-    test('supports WireGuard only', () async {
-      expect((await build()).isProtocolSupported, isTrue);
-      for (final protocol in [ProtocolType.openvpn, ProtocolType.vless]) {
+    // The text shown for an unsupported protocol names OpenVPN.
+    test('supports every protocol but OpenVPN', () async {
+      for (final protocol in ProtocolType.values) {
         when(protocolStore.protocol).thenReturn(protocol);
-        expect((await build()).isProtocolSupported, isFalse, reason: '$protocol');
+        expect(
+          (await build()).isProtocolSupported,
+          protocol != ProtocolType.openvpn,
+          reason: '$protocol',
+        );
       }
     });
   });

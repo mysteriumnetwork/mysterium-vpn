@@ -18,7 +18,7 @@ enum TunnelSwitchPath {
 
 /// Why a switch did not keep the tunnel it began on.
 enum TunnelSwitchReason {
-  /// Another gateway, or another resolver.
+  /// Another gateway, another resolver, or other apps left out.
   configChanged,
 
   /// The tunnel was not brought up by the app, so its config is not known.

@@ -8,7 +8,14 @@ abstract class VpnRepository {
   /// [dnsAddress] is the resolver the user selected, which the content
   /// blockers steer. Protocols whose server-issued config already carries it
   /// ignore the argument.
-  Future<void> connect({required String config, String? dnsAddress});
+  ///
+  /// [excludedApps] are the packages the tunnel leaves out. Only VLESS takes them:
+  /// a WireGuard config names its own, and OpenVPN leaves none out.
+  Future<void> connect({
+    required String config,
+    String? dnsAddress,
+    List<String> excludedApps = const [],
+  });
   Future<bool> disconnect();
   Future<bool> isTunnelConfigured();
   Stream<VpnConnectionStatus> statusStream();

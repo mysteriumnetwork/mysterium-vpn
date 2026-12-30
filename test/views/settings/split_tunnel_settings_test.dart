@@ -165,11 +165,20 @@ void main() {
       expect(find.text(S.current.splitTunnelingReconnect), findsOneWidget);
     });
 
-    testWidgets('on another protocol it says why it does not open', (tester) async {
+    testWidgets('opens the page with VLESS too', (tester) async {
       when(protocolStore.protocol).thenReturn(ProtocolType.vless);
       await pump(tester, card);
 
-      expect(find.text(S.current.splitTunnelingWireGuardOnly), findsOneWidget);
+      expect(find.text(S.current.splitTunnelingNotWithOpenVpn), findsNothing);
+      await tester.tap(find.byKey(K.splitTunnelCard));
+      verify(tabsStore.openSettingsSubPage(SettingCategory.splitTunneling)).called(1);
+    });
+
+    testWidgets('with OpenVPN it says why it does not open', (tester) async {
+      when(protocolStore.protocol).thenReturn(ProtocolType.openvpn);
+      await pump(tester, card);
+
+      expect(find.text(S.current.splitTunnelingNotWithOpenVpn), findsOneWidget);
       expect(find.byIcon(UntitledUI.chevron_right), findsNothing);
       await tester.tap(find.byKey(K.splitTunnelCard), warnIfMissed: false);
       verifyNever(tabsStore.openSettingsSubPage(any));
@@ -351,14 +360,14 @@ void main() {
       expect(find.text('Bank'), findsOneWidget);
     });
 
-    testWidgets('is locked on another protocol', (tester) async {
+    testWidgets('is locked with OpenVPN', (tester) async {
       when(protocolStore.protocol).thenReturn(ProtocolType.openvpn);
       await store.setEnabled(value: true);
       await pump(tester, page);
 
       final toggle = tester.widget<Switch>(find.byKey(K.splitTunnelSwitch));
       expect(toggle.onChanged, isNull);
-      expect(find.text(S.current.splitTunnelingWireGuardOnly), findsOneWidget);
+      expect(find.text(S.current.splitTunnelingNotWithOpenVpn), findsOneWidget);
       expect(find.text('Bank'), findsNothing);
     });
   });
@@ -525,8 +534,17 @@ void main() {
       expect(works(tester), isFalse);
     });
 
-    testWidgets('does not show on another protocol', (tester) async {
+    testWidgets('works with VLESS too', (tester) async {
       when(protocolStore.protocol).thenReturn(ProtocolType.vless);
+      connected.value = true;
+      await store.setEnabled(value: true);
+      await store.toggleApp('com.bank');
+      await pump(tester, const SplitTunnelReconnectBar());
+      expect(works(tester), isTrue);
+    });
+
+    testWidgets('does not show with OpenVPN', (tester) async {
+      when(protocolStore.protocol).thenReturn(ProtocolType.openvpn);
       connected.value = true;
       await store.setEnabled(value: true);
       await store.toggleApp('com.bank');
