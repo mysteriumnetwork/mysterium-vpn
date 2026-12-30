@@ -174,7 +174,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// Whether a teardown was asked for since the connect in flight began.
   bool _connectCalledOff = false;
 
-  /// Bumped with it, for a switch of the protocol that connects again only later.
+  /// How often one was asked for, for a switch of the protocol that connects again only later.
   int _callOffs = 0;
 
   /// Whether the connect in flight has a config that nobody waits for any more.
@@ -657,7 +657,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   Future<void> disposeStore() async {
     _disposed = true;
-    _callOff();
+    _connectCalledOff = true;
     if (_inFlightAction != null || _stopping > 0) {
       // When that ends, the intent may already be one of the next session.
       _userIntentsStore.userIntent = null;
@@ -995,9 +995,6 @@ abstract class _VpnStore extends VpnGuard with Store {
       _logConnectionSuccess(refreshIP, protocol: engine);
       succeeded = true;
     } on OperationCancelledException {
-      if (_backendHoldsSession) {
-        _endSession();
-      }
       _handleOperationCancelled();
     } catch (e, stackTrace) {
       if (_connectCalledOff) {
@@ -1102,7 +1099,9 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   /// Shows the setup error and throws; [_startConnection] stops there, the attempt catches the rest.
   Never _failTunnelCheck() {
-    _emitConnectionError(VpnError(VpnErrorType.tunnelSetupFailed));
+    if (!_connectCalledOff) {
+      _emitConnectionError(VpnError(VpnErrorType.tunnelSetupFailed));
+    }
     throw const TunnelCheckFailedException();
   }
 
@@ -1237,6 +1236,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   void consumeConnectionError() => _connectionError = null;
 
   void _handleOperationCancelled() {
+    // A tunnel that stays up keeps its session, and a stop under way ends it itself.
+    if (_backendHoldsSession && _stopping == 0 && vpnStatus == VpnConnectionStatus.disconnected) {
+      _endSession();
+    }
     if (!_disposed) {
       _userIntentsStore.userIntent = null;
     }
@@ -1673,14 +1676,10 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   // ==================== Disconnection ====================
 
-  void _callOff() {
-    _connectCalledOff = true;
-    _callOffs++;
-  }
-
   /// Also ends a connect that has no tunnel yet, which would bring one up later.
   Future<void> disconnectTunnel({required VpnDisconnectReason reason}) {
-    _callOff();
+    _connectCalledOff = true;
+    _callOffs++;
     return _tearDown(reason: reason);
   }
 

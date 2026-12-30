@@ -170,7 +170,9 @@ void main() {
         verify(service.disconnect()).called(2);
 
         status = ConnectionStatus.disconnected;
-        async.elapse(const Duration(milliseconds: 500));
+        async.elapse(const Duration(milliseconds: 300));
+        expect(stopped, isNull);
+        async.elapse(const Duration(milliseconds: 200));
         expect(stopped, isTrue);
       });
     });

@@ -3550,6 +3550,22 @@ void main() {
                 await store.disposeStore();
               });
 
+              test('$name before the check of the tunnel fails', () async {
+                final store = buildStore();
+                await pumpEventQueue();
+                final check = Completer<bool>();
+                when(mockWireguardRepo.isTunnelConfigured()).thenAnswer((_) => check.future);
+
+                final attempt = store.manageConnection(location: paris);
+                await pumpEventQueue();
+                await callOff(store);
+                check.completeError(PlatformException(code: 'NATIVE_ERR'));
+                await attempt;
+
+                expectCancelled(store);
+                await store.disposeStore();
+              });
+
               test('$name while the backend hears of the last disconnect', () async {
                 final store = buildStore();
                 await pumpEventQueue();
@@ -3661,9 +3677,7 @@ void main() {
 
                   expect(tunnel, VpnConnectionStatus.disconnected);
                   expectCancelled(store);
-                  if (outcome == 'succeeds') {
-                    expectSessionForgotten(store);
-                  }
+                  expectSessionForgotten(store);
                   unawaited(store.disposeStore());
                   async.flushMicrotasks();
                 });
@@ -3779,11 +3793,13 @@ void main() {
             await pumpEventQueue();
             lookup.complete('3.3.3.3');
             await attempt;
+            expect(notices, 0);
             report(VpnConnectionStatus.disconnected);
             stop.complete(true);
             await pumpEventQueue();
 
             expectCancelled(store);
+            expect(notices, 1);
             await store.disposeStore();
           });
 
@@ -4034,6 +4050,31 @@ void main() {
             });
           });
 
+          test('keeps its session at the backend, too, if a pick comes during the IP lookup', () {
+            FakeAsync().run((async) {
+              when(wireguardFetch()).thenAnswer(
+                (_) async =>
+                    const VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr'),
+              );
+              final lookup = Completer<String?>();
+              when(mockExternalApi.getIPAddress()).thenAnswer((_) => lookup.future);
+              final store = connecting(async);
+              report(VpnConnectionStatus.connecting);
+              start.complete();
+              async.flushMicrotasks();
+
+              pickProtocol(ProtocolType.openvpn);
+              async.elapse(const Duration(seconds: 2));
+              lookup.complete('3.3.3.3');
+              async.elapse(const Duration(seconds: 9));
+              report(VpnConnectionStatus.connected);
+
+              expect(store.vpnStatus, VpnConnectionStatus.connected);
+              verifyNever(mockWireguardRepo.notifyApiVpnDisconnected());
+              dispose(store, async);
+            });
+          });
+
           test('leaves a connect cancelled that was called off, and its tunnel shows', () {
             FakeAsync().run((async) {
               final store = connecting(async);
@@ -4057,6 +4098,7 @@ void main() {
                 ),
               );
               expect(store.vpnStatus, VpnConnectionStatus.connected);
+              verifyNever(mockWireguardRepo.notifyApiVpnDisconnected());
               dispose(store, async);
             });
           });
