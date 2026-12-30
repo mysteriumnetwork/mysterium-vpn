@@ -1,7 +1,7 @@
 part of 'hooks.dart';
 
 FutureOr<void> Function({bool manageSubscription}) useHandleSubscribe() {
-  final context = useContext();
+  final context = _rootNavigatorContext(useContext());
 
   return useCallback(({bool manageSubscription = false}) async {
     final ref = ProviderScope.containerOf(context, listen: false);
@@ -83,7 +83,7 @@ FutureOr<void> _handleOnBillingPage({
 }
 
 FutureOr<void> Function() useHandleUpgradePlan() {
-  final context = useContext();
+  final context = _rootNavigatorContext(useContext());
 
   return useCallback(() async {
     final ref = ProviderScope.containerOf(context, listen: false);

@@ -62,6 +62,14 @@ class FakeMqttClient extends MqttServerClient {
     }
   }
 
+  void confirm(String topic) => onSubscribed?.call(MqttSubscription(MqttSubscriptionTopic(topic)));
+
+  void confirmUnsubscribe(String topic) =>
+      onUnsubscribed?.call(MqttSubscription(MqttSubscriptionTopic(topic)));
+
+  void refuse(String topic) =>
+      onSubscribeFail?.call(MqttSubscription(MqttSubscriptionTopic(topic)));
+
   void emit(String topic, String message) {
     final builder = MqttPayloadBuilder()..addString(message);
     final publish = MqttPublishMessage()..payload.message = builder.payload;
@@ -88,14 +96,45 @@ void main() {
     when(remoteConfig.mqttExperiment).thenReturn(true);
   });
 
-  MQTTService newService() => MQTTService.withClient(
-    client,
+  MQTTService newService({MqttServerClient Function()? newClient}) => MQTTService.withClient(
+    newClient ?? () => client,
     'wss://broker.test:443',
     'user',
     'pass',
     logger,
     () => remoteConfig.mqttExperiment,
   );
+
+  // MqttConnectionStore retries with a backoff; the client's own loop has none.
+  test('leaves reconnecting to its owner', () {
+    newService();
+
+    expect(client.autoReconnect, isFalse);
+  });
+
+  // A socket left open by an earlier connect reports its close to the client that opened it.
+  test('connects each start on a fresh client, cut off from the earlier one', () async {
+    final clients = <FakeMqttClient>[];
+    final service = newService(
+      newClient: () {
+        final client = FakeMqttClient();
+        clients.add(client);
+        return client;
+      },
+    );
+
+    await service.start();
+    await service.start();
+
+    expect(clients, hasLength(3));
+    final [_, earlier, current] = clients;
+    expect(earlier.onConnected, isNull);
+    expect(earlier.onDisconnected, isNull);
+    expect(earlier.onSubscribed, isNull);
+    expect(earlier.onSubscribeFail, isNull);
+    expect(earlier.onUnsubscribed, isNull);
+    expect(current.onDisconnected, isNotNull);
+  });
 
   test('delivers messages for a subscribed topic', () async {
     final service = newService();
@@ -138,7 +177,7 @@ void main() {
     final received = <String>[];
     service.subscribe('healthcheck').listen(received.add);
 
-    // auto-reconnect: broker CONNACK fires onConnected again on the same updates stream
+    // A later connect fires onConnected again on the same updates stream.
     client.onConnected!();
     await Future<void>.delayed(Duration.zero);
 
@@ -192,6 +231,35 @@ void main() {
     expect(client.unsubscribeCalls, 1);
   });
 
+  // The client sends nothing for a topic it still holds, as it does until this answer.
+  test('subscribes again to a topic taken up before its unsubscribe was answered', () async {
+    final service = newService();
+    await service.subscribe('healthcheck').listen((_) {}).cancel();
+    final received = <String>[];
+    service.subscribe('healthcheck').listen(received.add);
+    client
+      ..subscribeCalls = 0
+      ..confirmUnsubscribe('healthcheck');
+    expect(client.subscribeCalls, 0, reason: 'it lets go of the topic after the callback');
+    await pumpEventQueue();
+    expect(client.subscribeCalls, 1);
+
+    client.emit('healthcheck', 'delivered');
+    await pumpEventQueue();
+    expect(received, ['delivered']);
+  });
+
+  test('leaves a topic nobody took up again alone', () async {
+    final service = newService();
+    await service.subscribe('healthcheck').listen((_) {}).cancel();
+    client
+      ..subscribeCalls = 0
+      ..confirmUnsubscribe('healthcheck');
+    await pumpEventQueue();
+
+    expect(client.subscribeCalls, 0);
+  });
+
   test('an unsubscribe the client throws on is logged, not left in the cancel future', () async {
     final service = newService();
     final sub = service.subscribe('healthcheck').listen((_) {});
@@ -213,20 +281,98 @@ void main() {
     expect(client.subscribeCalls, 0);
   });
 
-  test('is open while connected or recovering, not once torn down', () {
-    final service = newService();
-    final open = <MqttConnectionState>{};
-    for (final state in MqttConnectionState.values) {
-      client.state = state;
-      if (service.isOpen) {
-        open.add(state);
-      }
-    }
+  group('resubscribed', () {
+    late MQTTService service;
+    late int fired;
 
-    expect(open, {
-      MqttConnectionState.connected,
-      MqttConnectionState.connecting,
-      MqttConnectionState.disconnecting,
+    setUp(() {
+      service = newService();
+      fired = 0;
+      service.resubscribed.listen((_) => fired++);
+    });
+
+    test('fires once the broker has answered every topic after a connect', () async {
+      service.subscribe('a').listen((_) {});
+      service.subscribe('b').listen((_) {});
+
+      client
+        ..onConnected!()
+        ..confirm('a');
+      await pumpEventQueue();
+      expect(fired, 0);
+
+      client.confirm('b');
+      await pumpEventQueue();
+      expect(fired, 1);
+    });
+
+    test('fires again after each connect', () async {
+      service.subscribe('a').listen((_) {});
+      // A second listener, as each return to the app brings a new one.
+      await service.resubscribed.listen((_) {}).cancel();
+
+      client
+        ..onConnected!()
+        ..confirm('a')
+        ..onConnected!()
+        ..confirm('a');
+      await pumpEventQueue();
+
+      expect(fired, 2);
+    });
+
+    test('does not wait for a topic dropped since an earlier connect', () async {
+      service.subscribe('a').listen((_) {});
+      final dropped = service.subscribe('b').listen((_) {});
+      client.onConnected!();
+      await dropped.cancel();
+
+      client
+        ..onConnected!()
+        ..confirm('a');
+      await pumpEventQueue();
+
+      expect(fired, 1);
+    });
+
+    test('counts a refusal as an answer, and logs it', () async {
+      service.subscribe('a').listen((_) {});
+      service.subscribe('b').listen((_) {});
+
+      client
+        ..onConnected!()
+        ..confirm('a')
+        ..refuse('b');
+      await pumpEventQueue();
+
+      expect(fired, 1);
+      verify(logger.warning(argThat(startsWith('MQTT broker refused b')))).called(1);
+    });
+
+    test('does not wait for a topic that could not be sent', () async {
+      service.subscribe('a').listen((_) {});
+
+      client
+        ..refuseSubscribe = true
+        ..onConnected!();
+      await pumpEventQueue();
+
+      expect(fired, 1);
+    });
+
+    test('stays quiet for a subscribe made while connected', () async {
+      service.subscribe('a').listen((_) {});
+      client.confirm('a');
+      await pumpEventQueue();
+
+      expect(fired, 0);
+    });
+
+    test('fires at once for a connect without topics', () async {
+      client.onConnected!();
+      await pumpEventQueue();
+
+      expect(fired, 1);
     });
   });
 

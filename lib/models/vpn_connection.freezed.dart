@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$VpnConnection {
 
- String get connectionIP; VPNLocation get location; String? get sessionId; String? get hash;
+ String get connectionIP; VPNLocation get location; String? get sessionId; String? get hash;/// Whether the backend says the session is over while its tunnel is still up.
+ bool get sessionEnded;
 /// Create a copy of VpnConnection
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $VpnConnectionCopyWith<VpnConnection> get copyWith => _$VpnConnectionCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as VpnConnection;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnConnection&&(identical(other.connectionIP, _this.connectionIP) || other.connectionIP == _this.connectionIP)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.hash, _this.hash) || other.hash == _this.hash));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnConnection&&(identical(other.connectionIP, _this.connectionIP) || other.connectionIP == _this.connectionIP)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.hash, _this.hash) || other.hash == _this.hash)&&(identical(other.sessionEnded, _this.sessionEnded) || other.sessionEnded == _this.sessionEnded));
 }
 
 
 @override
 int get hashCode {
   final _this = this as VpnConnection;
-  return Object.hash(runtimeType,_this.connectionIP,_this.location,_this.sessionId,_this.hash);
+  return Object.hash(runtimeType,_this.connectionIP,_this.location,_this.sessionId,_this.hash,_this.sessionEnded);
 }
 
 @override
 String toString() {
   final _this = this as VpnConnection;
-  return 'VpnConnection(connectionIP: ${_this.connectionIP}, location: ${_this.location}, sessionId: ${_this.sessionId}, hash: ${_this.hash})';
+  return 'VpnConnection(connectionIP: ${_this.connectionIP}, location: ${_this.location}, sessionId: ${_this.sessionId}, hash: ${_this.hash}, sessionEnded: ${_this.sessionEnded})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $VpnConnectionCopyWith<$Res>  {
   factory $VpnConnectionCopyWith(VpnConnection value, $Res Function(VpnConnection) _then) = _$VpnConnectionCopyWithImpl;
 @useResult
 $Res call({
- String connectionIP, VPNLocation location, String? sessionId, String? hash
+ String connectionIP, VPNLocation location, String? sessionId, String? hash, bool sessionEnded
 });
 
 
@@ -68,13 +69,14 @@ class _$VpnConnectionCopyWithImpl<$Res>
 
 /// Create a copy of VpnConnection
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? connectionIP = null,Object? location = null,Object? sessionId = freezed,Object? hash = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? connectionIP = null,Object? location = null,Object? sessionId = freezed,Object? hash = freezed,Object? sessionEnded = null,}) {
   return _then(VpnConnection(
 connectionIP: null == connectionIP ? _self.connectionIP : connectionIP // ignore: cast_nullable_to_non_nullable
 as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as VPNLocation,sessionId: freezed == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as String?,hash: freezed == hash ? _self.hash : hash // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,sessionEnded: null == sessionEnded ? _self.sessionEnded : sessionEnded // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of VpnConnection
@@ -168,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String connectionIP,  VPNLocation location,  String? sessionId,  String? hash)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String connectionIP,  VPNLocation location,  String? sessionId,  String? hash,  bool sessionEnded)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnConnection() when $default != null:
-return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash);case _:
+return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash,_that.sessionEnded);case _:
   return orElse();
 
 }
@@ -189,10 +191,10 @@ return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String connectionIP,  VPNLocation location,  String? sessionId,  String? hash)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String connectionIP,  VPNLocation location,  String? sessionId,  String? hash,  bool sessionEnded)  $default,) {final _that = this;
 switch (_that) {
 case _VpnConnection():
-return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash);case _:
+return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash,_that.sessionEnded);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +211,10 @@ return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String connectionIP,  VPNLocation location,  String? sessionId,  String? hash)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String connectionIP,  VPNLocation location,  String? sessionId,  String? hash,  bool sessionEnded)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnConnection() when $default != null:
-return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash);case _:
+return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash,_that.sessionEnded);case _:
   return null;
 
 }
@@ -224,13 +226,15 @@ return $default(_that.connectionIP,_that.location,_that.sessionId,_that.hash);ca
 
 
 class _VpnConnection extends VpnConnection {
-  const _VpnConnection({required this.connectionIP, required this.location, this.sessionId, this.hash}): super._();
+  const _VpnConnection({required this.connectionIP, required this.location, this.sessionId, this.hash, this.sessionEnded = false}): super._();
   
 
 @override final  String connectionIP;
 @override final  VPNLocation location;
 @override final  String? sessionId;
 @override final  String? hash;
+/// Whether the backend says the session is over while its tunnel is still up.
+@override@JsonKey() final  bool sessionEnded;
 
 /// Create a copy of VpnConnection
 /// with the given fields replaced by the non-null parameter values.
@@ -242,18 +246,18 @@ _$VpnConnectionCopyWith<_VpnConnection> get copyWith => __$VpnConnectionCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnConnection&&(identical(other.connectionIP, connectionIP) || other.connectionIP == connectionIP)&&(identical(other.location, location) || other.location == location)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.hash, hash) || other.hash == hash));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnConnection&&(identical(other.connectionIP, connectionIP) || other.connectionIP == connectionIP)&&(identical(other.location, location) || other.location == location)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.hash, hash) || other.hash == hash)&&(identical(other.sessionEnded, sessionEnded) || other.sessionEnded == sessionEnded));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,connectionIP,location,sessionId,hash);
+    return Object.hash(runtimeType,connectionIP,location,sessionId,hash,sessionEnded);
 }
 
 @override
 String toString() {
-    return 'VpnConnection(connectionIP: $connectionIP, location: $location, sessionId: $sessionId, hash: $hash)';
+    return 'VpnConnection(connectionIP: $connectionIP, location: $location, sessionId: $sessionId, hash: $hash, sessionEnded: $sessionEnded)';
 }
 
 
@@ -264,7 +268,7 @@ abstract mixin class _$VpnConnectionCopyWith<$Res> implements $VpnConnectionCopy
   factory _$VpnConnectionCopyWith(_VpnConnection value, $Res Function(_VpnConnection) _then) = __$VpnConnectionCopyWithImpl;
 @override @useResult
 $Res call({
- String connectionIP, VPNLocation location, String? sessionId, String? hash
+ String connectionIP, VPNLocation location, String? sessionId, String? hash, bool sessionEnded
 });
 
 
@@ -281,13 +285,14 @@ class __$VpnConnectionCopyWithImpl<$Res>
 
 /// Create a copy of VpnConnection
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? connectionIP = null,Object? location = null,Object? sessionId = freezed,Object? hash = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? connectionIP = null,Object? location = null,Object? sessionId = freezed,Object? hash = freezed,Object? sessionEnded = null,}) {
   return _then(_VpnConnection(
 connectionIP: null == connectionIP ? _self.connectionIP : connectionIP // ignore: cast_nullable_to_non_nullable
 as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as VPNLocation,sessionId: freezed == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as String?,hash: freezed == hash ? _self.hash : hash // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,sessionEnded: null == sessionEnded ? _self.sessionEnded : sessionEnded // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

@@ -1,7 +1,7 @@
 part of 'hooks.dart';
 
 Future<bool> Function() useHandleSetupTunnel() {
-  final context = useContext();
+  final context = _rootNavigatorContext(useContext());
 
   final vpnStore = useProvider<VpnStore>(vpnStorePOD);
 

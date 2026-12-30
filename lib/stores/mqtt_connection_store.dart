@@ -22,6 +22,7 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
 
   static const _firstRetry = Duration(seconds: 5);
   static const _maxRetry = Duration(seconds: 60);
+  static const _heldAfter = Duration(seconds: 10);
 
   final MQTTService _mqtt;
   final AnalyticsStore _analytics;
@@ -42,9 +43,12 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
   /// is void rather than merely failed — and a resume must not accept it.
   bool _attemptVoided = false;
 
-  /// Retries a failed connect, and watches the client's own reconnect, which can end silently.
+  /// Retries a failed connect or a dropped connection; the client does not reconnect by itself.
   Timer? _retry;
   Duration _retryDelay = _firstRetry;
+
+  /// Once a connection has held, its drop is retried at once and the backoff starts over.
+  Timer? _hold;
 
   /// Drops nobody asked for, and when the current foreground run began.
   /// Reported once per foreground period rather than once per flap: every
@@ -99,8 +103,8 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
   @visibleForTesting
   Future<void> connect() async {
     _wantConnected = true;
-    // Live or auto-reconnecting: the client recovers by itself. An attempt in flight is joined.
-    if (_connecting == null && _mqtt.isOpen) {
+    // Already live; an attempt in flight is joined.
+    if (_connecting == null && _mqtt.isStarted()) {
       return;
     }
     _retry?.cancel();
@@ -122,9 +126,6 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
     _attemptVoided = false;
     try {
       await _mqtt.start();
-      if (!_attemptVoided) {
-        _retryDelay = _firstRetry;
-      }
     } catch (e, stack) {
       if (!_attemptVoided) {
         // Once per outage: the retry would repeat it every minute.
@@ -143,23 +144,17 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
       return;
     }
     final delay = _retryDelay;
-    _retryDelay = delay * 2 > _maxRetry ? _maxRetry : delay * 2;
-    _retry = Timer(delay, _onRetryDue);
-  }
-
-  void _onRetryDue() {
-    // Still reconnecting by itself: check again later rather than race it.
-    if (_mqtt.isOpen && !_connected) {
-      _scheduleRetry();
-    } else {
-      unawaited(connect());
-    }
+    _retryDelay = Duration(
+      seconds: (delay.inSeconds * 2).clamp(_firstRetry.inSeconds, _maxRetry.inSeconds),
+    );
+    _retry = Timer(delay, () => unawaited(connect()));
   }
 
   @visibleForTesting
   void disconnect() {
     _wantConnected = false;
     _retry?.cancel();
+    _hold?.cancel();
     _retryDelay = _firstRetry;
     if (_connecting != null) {
       _attemptVoided = true;
@@ -171,22 +166,19 @@ class MqttConnectionStore with WidgetsBindingObserver, BackgroundDurationObserve
     }
   }
 
-  /// Counts drops rather than reconnects: `onConnected` fires on auto-reconnects
-  /// too, so counting those would also tally every deliberate open.
+  /// Counts drops rather than reconnects, which would also tally every deliberate open.
   ///
-  /// Only connected-to-disconnected transitions count, so a retry sequence that
-  /// signals more than once still reads as the single drop that started it.
+  /// Only connected-to-disconnected transitions count, so a repeated signal is one drop.
   @visibleForTesting
   void handleConnectionChanged({required bool connected}) {
     if (!connected && _connected && _wantConnected && _foregroundSince != null) {
       _unwantedDrops++;
     }
     _connected = connected;
+    _hold?.cancel();
     if (connected) {
-      _retry?.cancel();
-      _retryDelay = _firstRetry;
+      _hold = Timer(_heldAfter, () => _retryDelay = Duration.zero);
     } else {
-      // A broker DISCONNECT or a rejected reconnect ends the client's recovery without a callback.
       _scheduleRetry();
     }
   }

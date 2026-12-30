@@ -1,17 +1,21 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/services/data/local/adapters/adapters.dart';
 import 'package:mysterium_vpn/services/data/local/box_recovery.dart';
 import 'package:mysterium_vpn/services/residential_education_storage.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// Construct only after [initialize] has run: Hive boxes are opened there and
 /// read in this class's field initializers.
 class LocalDBService implements ResidentialEducationStorage {
   static Future<void> initialize() async {
-    await Hive.initFlutter();
+    await Hive.initFlutter(await _boxDirectory());
     Hive
       ..registerAdapter(UserDataAdapter())
       ..registerAdapter(ApprovalAdapter())
@@ -27,6 +31,45 @@ class LocalDBService implements ResidentialEducationStorage {
       open: () => Hive.openBox<UserData>('user_data'),
       validateKey: (box, key) async => box.get(key),
     );
+  }
+
+  /// Windows keeps boxes in app data: Documents can be locked by folder protection or OneDrive.
+  static Future<String?> _boxDirectory() async {
+    if (!Platform.isWindows) {
+      return null;
+    }
+    final dir = (await getApplicationSupportDirectory()).path;
+    try {
+      await copyUserDataOnce(from: getApplicationDocumentsDirectory, to: dir);
+    } catch (e, stackTrace) {
+      Sentry.captureException(
+        e,
+        stackTrace: stackTrace,
+        hint: Hint.withMap({'hint': 'Copying user_data out of Documents, retried next launch'}),
+      );
+    }
+    return dir;
+  }
+
+  /// Copies the user_data box from [from] into [to] until one copy completes.
+  @visibleForTesting
+  static Future<void> copyUserDataOnce({
+    required Future<Directory> Function() from,
+    required String to,
+  }) async {
+    final target = '$to${Platform.pathSeparator}user_data.hive';
+    final copied = File('$target.copied');
+    if (copied.existsSync()) {
+      return;
+    }
+    final source = File('${(await from()).path}${Platform.pathSeparator}user_data.hive');
+    if (source.existsSync()) {
+      // Renamed into place: never truncates a box another instance already has open.
+      final partial = File('$target.partial');
+      await partial.writeAsBytes(await source.readAsBytes(), flush: true);
+      await partial.rename(target);
+    }
+    copied.createSync();
   }
 
   final _userBox = Hive.box<UserData>('user_data');

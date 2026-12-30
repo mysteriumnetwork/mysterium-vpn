@@ -1,13 +1,12 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/common/utils/utils.dart';
 
 class ConnectionErrorsInterceptor extends Interceptor {
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
-    final connectivityStatus = await Connectivity().checkConnectivity();
-    if (!connectivityStatus.hasConnectivity) {
+    if (!await isOnline()) {
       final endpoint = options.path;
       return handler.reject(
         ApiException(
@@ -28,20 +27,23 @@ class ConnectionErrorsInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.type == DioExceptionType.connectionError) {
-      final endpoint = err.requestOptions.path;
-      return handler.next(
-        ApiException(
-          err.requestOptions,
-          'Server unreachable',
-          code: 1,
-          kind: ApiErrorKind.unreachable,
-          identifier: 'Socket Exception ${err.message} \nat  $endpoint',
-          endpoint: endpoint,
-          severity: ExceptionSeverity.low,
-        ),
-      );
+      return handler.next(serverUnreachable(err));
     }
 
     handler.next(err);
   }
+}
+
+/// No answer from the server, whatever the transport saw.
+ApiException serverUnreachable(DioException err) {
+  final endpoint = err.requestOptions.path;
+  return ApiException(
+    err.requestOptions,
+    'Server unreachable',
+    code: 1,
+    kind: ApiErrorKind.unreachable,
+    identifier: '${err.type.name} ${err.message} \nat  $endpoint',
+    endpoint: endpoint,
+    severity: ExceptionSeverity.low,
+  );
 }

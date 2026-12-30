@@ -536,13 +536,9 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> _applyConnectionUpdate(
-    ConnectionMessageLocation payload, {
-    required bool replay,
-    required int session,
-  }) {
+  Future<void> _applyConnectionUpdate(ConnectionMessageLocation payload, {required int session}) {
     return _$_applyConnectionUpdateAsyncAction.run(
-      () => super._applyConnectionUpdate(payload, replay: replay, session: session),
+      () => super._applyConnectionUpdate(payload, session: session),
     );
   }
 
@@ -608,6 +604,18 @@ mixin _$VpnStore on _VpnStore, Store {
     );
     try {
       return super.consumeConnectionError();
+    } finally {
+      _$_VpnStoreActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void _handleSessionEnded(int session) {
+    final _$actionInfo = _$_VpnStoreActionController.startAction(
+      name: '_VpnStore._handleSessionEnded',
+    );
+    try {
+      return super._handleSessionEnded(session);
     } finally {
       _$_VpnStoreActionController.endAction(_$actionInfo);
     }

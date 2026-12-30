@@ -7,7 +7,7 @@ Future<void> Function({
   String? targetIp,
 })
 useHandleToggleConnection() {
-  final context = useContext();
+  final context = _rootNavigatorContext(useContext());
   final handleSubscribe = useHandleSubscribe();
   final handleSetupTunnel = useHandleSetupTunnel();
   final handleUpgradePlan = useHandleUpgradePlan();
@@ -42,7 +42,7 @@ useHandleToggleConnection() {
           return;
         }
         final resumed = await showResumeSubscriptionPrompt(context);
-        if (resumed == true && context.mounted) {
+        if (resumed == true) {
           await connect();
         }
       } on SubscriptionRequiredException catch (_) {
@@ -74,3 +74,7 @@ useHandleToggleConnection() {
 
 // ignore: avoid_positional_boolean_parameters
 typedef AnalyticsEventSelector = AnalyticsEvent Function(bool connected);
+
+// Outlives the calling widget, so a flow can still finish once that widget is gone.
+BuildContext _rootNavigatorContext(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).context;

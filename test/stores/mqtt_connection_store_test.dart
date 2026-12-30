@@ -15,7 +15,7 @@ void main() {
   late MockTalker logger;
   late MqttConnectionStore store;
 
-  /// What `mqtt.isOpen` reports: set by a successful start, cleared by stop.
+  /// What `mqtt.isStarted()` reports: set by a successful start, cleared by stop.
   late bool open;
 
   MqttConnectionStore newStore({bool closesInBackground = true}) => MqttConnectionStore(
@@ -40,7 +40,7 @@ void main() {
     logger = MockTalker();
     open = false;
     startSucceeds();
-    when(mqtt.isOpen).thenAnswer((_) => open);
+    when(mqtt.isStarted()).thenAnswer((_) => open);
     when(mqtt.stop()).thenAnswer((_) {
       open = false;
     });
@@ -66,6 +66,16 @@ void main() {
             ),
           ).captured.single
           as Map<String, dynamic>;
+
+  /// Each attempt lands exactly [delays] seconds after the one before.
+  void expectRetriesAfter(FakeAsync async, List<int> delays) {
+    for (final seconds in delays) {
+      async.elapse(Duration(seconds: seconds - 1));
+      verifyNever(mqtt.start());
+      async.elapse(const Duration(seconds: 1));
+      verify(mqtt.start()).called(1);
+    }
+  }
 
   void verifyNoDropReport() => verifyNever(
     analytics.logEvent(AnalyticsEvent.mqttReconnects, parameters: anyNamed('parameters')),
@@ -294,8 +304,7 @@ void main() {
     });
   });
 
-  group('a drop the client will not recover from', () {
-    // A broker DISCONNECT tears the client down without auto-reconnecting.
+  group('a dropped connection', () {
     test(
       'is retried when nobody asked for it',
       () => fakeAsync((async) {
@@ -339,57 +348,66 @@ void main() {
     );
 
     test(
-      'leaves an auto-reconnect to the client',
+      'backs off while the broker stays down',
       () => fakeAsync((async) {
         unawaited(initForeground());
         async.flushMicrotasks();
         clearInteractions(mqtt);
-
-        store.handleConnectionChanged(connected: false);
-        async.elapse(const Duration(minutes: 10));
-        verifyNever(mqtt.start());
-
-        // Its success resets the backoff: a later real close is retried after 5 s.
-        store.handleConnectionChanged(connected: true);
-        open = false;
-        store.handleConnectionChanged(connected: false);
-        async.elapse(const Duration(seconds: 5));
-        verify(mqtt.start()).called(1);
-      }),
-    );
-
-    // A rejected reconnect ends the client's recovery without a callback.
-    test(
-      'is retried once the client gives up silently',
-      () => fakeAsync((async) {
-        unawaited(initForeground());
-        async.flushMicrotasks();
-        clearInteractions(mqtt);
-
-        store.handleConnectionChanged(connected: false);
-        async.elapse(const Duration(seconds: 5));
-        verifyNever(mqtt.start());
+        failStart();
 
         open = false;
-        async.elapse(const Duration(seconds: 10));
-        verify(mqtt.start()).called(1);
-      }),
-    );
-
-    test(
-      'stops being watched once the client recovers',
-      () => fakeAsync((async) {
-        unawaited(initForeground());
-        async.flushMicrotasks();
-        clearInteractions(mqtt);
-
         store
-          ..handleConnectionChanged(connected: false)
-          ..handleConnectionChanged(connected: true);
-        open = false;
-        async.elapse(const Duration(minutes: 10));
+          ..handleConnectionChanged(connected: true)
+          ..handleConnectionChanged(connected: false);
+        expectRetriesAfter(async, [5, 10, 20, 40, 60, 60]);
+      }),
+    );
 
-        verifyNever(mqtt.start());
+    test(
+      'is retried at once, and the backoff restarts, once a reconnect has held',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        failStart();
+
+        open = false;
+        store.handleConnectionChanged(connected: false);
+        // Fails at 5 and 15 s, reconnects at 35 s.
+        async.elapse(const Duration(seconds: 15));
+        startSucceeds();
+        async.elapse(const Duration(seconds: 20));
+        store.handleConnectionChanged(connected: true);
+        async.elapse(const Duration(seconds: 10));
+        clearInteractions(mqtt);
+        failStart();
+
+        open = false;
+        store.handleConnectionChanged(connected: false);
+        async.elapse(Duration.zero);
+        verify(mqtt.start()).called(1);
+        async.elapse(const Duration(seconds: 5));
+        verify(mqtt.start()).called(1);
+      }),
+    );
+
+    test(
+      'keeps backing off while each connection drops at once',
+      () => fakeAsync((async) {
+        unawaited(initForeground());
+        async.flushMicrotasks();
+        clearInteractions(mqtt);
+        // The broker accepts the connect, then closes it straight away.
+        when(mqtt.start()).thenAnswer((_) async {
+          store
+            ..handleConnectionChanged(connected: true)
+            ..handleConnectionChanged(connected: false);
+        });
+
+        open = false;
+        store
+          ..handleConnectionChanged(connected: true)
+          ..handleConnectionChanged(connected: false);
+        expectRetriesAfter(async, [5, 10, 20, 40, 60]);
       }),
     );
   });

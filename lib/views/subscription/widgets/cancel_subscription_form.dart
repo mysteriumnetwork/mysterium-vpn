@@ -46,6 +46,7 @@ class _Form extends HookWidget {
             padding: EdgeInsets.only(top: theme.spacing.xl2),
             child: ReactiveTextField(
               formControlName: 'feedback',
+              contextMenuBuilder: textFieldContextMenu,
               focusNode: feedbackFocusNode,
               maxLines: 5,
               textInputAction: TextInputAction.done,

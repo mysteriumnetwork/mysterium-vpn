@@ -10,6 +10,9 @@ abstract class VpnConnection with _$VpnConnection {
     required VPNLocation location,
     String? sessionId,
     String? hash,
+
+    /// Whether the backend says the session is over while its tunnel is still up.
+    @Default(false) bool sessionEnded,
   }) = _VpnConnection;
 
   const VpnConnection._();

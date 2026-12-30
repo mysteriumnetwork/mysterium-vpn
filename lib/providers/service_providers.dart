@@ -11,6 +11,7 @@ import 'package:installed_apps/installed_apps.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/interceptors/api_errors.dart';
+import 'package:mysterium_vpn/common/interceptors/api_failure_event.dart';
 import 'package:mysterium_vpn/common/interceptors/connection_errors.dart';
 import 'package:mysterium_vpn/common/interceptors/refresh_token.dart';
 import 'package:mysterium_vpn/common/interceptors/retry_request.dart';
@@ -48,7 +49,7 @@ final domainDiscoveryPOD = Provider<DomainDiscovery>((ref) {
     write: prefs.setString,
     // read, not watch: an invalidated store must not tear down the API client.
     tuning: () => ref.read(remoteConfigStorePOD).domainDiscoveryConfig,
-    online: () async => (await Connectivity().checkConnectivity()).hasConnectivity,
+    online: isOnline,
     report: (event, parameters) =>
         ref.read(analyticsStorePOD).logEvent(event, parameters: parameters).ignore(),
     apiHosts: {Uri.parse(Env.baseUrl).host},
@@ -107,6 +108,8 @@ final vpnApiDioPOD = Provider<Dio>((ref) {
     ConnectionErrorsInterceptor(),
     if (kDebugMode || Env.flavor == Flavor.dev) DioNetworkLoggerInterceptor(),
     ApiErrorsInterceptor(),
+    // read, not watch: an invalidated store must not tear down the API client.
+    ApiFailureEventInterceptor(() => ref.read(analyticsStorePOD)),
     if (kDebugMode)
       TalkerDioLogger(
         talker: logger,

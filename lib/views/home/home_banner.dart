@@ -28,6 +28,7 @@ class HomeBanner extends HookConsumerWidget {
           child: switch (banner) {
             BannerType.subscription => const SubscriptionBanner(),
             BannerType.unauthenticated => const UnauthenticatedBanner(),
+            BannerType.sessionEnded => const SessionEndedBanner(),
             BannerType.tooManyConnections => const TooManyConnectionsBanner(),
             BannerType.appUpdateAvailable => const AppVersionUpdateBanner(),
             _ => const SizedBox.shrink(),

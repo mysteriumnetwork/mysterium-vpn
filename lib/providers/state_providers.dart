@@ -123,7 +123,11 @@ final vpnStorePOD = Provider<VpnStore>((ref) {
   final vpnStore = VpnStore(
     settings: ref.watch(connectionSettingsRepositoryPOD),
     externalApiService: externalApiService,
-    connectionUpdates: ConnectionUpdates(mqtt: mqttService, logger: logger),
+    connectionUpdates: ConnectionUpdates(
+      mqtt: mqttService,
+      api: ref.watch(apiServicePOD),
+      logger: logger,
+    ),
     locationsStore: locationsStore,
     subscriptionStore: subscriptionStore,
     logger: logger,
@@ -370,6 +374,7 @@ final bannersStorePOD = Provider<BannersStore>(
     ref.watch(authSessionStorePOD),
     ref.watch(connectionsLimitStorePOD),
     ref.watch(updateAvailableStorePOD),
+    ref.watch(vpnStorePOD),
   ),
 );
 

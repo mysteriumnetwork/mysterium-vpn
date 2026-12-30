@@ -39,7 +39,9 @@ void useAutoSelectIPType() {
         }
         final (aId, aType, aTypes) = a;
         final (bId, bType, bTypes) = b;
-        return aId == bId && aType == bType && listEquals(aTypes, bTypes);
+        // An exit that moves by itself must not take the user off a tab.
+        final sameConnect = aId == bId || !vpnStore.isLoading;
+        return sameConnect && aType == bType && listEquals(aTypes, bTypes);
       },
     );
 

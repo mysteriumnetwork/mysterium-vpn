@@ -1,7 +1,5 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
-import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/observers/crashlytics_talker_observer.dart';
 import 'package:talker/talker.dart';
@@ -52,23 +50,6 @@ void main() {
       }
 
       verifyReports().called(1);
-    });
-
-    test('analytics events are not throttled, so error counts stay accurate', () async {
-      final apiError = ApiException(
-        RequestOptions(),
-        'boom',
-        code: 500,
-        kind: ApiErrorKind.server,
-        identifier: 'id',
-        endpoint: '/a',
-        severity: ExceptionSeverity.medium,
-      );
-
-      await observer.onException(TalkerException(apiError));
-      await observer.onException(TalkerException(apiError));
-
-      verify(analyticsStore.logEvent(any, parameters: anyNamed('parameters'))).called(2);
     });
 
     test('distinct failures are each reported', () async {

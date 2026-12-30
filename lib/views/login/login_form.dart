@@ -298,6 +298,7 @@ class _EmailField extends StatelessWidget {
               focusedErrorBorder: _inputBorder(palette.borderError),
             ),
             formControlName: 'email',
+            contextMenuBuilder: textFieldContextMenu,
             autofillHints: const [AutofillHints.email],
             keyboardType: TextInputType.emailAddress,
             onSubmitted: (_) => FocusScope.of(context, createDependency: false).unfocus(),

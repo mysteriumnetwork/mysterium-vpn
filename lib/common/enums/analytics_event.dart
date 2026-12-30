@@ -70,7 +70,7 @@ enum AnalyticsEvent {
   resendEmailClicked,
   locationsTabClick,
   appVersionSettingClicked,
-  apiError,
+  apiRequestFailed,
   ipChanged,
   paymentSuccess1m,
   paymentSuccess6m,

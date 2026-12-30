@@ -17,12 +17,12 @@ runs:
         echo "PUB_CACHE=$RUNNER_TEMP/pub-cache" >> "$GITHUB_ENV"
         echo "$RUNNER_TEMP/pub-cache/bin" >> "$GITHUB_PATH"
 
+    # No restore-keys: on an older cache, pub get loses the dependencies of a git package that moved.
     - name: Restore the pub cache
       uses: actions/cache@v4
       with:
         path: ${{ runner.temp }}/pub-cache
         key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
-        restore-keys: pub-${{ runner.os }}-
 
     - name: Restore the Flutter SDK
       if: inputs.cache-sdk == 'true'

@@ -19,6 +19,8 @@ Apple builds are Swift Package Manager only — no Podfile, no CocoaPods step (`
 
 Crashlytics dSYMs are uploaded by CI only (`.github/scripts/upload-crashlytics-symbols.sh`, called from the iOS/macOS build workflows) — the generated Xcode build phase was removed because it pointed at `$PODS_ROOT` and silently uploaded nothing after the SPM migration. A build archived locally from Xcode therefore ships unsymbolized.
 
+Sentry gets the same dSYMs and the Android ProGuard mapping from CI too (`.github/scripts/sentry-cli.sh`, pinned sentry-cli; secrets `SENTRY_URL` and `SENTRY_AUTH_TOKEN`, variables `SENTRY_ORG` and `SENTRY_PROJECT`). The Android build workflow writes the ProGuard UUID the SDK reads (`android/app/src/main/assets/sentry-debug-meta.properties`) just before building, so a locally built release has none and its Java frames stay obfuscated in Sentry.
+
 Single test / targeted runs (unit & widget tests need the dotenv defines):
 
 ```
