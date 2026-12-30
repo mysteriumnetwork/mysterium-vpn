@@ -69,6 +69,43 @@ void main() {
 
       await expectLater(repo.connect(config: 'cfg'), throwsA(isA<VpnConnectException>()));
     });
+
+    // Android would report its end into the start, and the next stop would take that for its own.
+    test('waits for the tunnel before it to be down', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.disconnecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+
+        repo.connect(config: 'cfg');
+        async.elapse(const Duration(milliseconds: 950));
+        verifyNever(service.connect(any));
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(milliseconds: 100));
+
+        verify(service.connect('cfg')).called(1);
+      });
+    });
+
+    for (final (tunnel, status) in <(String, Future<ConnectionStatus> Function())>[
+      ('goes on stopping', () async => ConnectionStatus.disconnecting),
+      ('has a status that never comes', () => Completer<ConnectionStatus>().future),
+    ]) {
+      test('does not wait forever for one that $tunnel', () {
+        FakeAsync().run((async) {
+          when(service.getVPNStatus()).thenAnswer((_) => status());
+
+          repo.connect(config: 'cfg');
+          async.elapse(const Duration(milliseconds: 4900));
+          verifyNever(service.connect(any));
+          async.elapse(const Duration(milliseconds: 200));
+
+          verify(service.connect('cfg')).called(1);
+          clearInteractions(service);
+          async.elapse(const Duration(seconds: 1));
+          verifyNever(service.getVPNStatus());
+        });
+      });
+    }
   });
 
   group('disconnect / status', () {
@@ -108,11 +145,33 @@ void main() {
         repo.disconnect().then((value) => stopped = value);
         async.elapse(const Duration(milliseconds: 300));
         expect(stopped, isNull);
-        async.elapse(const Duration(milliseconds: 400));
+        async.elapse(const Duration(milliseconds: 800));
 
         expect(stopped, isTrue);
         expect(status, ConnectionStatus.disconnected);
         verify(service.disconnect()).called(2);
+      });
+    });
+
+    test('disconnect does not take a report of the tunnel before for the end of this one', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.connecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        when(service.disconnect()).thenAnswer((_) async => status = ConnectionStatus.disconnecting);
+
+        bool? stopped;
+        repo.disconnect().then((value) => stopped = value);
+        async.elapse(const Duration(milliseconds: 50));
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(milliseconds: 300));
+        expect(stopped, isNull);
+        status = ConnectionStatus.connecting;
+        async.elapse(const Duration(milliseconds: 100));
+        verify(service.disconnect()).called(2);
+
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(milliseconds: 500));
+        expect(stopped, isTrue);
       });
     });
 
@@ -125,6 +184,27 @@ void main() {
         async.elapse(const Duration(seconds: 11));
 
         expect(stopped, isTrue);
+      });
+    });
+
+    test('disconnect leaves the next start alone', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.connecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        when(service.disconnect()).thenAnswer((_) async => status = ConnectionStatus.disconnecting);
+        when(service.connect(any)).thenAnswer((_) async => status = ConnectionStatus.connecting);
+
+        repo.disconnect();
+        // Its looks fall between those of the stop.
+        async.elapse(const Duration(milliseconds: 50));
+        repo.connect(config: 'cfg');
+        async.elapse(const Duration(milliseconds: 180));
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(seconds: 1));
+
+        verify(service.connect('cfg')).called(1);
+        verify(service.disconnect()).called(1);
+        expect(status, ConnectionStatus.connecting);
       });
     });
 
