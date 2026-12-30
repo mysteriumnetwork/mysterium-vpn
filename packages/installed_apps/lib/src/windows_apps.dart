@@ -405,8 +405,8 @@ class WindowsApps {
     return [...rules, ...app.files.where((file) => !_covers(rules, file))];
   }
 
-  /// Whether [home] is a game that is another app, as only an entry of its own starts it. Riot's
-  /// client, if [app] is that, knows where all of its games are.
+  /// Whether [home], a game of Riot's client if [app] is that, is left to another app that lives
+  /// there: the client knows where all of its games are, and has no shortcut for this one.
   bool _isOthers(String home, _App app, List<_App> others) =>
       app.files.any((it) => _nameOf(it).toLowerCase() == 'riotclientservices.exe') &&
       !app.isIn(home) &&
@@ -582,7 +582,7 @@ class _App {
         else
           ...entries.map((it) => it.name),
     };
-    // Those of the games that come along too, but not of a safe mode or a page in the browser.
+    // Those of Riot's and GOG's games too, but not of a safe mode or a page in the browser.
     final started = {
       for (final entry in entries)
         if ((entry.arguments.isEmpty || _startsGame.hasMatch(entry.arguments)) &&

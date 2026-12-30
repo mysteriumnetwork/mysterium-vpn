@@ -27,8 +27,8 @@ The ID is the package name, and so is the only program.
 ## Windows
 
 The apps are those of the Start menu, without the ones that Windows brings along to manage itself.
-Also missing is what has "uninstall" in its name, or a shortcut to something other than its own
-program, such as a script for `python.exe` or what the Windows Installer makes for some.
+Also missing are shortcuts with "uninstall" in their name, and those to something other than the
+program of the app, such as a script for `python.exe` or what the Windows Installer makes for some.
 `pickProgram` lets the user look for any other `.exe`.
 
 Pass the IDs that were picked so far as `picked`. Those the Start menu has nothing for then come
@@ -43,7 +43,9 @@ folder each have all of it but the programs of the others, and in a folder of un
 as Downloads, an app is only its own file. Versions side by side are one app with the names of all
 of them, whether they are started directly, through a link such as Scoop's `current`, or by the
 `Update.exe` of Squirrel. Steam and the client of Riot take their games along, wherever those are,
-except the ones that only an entry of their own starts, and GOG GALAXY those it has a shortcut for.
+except one whose folder is that of another app in the list, such as the game by itself or a mod. GOG
+GALAXY takes the games it has a shortcut for, and shares them with such an app, as the client of
+Riot does with those it has a shortcut for.
 
 A program that was picked by hand is only its own file, in the folder of every version that is
 there now. So of two in one folder each can be picked without the other. The other side of it:
