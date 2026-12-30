@@ -4407,6 +4407,93 @@ void main() {
           await store.disposeStore();
         });
 
+        group('the backend hears once of a tunnel found up', () {
+          late int notices;
+
+          setUp(() {
+            notices = 0;
+            when(mockConnectionDecision.potentialLocation).thenReturn(paris);
+            when(mockWireguardRepo.currentStatus())
+                .thenAnswer((_) async => VpnConnectionStatus.connected);
+            when(mockWireguardRepo.notifyApiVpnDisconnected()).thenAnswer((_) async => notices++);
+          });
+
+          test('that two stops take down', () async {
+            final store = buildStore();
+            await pumpEventQueue();
+            expect(store.vpnStatus, VpnConnectionStatus.connected);
+            await Future.wait([
+              store.disconnectTunnel(reason: VpnDisconnectReason.appInitiated),
+              store.disconnectTunnel(reason: VpnDisconnectReason.logout),
+            ]);
+
+            expect(notices, 1);
+            await store.disposeStore();
+          });
+
+          test('whose switch is called off once it is down', () async {
+            when(mockRemoteConfig.switchThroughTunnelEnabled).thenReturn(false);
+            final store = buildStore();
+            await pumpEventQueue();
+            expect(store.vpnStatus, VpnConnectionStatus.connected);
+            final down = Completer<void>();
+            final status = Completer<VpnConnectionStatus>();
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+              if (down.isCompleted) {
+                return false;
+              }
+              when(mockWireguardRepo.currentStatus()).thenAnswer((_) => status.future);
+              wgStatus.add(VpnConnectionStatus.disconnected);
+              down.complete();
+              return true;
+            });
+            final attempt = store.manageConnection(location: paris);
+            await down.future;
+            await pumpEventQueue();
+            expect(notices, 0);
+
+            await store.disconnectTunnel(reason: VpnDisconnectReason.logout);
+            status.complete(VpnConnectionStatus.disconnected);
+            await attempt;
+
+            verifyNever(wireguardFetch());
+            expect(notices, 1);
+            await store.disposeStore();
+          });
+        });
+
+        test(
+          'the end of the session calls off a start that still waits in the repository',
+          () async {
+            final store = buildStore();
+            await pumpEventQueue();
+            final start = Completer<void>();
+            when(
+              mockWireguardRepo.connect(
+                config: anyNamed('config'),
+                dnsAddress: anyNamed('dnsAddress'),
+              ),
+            ).thenAnswer((_) => start.future);
+            when(mockWireguardRepo.callOffWaitingStart()).thenAnswer((_) {
+              start.completeError(OperationCancelledException());
+              return true;
+            });
+            final attempt = store.manageConnection(location: paris);
+            await untilCalled(
+              mockWireguardRepo.connect(
+                config: anyNamed('config'),
+                dnsAddress: anyNamed('dnsAddress'),
+              ),
+            );
+
+            await store.disposeStore();
+            await attempt;
+            // Once it is over, a start that waits is that of the next session.
+            await store.disposeStore();
+            verify(mockWireguardRepo.callOffWaitingStart()).called(1);
+          },
+        );
+
         group('a stop still under way', () {
           late VpnConnectionStatus tunnel;
           late int notices;

@@ -182,7 +182,8 @@ abstract class _VpnStore extends VpnGuard with Store {
   bool get _configUnwanted =>
       _connectCalledOff || _engine != _configEngine || _backendSession == null;
 
-  /// The session of the latest config, until the backend hears that it is over.
+  /// The session of the latest config or of a tunnel found up, until the backend hears that it is
+  /// over.
   Object? _backendSession;
 
   /// Whether a cancelled connect left the end of its session to the stop under way.
@@ -661,6 +662,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> disposeStore() async {
+    if (_inFlightAction != null && !_disposed) {
+      _vpnRepository.callOffWaitingStart();
+    }
     _disposed = true;
     _connectCalledOff = true;
     if (_inFlightAction != null || _stopping > 0) {
@@ -1706,6 +1710,11 @@ abstract class _VpnStore extends VpnGuard with Store {
     if (_disposed) {
       // A tunnel that is up may be that of the next session.
       return;
+    }
+    if (_connectionStatus == VpnConnectionStatus.connected ||
+        _connectionStatus == VpnConnectionStatus.connecting) {
+      // The backend knows one for a tunnel found up, too.
+      _backendSession ??= Object();
     }
     final session = _backendSession;
     final starting = _pendingConnect;

@@ -79,8 +79,7 @@ abstract class BaseVpnRepository implements VpnRepository {
     await start(result);
   }
 
-  /// Whether there was one.
-  @protected
+  @override
   bool callOffWaitingStart() {
     final waiting = _waitingStart;
     _waitingStart = null;
