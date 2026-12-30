@@ -115,17 +115,20 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m38(count) =>
       "${Intl.plural(count, zero: 'Renvoyer', one: 'Renvoyer', other: 'Renvoyer (${count})')}";
 
-  static String m39(percent) => "Économise ${percent} %";
+  static String m39(count) =>
+      "${Intl.plural(count, one: '${count} appli contourne le VPN', other: '${count} applis contournent le VPN')}";
 
-  static String m40(percent, planId) => "Économise ${percent} % avec une offre ${planId}";
+  static String m40(percent) => "Économise ${percent} %";
 
-  static String m41(plan) => "Passe à ${plan}";
+  static String m41(percent, planId) => "Économise ${percent} % avec une offre ${planId}";
 
-  static String m42(plan) => "Passe à l\'offre ${plan}";
+  static String m42(plan) => "Passe à ${plan}";
 
-  static String m43(location) => "Passer à ${location}";
+  static String m43(plan) => "Passe à l\'offre ${plan}";
 
-  static String m44(word) => "Saisis ${word}";
+  static String m44(location) => "Passer à ${location}";
+
+  static String m45(word) => "Saisis ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -724,6 +727,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "somethingWentWrong": MessageLookupByLibrary.simpleMessage(
       "Une erreur s\'est produite. Réessaie !",
     ),
+    "splitTunneling": MessageLookupByLibrary.simpleMessage("Split tunneling"),
+    "splitTunnelingAppsCount": m39,
+    "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
+      "Si « Bloquer les connexions sans VPN » est activé dans les paramètres Android, les applis sélectionnées sont hors ligne.",
+    ),
+    "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage(
+      "Choisis les applis qui contournent le VPN",
+    ),
+    "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage(
+      "Impossible de charger tes applis",
+    ),
+    "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Aucune appli trouvée"),
+    "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
+      "Se reconnecter pour appliquer",
+    ),
+    "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Rechercher des applis"),
+    "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
+      "Les applis sélectionnées utilisent ta connexion normale",
+    ),
+    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage(
+      "Disponible uniquement avec WireGuard",
+    ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Connexion stable"),
     "status": MessageLookupByLibrary.simpleMessage("Statut"),
     "stayButton": MessageLookupByLibrary.simpleMessage("Rester"),
@@ -848,8 +873,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Apparais comme un utilisateur domestique normal, ce qui te permet d\'accéder aux services de streaming et d\'éviter la détection VPN.",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m40,
+    "subscriptionPlanSaveWith": m41,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Serveurs"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Pays pris en charge",
@@ -865,11 +890,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ton abonnement est de nouveau actif.",
     ),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Améliorer"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m42,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "pour accéder à plus de 7 500 IP résidentielles",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m43,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage(
       "Voir toutes les offres",
     ),
@@ -877,7 +902,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Réessayer la vérification",
     ),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abonnement"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m44,
     "system": MessageLookupByLibrary.simpleMessage("Système"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage(
       "Reprends le contrôle d\'Internet.",
@@ -945,7 +970,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Une erreur s\'est produite lors de la configuration du tunnel",
     ),
-    "typeDelete": m44,
+    "typeDelete": m45,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Écris ton avis ici…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Passer à OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

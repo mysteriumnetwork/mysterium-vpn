@@ -7,6 +7,7 @@ import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
+import 'package:mysterium_vpn/repositories/vpn/split_tunnel.dart';
 import 'package:mysterium_vpn/repositories/vpn/wireguard_key_repository.dart';
 import 'package:vpn_api/vpn_api.dart';
 import 'package:wireguard_dart/wireguard_dart.dart';
@@ -15,13 +16,16 @@ class WireguardRepository extends BaseVpnRepository {
   WireguardRepository({
     required WireguardDart service,
     required WireguardKeyRepository wireguardKeyRepository,
+    required SplitTunnel Function() splitTunnel,
     required super.apiService,
     required super.logger,
   }) : _service = service,
-       _wireguardKeyRepository = wireguardKeyRepository;
+       _wireguardKeyRepository = wireguardKeyRepository,
+       _splitTunnel = splitTunnel;
 
   final WireguardDart _service;
   final WireguardKeyRepository _wireguardKeyRepository;
+  final SplitTunnel Function() _splitTunnel;
 
   KeyPair? _wireguardKey;
 
@@ -57,6 +61,12 @@ class WireguardRepository extends BaseVpnRepository {
     try {
       final key = await _getWireguardKey();
       final replaced = config.replaceFirst('%private_key%', key.privateKey);
+      final excluded = excludedAppsOf(config);
+      if (excluded.isNotEmpty) {
+        logger.info('The tunnel leaves out ${excluded.length} apps');
+      }
+      // Not after the connect: one that timed out can still come up.
+      _splitTunnel().onTunnelStart(excluded);
       await _service
           .connect(cfg: replaced)
           .timeout(
@@ -146,6 +156,8 @@ class WireguardRepository extends BaseVpnRepository {
     String? targetIp,
   }) async {
     final key = await _getWireguardKey();
+    // Before the request, which ends the session a running tunnel uses.
+    final excluded = await _splitTunnel().excludedApps();
     final response = await apiService.fetchVpnConfig(
       request: WireguardConnectRequest(
         publicKey: key.publicKey,
@@ -161,7 +173,9 @@ class WireguardRepository extends BaseVpnRepository {
         targetIp: targetIp,
       ),
     );
-    return VpnConfig.fromWireguard(response);
+    final config = VpnConfig.fromWireguard(response);
+    // Here, not in connect: the config tells whether a running tunnel can be kept.
+    return config.copyWith(config: withExcludedApps(config.config, excluded));
   }
 
   @override

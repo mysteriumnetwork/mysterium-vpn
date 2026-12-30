@@ -160,6 +160,6 @@ abstract class _HomeTabsStore with Store {
 
   @action
   void closeSettingsSubPage() {
-    settingsSubPage = null;
+    settingsSubPage = settingsSubPage?.parent;
   }
 }

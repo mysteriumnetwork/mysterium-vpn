@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "حدث خطأ ما. يُرجى المحاولة مرة أخرى!",
   "@somethingWentWrong": {},
+  "splitTunneling": "تقسيم النفق",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, zero{لا تطبيقات تتجاوز VPN} one{تطبيق واحد يتجاوز VPN} two{تطبيقان يتجاوزان VPN} few{{count} تطبيقات تتجاوز VPN} many{{count} تطبيقًا يتجاوز VPN} other{{count} تطبيق يتجاوز VPN}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "إذا كان خيار “حظر أي اتصالات بدون شبكة افتراضية خاصة” مفعّلًا في إعدادات Android، فستبقى التطبيقات المحددة بلا اتصال.",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "اختر التطبيقات التي تتجاوز VPN",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "تعذّر تحميل تطبيقاتك",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "لم يتم العثور على تطبيقات",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "أعد الاتصال لتطبيق التغييرات",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "ابحث عن تطبيقات",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "تستخدم التطبيقات المحددة اتصالك العادي",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "متاح مع WireGuard فقط",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "اتصال مستقر",
   "@stableConnectionReason": {},
   "status": "الحالة",

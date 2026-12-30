@@ -9,6 +9,7 @@ import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/views/settings/account_settings.dart';
 import 'package:mysterium_vpn/views/settings/setting_category.dart';
+import 'package:mysterium_vpn/views/settings/split_tunnel_settings.dart';
 import 'package:mysterium_vpn/views/settings/version_update_setting.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
@@ -111,32 +112,39 @@ class _SettingsSubPageContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final titleSliver = SliverPadding(
+    final title = Padding(
       padding: EdgeInsets.fromLTRB(
         theme.spacing.md,
         theme.spacing.ms,
         theme.spacing.md,
         theme.spacing.xl2,
       ),
-      sliver: SliverToBoxAdapter(
-        child: Text(
-          category.label,
-          style: theme.textStyles.displayXlg.semibold.copyWith(
-            color: theme.palette.textPrimary,
-            fontSize: 24,
-            height: 28 / 24,
-          ),
+      child: Text(
+        category.label,
+        style: theme.textStyles.displayXlg.semibold.copyWith(
+          color: theme.palette.textPrimary,
+          fontSize: 24,
+          height: 28 / 24,
         ),
       ),
     );
+    final padding = EdgeInsets.fromLTRB(theme.spacing.md, 0, theme.spacing.md, theme.spacing.xl);
 
+    if (category == SettingCategory.splitTunneling) {
+      return SplitTunnelPage(header: title, padding: padding);
+    }
     final contentSliver = category == SettingCategory.account
         ? const AccountSettings(asSliver: true)
         : SliverPadding(
-            padding: EdgeInsets.fromLTRB(theme.spacing.md, 0, theme.spacing.md, theme.spacing.xl),
+            padding: padding,
             sliver: SliverToBoxAdapter(child: category.content),
           );
 
-    return CustomScrollView(slivers: [titleSliver, contentSliver]);
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: title),
+        contentSliver,
+      ],
+    );
   }
 }

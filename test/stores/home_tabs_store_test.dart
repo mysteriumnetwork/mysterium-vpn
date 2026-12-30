@@ -124,6 +124,16 @@ void main() {
       expect(store.settingsSubPage, isNull);
     });
 
+    test('closeSettingsSubPage goes back to the page a nested one was opened from', () {
+      store
+        ..openSettingsSubPage(SettingCategory.splitTunneling)
+        ..closeSettingsSubPage();
+      expect(store.settingsSubPage, SettingCategory.connection);
+
+      store.closeSettingsSubPage();
+      expect(store.settingsSubPage, isNull);
+    });
+
     test('re-opening the same category is a no-op', () {
       store
         ..openSettingsSubPage(SettingCategory.account)

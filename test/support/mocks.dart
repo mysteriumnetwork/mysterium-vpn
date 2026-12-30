@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:installed_apps/installed_apps.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
@@ -56,7 +57,9 @@ import 'package:wireguard_dart/wireguard_dart.dart';
   MockSpec<FirebaseMessaging>(),
   MockSpec<FlutterLocalNotificationsPlugin>(),
   MockSpec<api.GetPlanResponse>(),
+  MockSpec<HomeTabsStore>(),
   MockSpec<InAppPurchase>(),
+  MockSpec<InstalledApps>(),
   MockSpec<IosDeviceInfo>(),
   MockSpec<IpRefreshExhaustionStore>(),
   MockSpec<LocalDBService>(),
@@ -92,6 +95,7 @@ import 'package:wireguard_dart/wireguard_dart.dart';
   MockSpec<SelectedLocationStore>(),
   MockSpec<SharedPreferenceService>(),
   MockSpec<api.Subscription>(as: #MockApiSubscription),
+  MockSpec<SplitTunnel>(),
   MockSpec<Subscription>(),
   MockSpec<SubscriptionCancellationStore>(),
   MockSpec<api.SubscriptionConfigResponse>(),

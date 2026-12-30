@@ -7,9 +7,13 @@ enum SettingCategory {
   account(icon: UntitledUI.user_03),
   connection(icon: UntitledUI.wifi),
   preferences(icon: UntitledUI.settings_04),
-  qaToolbox(icon: UntitledUI.settings_04);
+  qaToolbox(icon: UntitledUI.settings_04),
+  splitTunneling(icon: UntitledUI.route, parent: SettingCategory.connection);
 
-  const SettingCategory({required this.icon});
+  const SettingCategory({required this.icon, this.parent});
 
   final IconData icon;
+
+  /// The sub-page this one opens from and returns to; null for one on the main list.
+  final SettingCategory? parent;
 }

@@ -16,6 +16,7 @@ import 'package:mysterium_vpn/views/home/home_tab_labels.dart';
 import 'package:mysterium_vpn/views/home/tabs/home_locations_tab.dart';
 import 'package:mysterium_vpn/views/home/tabs/home_map_tab.dart';
 import 'package:mysterium_vpn/views/home/tabs/home_products_tab/home_products_tab.dart';
+import 'package:mysterium_vpn/views/settings/setting_category.dart';
 import 'package:mysterium_vpn/views/settings/settings_mobile_view.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -55,6 +56,7 @@ class HomeMobileScaffold extends HookConsumerWidget {
             _MobileTabHeader(
               tab: selected,
               onBack: inSettingsSubPage ? store.closeSettingsSubPage : null,
+              backLabel: settingsSubPage?.parent?.label ?? S.current.backToSettingsLbl,
             ),
           Expanded(
             child: IndexedStack(
@@ -99,10 +101,13 @@ class HomeMobileScaffold extends HookConsumerWidget {
 }
 
 class _MobileTabHeader extends StatelessWidget {
-  const _MobileTabHeader({required this.tab, this.onBack});
+  const _MobileTabHeader({required this.tab, required this.backLabel, this.onBack});
 
   final HomeTab tab;
   final VoidCallback? onBack;
+
+  /// Names where [onBack] leads.
+  final String backLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +117,7 @@ class _MobileTabHeader extends StatelessWidget {
     if (onBack != null) {
       return Header(
         backgroundColor: theme.palette.bgSidePanel,
-        backLabel: S.current.backToSettingsLbl,
+        backLabel: backLabel,
         showBackButton: true,
         onBackPressed: onBack,
       );

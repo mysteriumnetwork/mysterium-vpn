@@ -15,6 +15,7 @@ import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/views/settings/blocker_picker.dart';
 import 'package:mysterium_vpn/views/settings/protocol_picker.dart';
 import 'package:mysterium_vpn/views/settings/settings_action_button.dart';
+import 'package:mysterium_vpn/views/settings/split_tunnel_card.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 class ConnectionSettings extends HookConsumerWidget {
@@ -22,7 +23,7 @@ class ConnectionSettings extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final vpnStore = ref.read(vpnStorePOD);
+    final vpnStore = ref.watch(vpnStorePOD);
     final refreshIPStore = ref.read(refreshIPStorePOD);
     final analyticsStore = ref.read(analyticsStorePOD);
     final remoteConfigStore = ref.read(remoteConfigStorePOD);
@@ -30,6 +31,7 @@ class ConnectionSettings extends HookConsumerWidget {
     final dnsStore = ref.watch(dnsStorePOD);
     final authSessionStore = ref.watch(authSessionStorePOD);
     final vpnProtocolStore = ref.watch(vpnProtocolStorePOD);
+    final splitTunnelStore = ref.watch(splitTunnelStorePOD);
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
     final theme = Theme.of(context);
 
@@ -41,6 +43,12 @@ class ConnectionSettings extends HookConsumerWidget {
         final showBlocker =
             !dnsStore.hideMalwareContentBlocker || !dnsStore.hideNotSafeContentBlocker;
         final showProtocol = vpnProtocolStore.isProtocolPickerAvailable;
+        // Without the remote flag too, while the running tunnel still leaves apps out.
+        final showSplitTunnel =
+            splitTunnelStore.isAvailable ||
+            (splitTunnelStore.isProtocolSupported &&
+                splitTunnelStore.needsReconnect &&
+                vpnStore.isConnected);
 
         final builders = <Widget Function(SettingsCardPosition)>[];
         if (showReset) {
@@ -97,6 +105,10 @@ class ConnectionSettings extends HookConsumerWidget {
 
         if (showProtocol) {
           builders.add((pos) => ProtocolPicker(position: pos));
+        }
+
+        if (showSplitTunnel) {
+          builders.add((pos) => SplitTunnelCard(position: pos));
         }
 
         // DNS — always on for every authenticated session.

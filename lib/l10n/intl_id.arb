@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "Ada yang salah. Coba lagi!",
   "@somethingWentWrong": {},
+  "splitTunneling": "Split tunneling",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, one{{count} aplikasi tidak memakai VPN} other{{count} aplikasi tidak memakai VPN}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "Jika “Memblokir koneksi tanpa VPN” aktif di setelan Android, aplikasi yang dipilih menjadi offline.",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "Pilih aplikasi yang tidak memakai VPN",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "Gagal memuat aplikasimu",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "Aplikasi tidak ditemukan",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "Sambung ulang untuk menerapkan",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "Cari aplikasi",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "Aplikasi yang dipilih memakai koneksi biasamu",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "Hanya tersedia dengan WireGuard",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "Koneksi stabil",
   "@stableConnectionReason": {},
   "status": "Status",

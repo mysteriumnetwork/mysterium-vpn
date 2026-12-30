@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "कुछ गड़बड़ हो गई। कृपया फिर से प्रयास करें!",
   "@somethingWentWrong": {},
+  "splitTunneling": "स्प्लिट टनलिंग",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, one{{count} ऐप VPN का इस्तेमाल नहीं करता} other{{count} ऐप VPN का इस्तेमाल नहीं करते}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "अगर Android सेटिंग में “बिना VPN वाले कनेक्शन ब्लॉक करें” चालू है, तो चुने गए ऐप ऑफ़लाइन हो जाते हैं।",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "VPN का इस्तेमाल न करने वाले ऐप चुनें",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "आपके ऐप लोड नहीं हो सके",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "कोई ऐप नहीं मिला",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "लागू करने के लिए फिर से कनेक्ट करें",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "ऐप खोजें",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "चुने गए ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "सिर्फ़ WireGuard के साथ उपलब्ध",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "स्थिर कनेक्शन",
   "@stableConnectionReason": {},
   "status": "स्थिति",

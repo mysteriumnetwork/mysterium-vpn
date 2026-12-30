@@ -85,6 +85,8 @@ final wireguardRepositoryPOD = Provider<WireguardRepository>(
     logger: ref.watch(loggerPOD),
     wireguardKeyRepository: ref.watch(wireguardKeyRepositoryPOD),
     apiService: ref.watch(apiServicePOD),
+    // read, not watch: an invalidated store must not replace the repository.
+    splitTunnel: () => ref.read(splitTunnelStorePOD),
   ),
 );
 

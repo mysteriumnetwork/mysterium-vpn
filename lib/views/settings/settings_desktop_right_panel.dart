@@ -5,6 +5,7 @@ import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/components/components.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/views/settings/setting_category.dart';
+import 'package:mysterium_vpn/views/settings/split_tunnel_settings.dart';
 import 'package:mysterium_vpn/views/settings/version_update_setting.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
@@ -24,38 +25,75 @@ class SettingsDesktopRightPanel extends HookConsumerWidget {
       () => tabsStore.settingsSubPage ?? _defaultDesktopCategory,
       [tabsStore],
     );
+    // The left panel leads to every other page, and stays mounted behind the other tabs.
+    final nested = useComputedValue(
+      () => tabsStore.selected == HomeTab.settings && tabsStore.settingsSubPage?.parent != null,
+      [tabsStore],
+    );
     final theme = Theme.of(context);
+    final header = [
+      _ContentPanelHeader(category: settingCategory, onBack: tabsStore.closeSettingsSubPage),
+      const PromoBanner(),
+      const AppVersionUpdateSetting(),
+    ];
 
-    return ColoredBox(
-      color: theme.palette.bgPrimary,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _ContentPanelHeader(category: settingCategory),
-            const PromoBanner(),
-            const AppVersionUpdateSetting(),
-            settingCategory.content,
-          ],
-        ),
+    return PopScope(
+      canPop: !nested,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && nested) {
+          tabsStore.closeSettingsSubPage();
+        }
+      },
+      child: ColoredBox(
+        color: theme.palette.bgPrimary,
+        child: settingCategory == SettingCategory.splitTunneling
+            ? SafeArea(
+                top: false,
+                child: SplitTunnelPage(
+                  header: Column(crossAxisAlignment: CrossAxisAlignment.start, children: header),
+                  padding: EdgeInsets.symmetric(horizontal: theme.spacing.xl3),
+                ),
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [...header, settingCategory.content],
+                ),
+              ),
       ),
     );
   }
 }
 
 class _ContentPanelHeader extends StatelessWidget {
-  const _ContentPanelHeader({required this.category});
+  const _ContentPanelHeader({required this.category, required this.onBack});
 
   final SettingCategory category;
+
+  /// Offered on a page that opens from another one.
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: theme.spacing.xl3, vertical: theme.spacing.xl2),
-      child: Text(
-        category.label,
-        style: theme.textStyles.textLg.semibold.copyWith(color: theme.palette.textTertiary),
+      child: Row(
+        spacing: theme.spacing.s,
+        children: [
+          if (category.parent case final parent?)
+            IconButton(
+              tooltip: parent.label,
+              onPressed: onBack,
+              icon: Icon(UntitledUI.arrow_narrow_left, size: 24, color: theme.palette.iconPrimary),
+            ),
+          Flexible(
+            child: Text(
+              category.label,
+              style: theme.textStyles.textLg.semibold.copyWith(color: theme.palette.textTertiary),
+            ),
+          ),
+        ],
       ),
     );
   }

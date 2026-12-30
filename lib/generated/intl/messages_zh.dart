@@ -104,17 +104,19 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m38(count) => "${Intl.plural(count, zero: '重新发送', other: '重新发送 (${count})')}";
 
-  static String m39(percent) => "节省 ${percent}%";
+  static String m39(count) => "${Intl.plural(count, other: '${count} 个应用不使用 VPN')}";
 
-  static String m40(percent, planId) => "选择 ${planId} 套餐可节省 ${percent}%";
+  static String m40(percent) => "节省 ${percent}%";
 
-  static String m41(plan) => "升级到 ${plan}";
+  static String m41(percent, planId) => "选择 ${planId} 套餐可节省 ${percent}%";
 
-  static String m42(plan) => "升级到 ${plan} 套餐";
+  static String m42(plan) => "升级到 ${plan}";
 
-  static String m43(location) => "切换到 ${location}";
+  static String m43(plan) => "升级到 ${plan} 套餐";
 
-  static String m44(word) => "输入 ${word}";
+  static String m44(location) => "切换到 ${location}";
+
+  static String m45(word) => "输入 ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -537,6 +539,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "sixMonths": MessageLookupByLibrary.simpleMessage("6 个月"),
     "skipBtn": MessageLookupByLibrary.simpleMessage("跳过"),
     "somethingWentWrong": MessageLookupByLibrary.simpleMessage("出错了。请重试！"),
+    "splitTunneling": MessageLookupByLibrary.simpleMessage("拆分隧道"),
+    "splitTunnelingAppsCount": m39,
+    "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
+      "如果 Android 设置中开启了“屏蔽未使用 VPN 的所有连接”，所选应用将无法联网。",
+    ),
+    "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage("选择不使用 VPN 的应用"),
+    "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("无法加载你的应用"),
+    "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("未找到应用"),
+    "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("重新连接以应用更改"),
+    "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("搜索应用"),
+    "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage("所选应用使用你的普通连接"),
+    "splitTunnelingWireGuardOnly": MessageLookupByLibrary.simpleMessage("仅适用于 WireGuard"),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("连接稳定"),
     "status": MessageLookupByLibrary.simpleMessage("状态"),
     "stayButton": MessageLookupByLibrary.simpleMessage("留下"),
@@ -625,8 +639,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "让你看起来像普通家庭用户，从而访问流媒体服务并避免被检测为 VPN。",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m40,
+    "subscriptionPlanSaveWith": m41,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("服务器"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("支持的国家/地区"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN 协议"),
@@ -636,15 +650,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionProcessCanceled": MessageLookupByLibrary.simpleMessage("你尚未完成订阅更改。"),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("你的订阅已重新激活。"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("升级"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m42,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "以访问 7,500+ 个住宅 IP",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m43,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("查看所有套餐"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("重试验证"),
     "subscripton": MessageLookupByLibrary.simpleMessage("订阅"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m44,
     "system": MessageLookupByLibrary.simpleMessage("系统"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("夺回互联网。"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("条款和条件"),
@@ -692,7 +706,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("未检测到互联网连接。"),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("启动 VPN 隧道需要授予权限。"),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("设置隧道时发生错误"),
-    "typeDelete": m44,
+    "typeDelete": m45,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("在此输入你的反馈…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("切换到 OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

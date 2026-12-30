@@ -1,0 +1,22 @@
+name: installed_apps
+description: Lists the launchable apps on an Android device, with their icons.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.mysteriumvpn.installed_apps
+        pluginClass: InstalledAppsPlugin

@@ -503,6 +503,12 @@ mixin AnalyticsStore {
     );
   }
 
+  /// A count only: which apps someone uses is theirs to know.
+  Future<void> logSplitTunnelToggled({required bool enabled, required int appCount}) => logEvent(
+    AnalyticsEvent.splitTunnelToggled,
+    parameters: {'enabled': enabled, 'app_count': appCount},
+  );
+
   Future<void> logTunnelSetupSucceeded({required String trigger}) async {
     await logEvent(AnalyticsEvent.tunnelSetupSucceeded, parameters: {'trigger': trigger});
   }

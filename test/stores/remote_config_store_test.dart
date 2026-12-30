@@ -157,6 +157,34 @@ void main() {
     });
   });
 
+  group('RemoteConfigStore.splitTunnelingEnabled', () {
+    test('defaults to the dev flavor only', () async {
+      store = createStore(isDev: false);
+      await store.configFuture;
+      expect(store.splitTunnelingEnabled, isFalse);
+
+      store = createStore();
+      await store.configFuture;
+      expect(store.splitTunnelingEnabled, isTrue);
+    });
+
+    test('returns the config value when present', () async {
+      expect((await storeWith({'splitTunnelingEnabled': false})).splitTunnelingEnabled, isFalse);
+
+      when(client.getAllValues()).thenAnswer((_) async => {'splitTunnelingEnabled': true});
+      store = createStore(isDev: false);
+      await store.configFuture;
+      expect(store.splitTunnelingEnabled, isTrue);
+    });
+
+    test('falls back to the default when the value has the wrong type', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'splitTunnelingEnabled': 'yes'});
+      store = createStore(isDev: false);
+      await store.configFuture;
+      expect(store.splitTunnelingEnabled, isFalse);
+    });
+  });
+
   group('RemoteConfigStore.enableQaHelpers', () {
     test('returns value from config if present', () async {
       store = createStore();

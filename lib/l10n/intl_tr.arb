@@ -819,6 +819,32 @@
   "@skipBtn": {},
   "somethingWentWrong": "Bir sorun oluştu. Lütfen tekrar dene!",
   "@somethingWentWrong": {},
+  "splitTunneling": "Bölünmüş tünelleme",
+  "@splitTunneling": {},
+  "splitTunnelingAppsCount": "{count, plural, one{{count} uygulama VPN kullanmıyor} other{{count} uygulama VPN kullanmıyor}}",
+  "@splitTunnelingAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingBlockNote": "Android ayarlarında “VPN'si olmayan bağlantıları engelle” açıksa seçili uygulamalar çevrimdışı kalır.",
+  "@splitTunnelingBlockNote": {},
+  "splitTunnelingDesc": "VPN kullanmayacak uygulamaları seç",
+  "@splitTunnelingDesc": {},
+  "splitTunnelingLoadError": "Uygulama listesi yüklenemedi",
+  "@splitTunnelingLoadError": {},
+  "splitTunnelingNoResults": "Uygulama bulunamadı",
+  "@splitTunnelingNoResults": {},
+  "splitTunnelingReconnect": "Uygulamak için yeniden bağlan",
+  "@splitTunnelingReconnect": {},
+  "splitTunnelingSearch": "Uygulama ara",
+  "@splitTunnelingSearch": {},
+  "splitTunnelingToggleDesc": "Seçili uygulamalar normal bağlantını kullanır",
+  "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWireGuardOnly": "Yalnızca WireGuard ile kullanılabilir",
+  "@splitTunnelingWireGuardOnly": {},
   "stableConnectionReason": "Kararlı bağlantı",
   "@stableConnectionReason": {},
   "status": "Durum",

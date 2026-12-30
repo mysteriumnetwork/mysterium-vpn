@@ -72,11 +72,12 @@ class SettingsDesktopLeftPanel extends HookConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final category in SettingCategory.values)
-                        if (category != SettingCategory.qaToolbox || enableQaHelpers)
+                        if (category.parent == null &&
+                            (category != SettingCategory.qaToolbox || enableQaHelpers))
                           NavItem(
                             icon: Icon(category.icon, size: 20),
                             label: category.label,
-                            current: settingCategory == category,
+                            current: (settingCategory.parent ?? settingCategory) == category,
                             onTap: () => tabsStore.openSettingsSubPage(category),
                           ),
                       NavItem(

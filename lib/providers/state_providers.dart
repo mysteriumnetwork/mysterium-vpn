@@ -513,6 +513,21 @@ final vpnProtocolStorePOD = Provider<VpnProtocolStore>((ref) {
   return store;
 });
 
+final splitTunnelStorePOD = Provider<SplitTunnelStore>((ref) {
+  final store = SplitTunnelStore(
+    settings: ref.watch(connectionSettingsRepositoryPOD),
+    installedApps: ref.watch(installedAppsPOD),
+    remoteConfigStore: ref.watch(remoteConfigStorePOD),
+    protocolStore: ref.watch(vpnProtocolStorePOD),
+    authSessionStore: ref.watch(authSessionStorePOD),
+    analyticsStore: ref.watch(analyticsStorePOD),
+    logger: ref.watch(loggerPOD),
+    isAndroid: Platform.isAndroid,
+  );
+  ref.onDispose(store.disposeStore);
+  return store;
+});
+
 final connectionDisplayStorePOD = Provider<ConnectionDisplayStore>(
   (ref) => ConnectionDisplayStore(
     ref.watch(vpnStorePOD),
