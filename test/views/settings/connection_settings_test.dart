@@ -6,6 +6,7 @@ import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
+import 'package:mysterium_vpn/providers/repository_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/views/settings/connection_settings.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
@@ -41,6 +42,7 @@ void main() {
       vpnProtocolStorePOD.overrideWithValue(MockVpnProtocolStore()),
       analyticsStorePOD.overrideWithValue(MockAnalyticsStore()),
       remoteConfigStorePOD.overrideWithValue(MockRemoteConfigStore()),
+      connectionSettingsRepositoryPOD.overrideWithValue(MockConnectionSettingsRepository()),
     ],
     child: MaterialApp(
       scaffoldMessengerKey: snackbarKey,
