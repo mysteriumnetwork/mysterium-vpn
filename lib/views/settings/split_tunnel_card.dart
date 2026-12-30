@@ -12,8 +12,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 String? splitTunnelLock(SplitTunnelStore store) => switch (store) {
   SplitTunnelStore(isProtocolSupported: true) => null,
   SplitTunnelStore(platform: SplitTunnelPlatform.oldWindows) => S.current.splitTunnelingOldWindows,
-  SplitTunnelStore(protocol: ProtocolType.openvpn) => S.current.splitTunnelingNotWithOpenVpn,
-  _ => S.current.notAvailableMsg,
+  _ => S.current.splitTunnelingNotWithOpenVpn,
 };
 
 /// Opens the split tunneling page from the connection settings.

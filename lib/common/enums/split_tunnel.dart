@@ -15,7 +15,7 @@ enum SplitTunnelPlatform {
     modes: [SplitTunnelMode.exclude],
     protocols: {ProtocolType.wireguard, ProtocolType.vless},
   ),
-  windows(modes: SplitTunnelMode.values, protocols: {ProtocolType.wireguard}),
+  windows(modes: SplitTunnelMode.values, protocols: {ProtocolType.wireguard, ProtocolType.vless}),
 
   /// Before Windows 11 24H2, which cannot tie an app to a connection.
   oldWindows(modes: [], protocols: {});

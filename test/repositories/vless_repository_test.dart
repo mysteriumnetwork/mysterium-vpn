@@ -68,6 +68,7 @@ void main() {
         any,
         dnsAddress: anyNamed('dnsAddress'),
         excludedApps: anyNamed('excludedApps'),
+        includedApps: anyNamed('includedApps'),
       ),
     ).thenAnswer((_) async {
       outcome.forEach(statuses.add);
@@ -394,6 +395,15 @@ void main() {
         splitTunnel.onTunnelStart(_split),
         service.connect(_vlessUri, excludedApps: ['com.a', 'com.b']),
       ]);
+    });
+
+    test('a tunnel for some apps only gets them as such', () async {
+      tunnelReports([ConnectionStatus.connecting, ConnectionStatus.connected]);
+      await repo.connect(
+        config: _vlessUri,
+        split: const AppSplit(mode: SplitTunnelMode.include, apps: ['com.a']),
+      );
+      verify(service.connect(_vlessUri, includedApps: ['com.a'])).called(1);
     });
 
     // A wait for them after the connect was accepted would let a teardown slip in ahead of it.
