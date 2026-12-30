@@ -1,4 +1,6 @@
 // ignore_for_file: implementation_imports
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:installed_apps/src/windows_apps.dart';
@@ -24,37 +26,73 @@ const _calculator = r'C:\Program Files\WindowsApps\Calculator_11.2.0.0_x64__8wek
 const _manifest = '<Application Executable="App.exe">';
 
 class _Disk implements Disk {
-  _Disk(Iterable<String> files, this.texts, this.descriptions) : files = [...files, ...texts.keys];
+  _Disk(Iterable<String> files, this.texts, this.descriptions, this.links) {
+    this.files = {...files, ...texts.keys}.map(resolve).toSet();
+  }
 
-  final List<String> files;
+  late final Set<String> files;
   final Map<String, String> texts;
   final Map<String, String> descriptions;
 
-  @override
-  bool isFile(String path) => files.any((it) => it.toLowerCase() == path.toLowerCase());
+  /// Where they lead.
+  final Map<String, String> links;
 
   @override
-  bool isFolder(String path) => files.any((it) => it.startsWith('$path\\'));
+  String resolve(String path) {
+    for (final MapEntry(key: link, value: target) in links.entries) {
+      if (path == link || path.startsWith('$link\\')) {
+        return resolve(target + path.substring(link.length));
+      }
+    }
+    return path;
+  }
 
   @override
-  ({List<String> files, List<String> folders}) list(String folder) {
+  bool isFile(String path) => files.any((it) => it.toLowerCase() == resolve(path).toLowerCase());
+
+  @override
+  bool isFolder(String path) => files.any((it) => it.startsWith('${resolve(path)}\\'));
+
+  @override
+  Listing list(String folder) {
+    final start = '${resolve(folder)}\\';
     final inside = [
       for (final file in files)
-        if (file.startsWith('$folder\\')) file.substring(folder.length + 1).split(r'\'),
+        if (file.startsWith(start)) file.substring(start.length).split(r'\'),
     ];
     Set<String> entries({required bool folders}) => {
       for (final [name, ...rest] in inside)
         if (rest.isNotEmpty == folders) '$folder\\$name',
     };
-    return (files: [...entries(folders: false)], folders: [...entries(folders: true)]);
+    return (
+      files: [...entries(folders: false)],
+      folders: [...entries(folders: true)],
+      links: {
+        for (final link in links.keys)
+          if (link.startsWith(start) && !link.substring(start.length).contains(r'\'))
+            '$folder\\${link.substring(start.length)}': resolve(link),
+      },
+    );
   }
 
   @override
-  String? read(String path) => texts[path];
+  String? read(String path) => texts[resolve(path)];
 
   @override
   String? describe(String path) => descriptions[path];
 }
+
+/// Whether a tunnel with these [rules] knows the program at [path], as its service reads them.
+bool _knows(Disk disk, Iterable<String> rules, String path) => rules.any((rule) {
+  if (!rule.endsWith(r'\*')) {
+    return disk.resolve(rule) == path;
+  }
+  final folder = rule.substring(0, rule.length - 2);
+  return [
+    disk.resolve(folder),
+    ...disk.list(folder).links.values,
+  ].any((it) => path == it || path.startsWith('$it\\'));
+});
 
 StartMenuEntry _shortcut(String name, String? target, {String? arguments}) => StartMenuEntry(
   name: name,
@@ -73,11 +111,12 @@ void main() {
     List<String> files = const [],
     Map<String, String> texts = const {},
     Map<String, String> descriptions = const {},
+    Map<String, String> links = const {},
     List<String> picked = const [],
   }) => WindowsApps(
     entries,
     folders: _folders,
-    disk: _Disk([...entries.map((it) => it.target).nonNulls, ...files], texts, descriptions),
+    disk: _Disk([...entries.map((it) => it.target).nonNulls, ...files], texts, descriptions, links),
     ownProgram: _own,
     picked: picked,
   );
@@ -217,12 +256,16 @@ void main() {
 
     test('Steam has its games on other drives too', () {
       const steam = r'C:\Program Files (x86)\Steam';
-      final app = create(
-        [_shortcut('Steam', '$steam\\steam.exe')],
+      final apps = create(
+        [
+          _shortcut('Steam', '$steam\\steam.exe'),
+          _shortcut('Racer', r'D:\SteamLibrary\steamapps\common\Racer\racer.exe'),
+        ],
         files: [
           r'D:\SteamLibrary\steamapps\common\Shooter\shooter.exe',
           r'E:\steamapps\common\Puzzle\puzzle.exe',
         ],
+        links: {r'D:\SteamLibrary': r'F:\Moved'},
         texts: {
           '$steam\\steamapps\\libraryfolders.vdf': r'''
 "libraryfolders"
@@ -230,17 +273,16 @@ void main() {
 	"0" { "path"		"C:\\Program Files (x86)\\Steam" }
 	"1" { "path"		"D:\\SteamLibrary" }
 	"2" { "path"		"E:\\" }
-	"3" { "path"		"F:\\Unplugged" }
+	"3" { "path"		"G:\\Unplugged" }
 }
 ''',
         },
-      ).list().single;
+      );
 
-      expect(app.programs, [
-        '$steam\\*',
-        r'D:\SteamLibrary\steamapps\common\*',
-        r'E:\steamapps\common\*',
-      ]);
+      expect(programs(apps), {
+        'Steam': {'$steam\\*', r'F:\Moved\steamapps\common\Shooter\*', r'E:\steamapps\common\*'},
+        'Racer': {r'F:\Moved\steamapps\common\Racer\*'},
+      });
     });
 
     test('made with the Unreal Engine has the folder with the engine', () {
@@ -295,25 +337,84 @@ void main() {
       );
 
       expect(programs(apps), {
-        'Mail': {'$office\\MAIL.EXE', '$office\\sync.exe'},
+        'Mail': {'$office\\*'},
         'WORD.EXE': {'$office\\WORD.EXE', '$office\\sync.exe'},
         'Chat': {'$_local\\Chat\\*'},
       });
+      expect([for (final app in apps.list()) app.isOnlyPicked], [false, true, true]);
+      expect([for (final app in apps.list()) ...app.insteadOf], isEmpty);
       final chat = apps.list().last;
       expect((chat.id, chat.file), ('$_local\\Chat\\*\\chat.exe', null));
       expect(chat.shellName, '$_local\\Chat\\app-1.1.0\\chat.exe');
     });
 
-    test('that was picked while an updater started it stays so when its entry does', () {
-      final app = create(
-        [_shortcut('Chat', '$_local\\Chat\\app-1.1.0\\chat.exe')],
-        files: ['$_local\\Chat\\Update.exe', '$_local\\Chat\\packages\\RELEASES'],
-        picked: ['$_local\\Chat\\Update.exe'],
-      ).list().single;
+    test('is the same one when an updater starts it', () {
+      const chat = '$_local\\Chat';
+      final entries = [
+        for (final arguments in [
+          '--processStart chat.exe',
+          '--processStart "chat.exe" --process-start-args "-tray"',
+        ])
+          _shortcut('Chat', '$chat\\Update.exe', arguments: arguments),
+        _shortcut('Chat', '$chat\\app-1.1.0\\chat.exe'),
+      ];
+      for (final entry in entries) {
+        final app = create(
+          [entry],
+          files: ['$chat\\Update.exe', '$chat\\app-1.0.9\\chat.exe', '$chat\\app-1.1.0\\chat.exe'],
+        ).list().single;
 
-      expect((app.id, app.name), ('$_local\\Chat\\Update.exe', 'Chat'));
-      expect(app.shellName, r'shell:AppsFolder\Chat');
-      expect(app.programs, ['$_local\\Chat\\*']);
+        expect((app.id, app.name), ('$chat\\*\\chat.exe', 'Chat'));
+        expect(app.programs, ['$chat\\*']);
+      }
+      expect(create(entries).list().single.id, '$chat\\*\\chat.exe');
+    });
+
+    test('is apart from others that the same updater starts', () {
+      const suite = '$_local\\Suite';
+      final apps = create(
+        [
+          for (final name in ['Chat', 'Calls'])
+            _shortcut(name, '$suite\\Update.exe', arguments: '--processStart $name.exe'),
+        ],
+        files: [
+          for (final name in ['Chat', 'Calls', 'crash']) ...[
+            '$suite\\$name.exe',
+            '$suite\\app-1.1.0\\$name.exe',
+          ],
+        ],
+      );
+
+      expect(programs(apps), {
+        for (final name in ['Chat', 'Calls'])
+          name: {
+            for (final program in [name, 'crash']) ...[
+              '$suite\\$program.exe',
+              '$suite\\app-1.1.0\\$program.exe',
+            ],
+            '$suite\\Update.exe',
+          },
+      });
+    });
+
+    test('that was picked stays so when something else starts it', () {
+      const chat = '$_local\\Chat';
+      const versions = '$chat\\*\\chat.exe';
+      const starter = '$chat\\chat.exe';
+      for (final (picked, id, target) in [
+        (versions, starter, starter),
+        (starter, versions, '$chat\\app-1.1.0\\chat.exe'),
+      ]) {
+        final apps = create(
+          [_shortcut('Chat', target)],
+          files: [starter, '$chat\\app-1.1.0\\chat.exe'],
+          picked: [picked],
+        ).list();
+
+        expect([for (final app in apps) (app.id, app.name)], [(id, 'Chat'), (picked, 'Chat')]);
+        expect(apps.last.insteadOf, {id});
+        expect(apps.last.programs, apps.first.programs);
+      }
     });
 
     test('is not picked by one of its folder that has no entry any more', () {
@@ -340,28 +441,193 @@ void main() {
       }
     });
 
-    test('that was picked stays apart from another one of its folder that was too', () {
-      for (final (folder, listed, gone) in [
-        (r'C:\Program Files\PuTTY', 'putty.exe', 'psftp.exe'),
-        ('$_local\\Chat', 'chat.exe', 'Update.exe'),
-      ]) {
-        final (first, second) = ('$folder\\$listed', '$folder\\$gone');
-        for (final picked in [
-          [first, second],
-          [second, first],
-        ]) {
-          final apps = create(
-            [_shortcut('First', first)],
-            files: [second, '$folder\\packages\\RELEASES'],
-            picked: picked,
-          );
+    test('stands for the same whatever was picked', () {
+      const folder = r'C:\Program Files\PuTTY';
+      List<List<String>> listed(List<String> picked) => [
+        for (final app in create(
+          [_shortcut('PuTTY', '$folder\\putty.exe'), _shortcut('Pageant', '$folder\\pageant.exe')],
+          files: ['$folder\\psftp.exe', '$folder\\plink.exe'],
+          picked: picked,
+        ).list())
+          if (!app.isOnlyPicked) app.programs,
+      ];
 
-          final programs = {for (final app in apps.list()) app.id: app.programs};
-          expect(programs.keys, unorderedEquals(picked));
-          expect(programs[first], allOf(contains(first), isNot(contains(second))));
-          expect(programs[second], allOf(contains(second), isNot(contains(first))));
-        }
+      expect(
+        listed(['$folder\\pageant.exe', '$folder\\psftp.exe', 'file:$folder\\plink.exe']),
+        listed(const []),
+      );
+    });
+
+    test('that was picked can be asked for without the others', () {
+      final picked = [r'C:\Program Files\Editor\EDITOR.EXE', r'file:D:\Tools\tool.exe'];
+      final apps = create(
+        [
+          _shortcut('Editor', r'C:\Program Files\Editor\editor.exe'),
+          _shortcut('Chat', '$_local\\Chat\\chat.exe'),
+        ],
+        files: [r'D:\Tools\tool.exe'],
+        picked: picked,
+      ).list(onlyPicked: true);
+
+      expect([for (final app in apps) app.id], picked);
+      expect(apps.first.programs, [r'C:\Program Files\Editor\*']);
+    });
+
+    test('that starts through a link is told apart from the others behind it', () {
+      const putty = r'C:\Users\me\scoop\apps\putty';
+      final apps = create(
+        [
+          _shortcut('PuTTY', '$putty\\current\\putty.exe'),
+          _shortcut('PSFTP', '$putty\\current\\psftp.exe'),
+          _shortcut('PSFTP of this version', '$putty\\0.85\\psftp.exe'),
+        ],
+        files: ['$putty\\0.85\\plink.exe'],
+        links: {'$putty\\current': '$putty\\0.85'},
+      );
+
+      expect(programs(apps), {
+        'PuTTY': {'$putty\\0.85\\putty.exe', '$putty\\0.85\\plink.exe'},
+        'PSFTP': {'$putty\\0.85\\psftp.exe', '$putty\\0.85\\plink.exe'},
+      });
+      expect(apps.list().first.id, '$putty\\current\\putty.exe', reason: 'stays with an update');
+      expect(apps.pick('$putty\\0.85\\psftp.exe')!.name, 'PSFTP');
+    });
+
+    test('has what the links in its folder lead to if that is its own', () {
+      const steam = r'C:\Program Files (x86)\Steam';
+      const suite = r'C:\Program Files\Vendor\Suite';
+      const other = r'C:\Program Files\Other';
+      final apps = create(
+        [
+          _shortcut('Steam', '$steam\\steam.exe'),
+          _shortcut('Game', '$steam\\steamapps\\common\\Game\\game.exe'),
+          _shortcut('Suite', '$suite\\suite.exe'),
+          _shortcut('Part', '$suite\\part\\current\\part.exe'),
+          _shortcut('Other', '$other\\other.exe'),
+        ],
+        files: [
+          r'D:\Moved\steamapps\common\More\more.exe',
+          r'C:\Program Files\Vendor\update.exe',
+          '$suite\\extra\\extra.exe',
+          '$other\\plugins\\plugin.exe',
+          r'E:\Tools\suite\helper.exe',
+        ],
+        links: {
+          '$steam\\steamapps': r'D:\Moved\steamapps',
+          '$suite\\part\\current': '$suite\\part\\1.0.0',
+          '$suite\\back': suite,
+          '$suite\\up': r'C:\Program Files\Vendor',
+          '$suite\\neighbour': '$other\\plugins',
+          '$suite\\extra\\neighbour': other,
+          '$suite\\tools': r'E:\Tools\suite',
+        },
+      );
+
+      expect(programs(apps), {
+        'Steam': {'$steam\\steam.exe', r'D:\Moved\steamapps\common\More\*'},
+        'Game': {r'D:\Moved\steamapps\common\Game\*'},
+        'Suite': {'$suite\\suite.exe', '$suite\\extra\\extra.exe', r'E:\Tools\suite\*'},
+        'Part': {'$suite\\part\\*'},
+        'Other': {'$other\\*'},
+      });
+    });
+
+    test('has nothing of a folder for all kinds of things, though a link leads there', () {
+      final app = create(
+        [_shortcut('Suite', r'C:\Program Files\Suite\suite.exe')],
+        files: [r'C:\Program Files\Suite\helper.exe', r'C:\Users\me\Downloads\other.exe'],
+        links: {r'C:\Program Files\Suite\downloads': r'C:\Users\me\Downloads'},
+      ).list().single;
+
+      expect(app.programs, [
+        r'C:\Program Files\Suite\suite.exe',
+        r'C:\Program Files\Suite\helper.exe',
+      ]);
+    });
+
+    test('that was moved has its folder at the new place', () {
+      const games = r'C:\Program Files (x86)\Steam\steamapps\common';
+      final app = create(
+        [_shortcut('Shooter', '$games\\Shooter\\game\\bin\\win64\\shooter.exe')],
+        files: [r'D:\Games\Shooter\crash.exe'],
+        links: {games: r'D:\Games'},
+      ).list().single;
+
+      expect(app.programs, contains(r'D:\Games\Shooter\*'));
+    });
+
+    test('leaves out the others in every version, and has the names of all of them', () {
+      const kicad = r'C:\Program Files\KiCad';
+      final apps = create([
+        for (final version in ['8.0', '9.0'])
+          for (final (name, file) in [('KiCad', 'kicad'), ('PCB Editor', 'pcbnew')])
+            _shortcut('$name $version', '$kicad\\$version\\bin\\$file.exe'),
+      ]);
+
+      expect(programs(apps), {
+        'KiCad 8.0, KiCad 9.0': {'$kicad\\8.0\\bin\\kicad.exe', '$kicad\\9.0\\bin\\kicad.exe'},
+        'PCB Editor 8.0, PCB Editor 9.0': {
+          '$kicad\\8.0\\bin\\pcbnew.exe',
+          '$kicad\\9.0\\bin\\pcbnew.exe',
+        },
+      });
+      for (final version in ['8.0', '9.0']) {
+        expect(
+          apps.pick('$kicad\\$version\\bin\\pcbnew.exe')!.name,
+          'PCB Editor 8.0, PCB Editor 9.0',
+        );
       }
+    });
+
+    test('and a package leave each other alone', () {
+      const suite = r'C:\Program Files\Suite';
+      const launcher = r'C:\Program Files\WindowsApps\Launcher_1.0.0.0_x64__pub';
+      const data = '$_local\\Packages\\Launcher_pub\\LocalCache';
+      final apps = create(
+        [
+          _shortcut('Suite', '$suite\\suite.exe'),
+          _package('Part', 'Part_pub!App', '$suite\\bin'),
+          _package('Launcher', 'Launcher_pub!App', launcher),
+          _shortcut('Game', '$data\\Game\\game.exe'),
+        ],
+        files: ['$suite\\bin\\part.exe', '$suite\\bin\\x64\\helper.exe', '$data\\update.exe'],
+        texts: {'$launcher\\AppxManifest.xml': _manifest},
+      );
+
+      expect(programs(apps), {
+        'Suite': {'$suite\\suite.exe'},
+        'Part': {'$suite\\bin\\*'},
+        'Launcher': {r'C:\Program Files\WindowsApps\Launcher_*', '$data\\update.exe'},
+        'Game': {'$data\\Game\\*'},
+      });
+      expect(apps.pick('$suite\\bin\\part.exe')!.name, 'Part');
+      expect(apps.pick('$suite\\bin\\x64\\helper.exe')!.file, 'helper.exe');
+    });
+
+    test('with a shortcut and a package, or a package with several entries, is one', () {
+      const office = r'C:\Program Files\WindowsApps\Office_1.0.0.0_x64__pub';
+      final apps = create(
+        [
+          _shortcut('Notes', r'C:\Program Files\Notes\App.exe'),
+          _shortcut('Viewer', r'C:\Program Files\Notes\viewer.exe'),
+          _package('Notes', 'Notes_pub!App', r'C:\Program Files\Notes'),
+          for (final name in ['Mail', 'Calendar']) _package(name, 'Office_pub!$name', office),
+        ],
+        texts: {
+          r'C:\Program Files\Notes\AppxManifest.xml': _manifest,
+          '$office\\AppxManifest.xml': _manifest,
+        },
+      );
+
+      expect(programs(apps), {
+        'Notes': {r'C:\Program Files\Notes\App.exe'},
+        'Viewer': {r'C:\Program Files\Notes\viewer.exe'},
+        'Calendar, Mail': {
+          r'C:\Program Files\WindowsApps\Office_*',
+          '$_local\\Packages\\Office_pub\\*',
+        },
+      });
+      expect(apps.list(), hasLength(3));
     });
 
     test('with several shortcuts goes by the plainest', () {
@@ -406,7 +672,7 @@ void main() {
     final gone = WindowsApps(
       [_shortcut('Gone', r'C:\Program Files\Gone\gone.exe')],
       folders: _folders,
-      disk: _Disk(const [], const {}, const {}),
+      disk: _Disk(const [], const {}, const {}, const {}),
       ownProgram: _own,
     );
     expect(names(gone), isEmpty);
@@ -484,12 +750,15 @@ void main() {
         [for (final app in apps.list()) (app.id, app.file)],
         [(r'D:\Stuff\first.exe', null), (r'file:D:\Stuff\first.exe', 'first.exe')],
       );
+      expect(apps.list().last.insteadOf, {r'D:\Stuff\first.exe'});
     });
 
     test('is found again after an update', () {
       for (final (folder, file) in [
         ('$_local\\Chat', 'chat.exe'),
+        ('$_local\\Chat', r'resources\app\git\cmd\git.exe'),
         (r'C:\Users\me\scoop\apps\ripgrep', 'rg.exe'),
+        (r'C:\Users\me\scoop\apps\git', r'mingw64\bin\git.exe'),
       ]) {
         final old = '$folder\\1.0.9\\$file';
         final id = create(const [], files: [old]).pick(old)!.id;
@@ -502,6 +771,14 @@ void main() {
 
         final both = create(const [], files: [old, updated], picked: [id]).list().single;
         expect(both.programs, [old, updated], reason: 'the old one can still run');
+
+        final moved = create(
+          const [],
+          files: ['D:\\Moved\\$file'],
+          links: {'$folder\\1.1.0': r'D:\Moved'},
+          picked: [id],
+        ).list().single;
+        expect(moved.programs, ['D:\\Moved\\$file']);
       }
     });
 
@@ -568,6 +845,69 @@ void main() {
       );
       expect(apps.pick(tool)!.id, r'file:d:\tools\TOOL.exe');
     });
+  });
+
+  // What the page promises, on made-up PCs whose Start menu changes after the user picked.
+  test('a tunnel knows the programs of the ticked rows and of no others', () {
+    for (var seed = 0; seed < 400; seed++) {
+      final random = Random(seed);
+      List<T> some<T>(Iterable<T> of) => of.where((_) => random.nextBool()).toList();
+
+      final files = <String>{};
+      final links = <String, String>{};
+      final starts = <String, Set<String>>{};
+      for (final home in some([
+        r'C:\Program Files\Suite',
+        r'C:\Program Files\Suite\Extra',
+        '$_local\\Chat',
+        r'C:\Users\me\scoop\apps\tool',
+        r'D:\Stuff',
+      ])) {
+        final versions = some([r'\1.0.0', r'\app-2.0.0', r'\v3.1']);
+        final hasLink = versions.isNotEmpty && random.nextBool();
+        if (hasLink) {
+          links['$home\\current'] = home + versions.last;
+        }
+        final inner = ['', r'\bin', r'\resources\app'][random.nextInt(3)];
+        for (final name in ['one', 'two', 'three']) {
+          final programs = {
+            for (final version in versions.isEmpty ? [''] : versions)
+              '$home$version$inner\\$name.exe',
+            // Starts the one in the newest version.
+            if (inner.isEmpty && random.nextBool()) '$home\\$name.exe',
+          };
+          files.addAll(programs);
+          starts['$name in $home'] = {...programs, if (hasLink) '$home\\current$inner\\$name.exe'};
+        }
+      }
+      final disk = _Disk(files, const {}, const {}, links);
+      WindowsApps apps(List<StartMenuEntry> menu, [Set<String> picked = const {}]) =>
+          WindowsApps(menu, folders: _folders, disk: disk, ownProgram: _own, picked: picked);
+      List<StartMenuEntry> menu() => [
+        for (final name in some(starts.keys))
+          for (final program in some(starts[name]!)) _shortcut(name, program),
+      ];
+
+      final before = apps(menu());
+      final picked = {
+        for (final app in some(before.list())) app.id,
+        for (final file in files)
+          if (random.nextInt(8) == 0) before.pick(file)!.id,
+      };
+      final now = menu();
+      final list = apps(now, picked).list();
+      final ticked = list.where((it) => picked.contains(it.id)).toList();
+      final rules = {for (final app in ticked) ...app.programs};
+      final standIns = {for (final app in ticked) ...app.insteadOf};
+      for (final entry in now) {
+        final row = list.singleWhere((it) => !it.isOnlyPicked && it.name == entry.name);
+        expect(
+          _knows(disk, rules, disk.resolve(entry.target!)),
+          picked.contains(row.id) || standIns.contains(row.id),
+          reason: 'seed $seed: ${entry.target} with $picked',
+        );
+      }
+    }
   });
 
   test('a drive that only this user has is told apart', () {

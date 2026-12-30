@@ -44,13 +44,19 @@ class WindowsFolders {
   final List<String> shared;
 }
 
+/// Paths of what is right in a folder. The links are apart, each with where it leads.
+typedef Listing = ({List<String> files, List<String> folders, Map<String, String> links});
+
 /// What the rules have to know about files.
 abstract interface class Disk {
   bool isFile(String path);
   bool isFolder(String path);
 
-  /// Paths of the files and folders right in [folder], none if it cannot be read.
-  ({List<String> files, List<String> folders}) list(String folder);
+  /// What is right in [folder], nothing if it cannot be read.
+  Listing list(String folder);
+
+  /// Where [path] really is, links followed.
+  String resolve(String path);
 
   String? read(String path);
 
@@ -81,6 +87,15 @@ final _steamLibrary = RegExp(r'"path"\s+"([^"]+)"');
 
 final _uninstaller = RegExp(r'^unins|uninstall|^(setup|installer)\.exe$', caseSensitive: false);
 
+/// How the `Update.exe` of Squirrel starts an app, whatever version is there.
+final _squirrelStart = RegExp(
+  r'--processStart(AndWait)?[ =:]+"?([^"]+?\.exe)"?',
+  caseSensitive: false,
+);
+
+/// The programs in the manifest of a package.
+final _registered = RegExp(r'\bExecutable="([^"]+)"');
+
 /// A file with an icon, which shortcuts made by the Windows Installer can have for a program.
 final _placeholder = RegExp(r'\\Installer\\\{[0-9A-F-]{36}\}\\', caseSensitive: false);
 
@@ -92,29 +107,23 @@ const _runtimes = {'java.exe', 'javaw.exe', 'python.exe', 'pythonw.exe', 'node.e
 /// An app is everything in its folder except what belongs to another one of the Start menu. So
 /// its helpers and updates are covered, and picking Word does not take Outlook along. A program
 /// that was picked by hand is that one file, whatever else is in its folder.
+///
+/// Picks change nothing about the apps of the Start menu, they only add to the list.
 class WindowsApps {
   WindowsApps(
     Iterable<StartMenuEntry> entries, {
     required this.folders,
     required this.disk,
-    required this.ownProgram,
+    required String ownProgram,
     Iterable<String> picked = const [],
-  }) : _picked = {for (final id in picked) _key(id): id} {
-    for (final entry in entries) {
-      final app = _fromStartMenu(entry);
-      if (app != null) {
-        final other = _apps[_key(app.id)];
-        if (other == null || app.isPlainerThan(other)) {
-          _apps[_key(app.id)] = app;
-        }
-      }
-    }
-    for (final MapEntry(:key, value: id) in _picked.entries) {
-      if (_isProgram(id) && !_apps.containsKey(key)) {
-        if (_withoutEntry(id) case final app?) {
-          _apps[key] = app;
-        }
-      }
+  }) : _ownProgram = disk.resolve(ownProgram),
+       _picked = {for (final id in picked) _key(id): id} {
+    for (final app in entries.map(_fromStartMenu).nonNulls) {
+      // No rule could tell them apart.
+      final same = _apps.where(app.isSameAs).toList();
+      _apps
+        ..removeWhere(same.contains)
+        ..add(same.fold(app, (all, it) => all.and(it)));
     }
   }
 
@@ -125,24 +134,27 @@ class WindowsApps {
   final Disk disk;
 
   /// This app, which is never one to pick.
-  final String ownProgram;
+  final String _ownProgram;
 
   final Map<String, String> _picked;
-  final _apps = <String, _App>{};
 
-  /// The apps of the Start menu and the programs that were picked by hand. What was picked keeps
-  /// the ID it was picked with.
-  List<InstalledApp> list() => [
-    ..._apps.values.map(_describe),
+  /// Those of the Start menu.
+  final _apps = <_App>[];
+
+  /// The apps of the Start menu, or [onlyPicked] ones of them, and what else was picked: programs
+  /// picked by hand and apps that lost their entry. A pick keeps the ID it was made with.
+  List<InstalledApp> list({bool onlyPicked = false}) => [
+    for (final app in _apps)
+      if (!onlyPicked || _picked.containsKey(_key(app.id))) _describe(app),
     for (final id in _picked.values)
-      if (id.startsWith(_byHandMark)) ?_byHand(id),
+      if (!_apps.any((app) => _same(app.id, id))) ?_withoutEntry(id),
   ];
 
   /// The app that the program at [path] belongs to, or the program as an app of its own. Null if
   /// it is none to pick: this app, or the one that Windows runs its services with.
   InstalledApp? pick(String path) {
     if (!_isProgram(path) ||
-        _same(path, ownProgram) ||
+        _same(path, _ownProgram) ||
         _nameOf(path).toLowerCase() == 'svchost.exe' ||
         _placeholder.hasMatch(path) ||
         !disk.isFile(path)) {
@@ -150,20 +162,17 @@ class WindowsApps {
     }
     final package = _packageOf(path);
     if (package != null) {
-      final app = _find((app) => _same(app.id, package));
+      final app = _apps.where((app) => app.goesBy(package)).firstOrNull;
       return app == null ? null : _describe(app);
     }
     final home = _homeOf(path, listed: false);
     final app =
-        _find((app) => app.program != null && _same(app.program!, path)) ??
-        (home == null ? null : _find((app) => app.home != null && _same(app.home!, home)));
-    return app == null ? _byHand(_asPicked('$_byHandMark${_idOf(path, home)}')) : _describe(app);
+        _apps.where((app) => app.has(path)).firstOrNull ??
+        _apps
+            .where((app) => home != null && app.livesIn(home) && _covers(_programs(app), path))
+            .singleOrNull;
+    return app == null ? _withoutEntry(_asPicked('$_byHandMark${_idOf(path)}')) : _describe(app);
   }
-
-  _App? _find(bool Function(_App app) test) => switch (_apps.values.where(test).toList()) {
-    [final app] => app,
-    _ => null,
-  };
 
   InstalledApp _describe(_App app) => InstalledApp(
     id: _asPicked(app.id),
@@ -176,133 +185,200 @@ class WindowsApps {
   String _asPicked(String id) => _picked[_key(id)] ?? id;
 
   _App? _fromStartMenu(StartMenuEntry entry) {
-    final package = entry.packageFolder;
-    if (package != null) {
-      if (_isBelow(folders.windows, package) || _isBelow(package, ownProgram)) {
-        return null;
-      }
-      final family = _nameOf(entry.shellName).split('!').first;
-      // Some are only registered as a package and live in a folder like any other program.
-      final home = _isInStoreFolder(package) ? null : package;
-      final hasProgram = home == null
-          // Web apps have none, they run in the browser.
-          ? disk.read('$package\\AppxManifest.xml')?.contains('Executable="') ?? false
-          : disk.list(home).files.any(_isProgram);
-      return hasProgram ? _App(id: family, entry: entry, home: home) : null;
+    if (entry.packageFolder case final folder?) {
+      return _isBelow(folders.windows, folder) || _isBelow(folder, _ownProgram)
+          ? null
+          : _fromPackage(entry, folder);
     }
 
-    final program = entry.target?.replaceAll('"', '');
-    if (program == null || !_isProgram(program)) {
+    final target = entry.target?.replaceAll('"', '');
+    if (target == null || !_isProgram(target)) {
       return null;
     }
-    final file = _nameOf(program).toLowerCase();
-    if ((_isBelow(folders.windows, program) && file != 'mstsc.exe') ||
-        _same(program, ownProgram) ||
-        _uninstaller.hasMatch(file) ||
+    // As the entry can start the app itself after an update, that is what it stands for.
+    final start = _squirrelStart.firstMatch(entry.arguments ?? '');
+    final started = start == null
+        ? null
+        : _versions('${_folderOf(target)}\\*\\${start[2]}').lastOrNull;
+    final arguments = started == null
+        ? entry.arguments
+        : entry.arguments!.replaceFirst(start![0]!, '').trim();
+    final program = started ?? target;
+    final file = disk.resolve(program);
+    final name = _nameOf(program).toLowerCase();
+    if ((_isBelow(folders.windows, file) && name != 'mstsc.exe') ||
+        _same(file, _ownProgram) ||
+        _uninstaller.hasMatch(name) ||
         _placeholder.hasMatch(program) ||
         entry.name.toLowerCase().contains('uninstall') ||
         // Start a browser that is in the list itself.
-        file.endsWith('_proxy.exe') ||
-        file == 'private_browsing.exe' ||
-        (_runtimes.contains(file) && entry.arguments != null) ||
-        !disk.isFile(program)) {
+        name.endsWith('_proxy.exe') ||
+        name == 'private_browsing.exe' ||
+        (_runtimes.contains(name) && arguments != null) ||
+        !_isProgram(file) ||
+        !disk.isFile(file)) {
       return null;
     }
-    final home = _homeOf(program, listed: true);
-    return _App(id: _idOf(program, home), entry: entry, program: program, home: home);
-  }
-
-  /// The app that was picked with [id] from the list and has no entry with that program any more.
-  _App? _withoutEntry(String id) {
-    final home = _homeOf(id, listed: true);
-    // Squirrel starts its app with this, until an update lets the entry start the app itself.
-    if (home != null && _same(id, '$home\\Update.exe') && disk.isFolder('$home\\packages')) {
-      final now = _find((app) => app.program != null && app.home != null && _same(app.home!, home));
-      if (now != null && !_picked.containsKey(_key(now.id))) {
-        _apps.remove(_key(now.id));
-        return _App(id: id, entry: now.entry, program: now.program, home: home);
-      }
-    }
-    final program = _files(id).lastOrNull;
-    return program == null
-        ? null
-        : _App(
-            id: id,
-            entry: StartMenuEntry(name: _titleOf(program), shellName: program),
-            program: program,
-            home: home,
-          );
-  }
-
-  String _titleOf(String program) => disk.describe(program) ?? _nameOf(program);
-
-  InstalledApp? _byHand(String id) {
-    final programs = _files(id.substring(_byHandMark.length));
-    if (programs.isEmpty) {
-      return null;
-    }
-    return InstalledApp(
-      id: id,
-      name: _titleOf(programs.last),
-      programs: programs,
-      shellName: programs.last,
-      file: _nameOf(programs.last),
+    return _app(
+      // Has the links in the path of the entry, which stay when versions change.
+      _idOf(program),
+      program,
+      _Entry(entry.name, entry.shellName, starts: file, arguments: arguments ?? ''),
     );
   }
 
+  _App? _fromPackage(StartMenuEntry entry, String folder) {
+    final family = _nameOf(entry.shellName).split('!').first;
+    final entries = [_Entry(entry.name, entry.shellName, starts: entry.shellName)];
+    final programs = _registered.allMatches(disk.read('$folder\\AppxManifest.xml') ?? '');
+    // Some are only registered as a package and live in a folder like any other program.
+    if (!_isInStoreFolder(folder)) {
+      final home = disk.resolve(folder);
+      final here = disk.list(home).files.where(_isProgram).toSet();
+      final registered = {for (final it in programs) ..._versions('$home\\${it[1]}')};
+      return here.isEmpty
+          ? null
+          : _App([family], entries, files: registered.isEmpty ? here : registered, homes: {home});
+    }
+    // Web apps have none, they run in the browser.
+    return programs.isEmpty
+        ? null
+        : _App(
+            [family],
+            entries,
+            // Of whatever version, as an update can come any time.
+            package: '${folder.substring(0, folder.indexOf('_', _folderOf(folder).length) + 1)}*',
+            // What it has downloaded itself, such as a game.
+            homes: {disk.resolve('${folders.localData}\\Packages\\$family')},
+          );
+  }
+
+  _App _app(String id, String program, _Entry entry) {
+    final files = {..._files(id), ..._files(_idOf(disk.resolve(program)))};
+    final homes = {
+      for (final path in [program, ...files]) ?_realHomeOf(path),
+    };
+    return _App([id], [entry], files: files, homes: homes);
+  }
+
+  String? _realHomeOf(String program) {
+    final home = _homeOf(program, listed: true);
+    final folder = home == null ? null : disk.resolve(home);
+    return folder != null && _isBelow(folder, disk.resolve(program)) && !_isShared(folder)
+        ? folder
+        : null;
+  }
+
+  /// What was picked with [id] and has no entry with that ID, null if it is not there any more.
+  InstalledApp? _withoutEntry(String id) {
+    final isByHand = id.startsWith(_byHandMark);
+    final files = _files(isByHand ? id.substring(_byHandMark.length) : id);
+    final listed = [
+      for (final app in _apps)
+        if (app.goesBy(id) || files.any(app.has)) app,
+    ];
+    final insteadOf = {for (final app in listed) _asPicked(app.id)};
+    if (listed.isNotEmpty && !isByHand) {
+      return InstalledApp(
+        id: id,
+        name: listed.reduce((all, it) => all.and(it)).name,
+        programs: {for (final app in listed) ..._programs(app)}.toList(),
+        shellName: listed.first.shellName,
+        isOnlyPicked: true,
+        insteadOf: insteadOf,
+      );
+    }
+    if (files.isEmpty) {
+      return null;
+    }
+    final program = files.last;
+    final name = disk.describe(program) ?? _nameOf(program);
+    return InstalledApp(
+      id: id,
+      name: name,
+      programs: isByHand
+          ? files.toList()
+          : _programs(_app(id, program, _Entry(name, program, starts: program))),
+      shellName: program,
+      file: isByHand ? _nameOf(program) : null,
+      isOnlyPicked: true,
+      insteadOf: insteadOf,
+    );
+  }
+
+  /// Where the program that [id] stands for is now, in every version.
+  Set<String> _files(String id) {
+    if (!_isProgram(id)) {
+      return const {};
+    }
+    // One beside the versions starts the one of the same name in them.
+    final (folder, name) = (_folderOf(id), _nameOf(id));
+    final root = _nameOf(folder) == '*' ? _folderOf(folder) : folder;
+    return {
+      if (!_isShared(root)) ...[..._versions('$root\\$name'), ..._versions('$root\\*\\$name')],
+      ..._versions(id),
+    }.map(disk.resolve).toSet();
+  }
+
   /// What [id] stands for now: a file, or one of each version that is there.
-  List<String> _files(String id) {
+  List<String> _versions(String id) {
     final star = id.indexOf(r'\*\');
     if (star < 0) {
       return [if (disk.isFile(id)) id];
     }
+    final (files: _, :folders, :links) = disk.list(id.substring(0, star));
     return [
-      for (final folder in disk.list(id.substring(0, star)).folders)
-        if (_versionFolder.hasMatch(_nameOf(folder))) ..._files(folder + id.substring(star + 2)),
+      for (final folder in [...folders, ...links.keys])
+        if (_versionFolder.hasMatch(_nameOf(folder))) ..._versions(folder + id.substring(star + 2)),
     ];
   }
 
   List<String> _programs(_App app) {
-    if (app.home case final home?) {
-      final others = _apps.values.where((it) => it != app);
-      return [
-        for (final folder in [home, ..._steamLibraries(home)]) ..._within(folder, others),
-      ];
-    }
-    if (app.program case final program?) {
-      return [program];
-    }
-    final package = app.entry.packageFolder!;
-    return [
-      // Of whatever version, as an update can come any time.
-      '${package.substring(0, package.indexOf('_', _folderOf(package).length) + 1)}*',
-      // What it has downloaded itself, such as a game.
-      '${folders.localData}\\Packages\\${app.id}\\*',
-    ];
+    final others = _apps.where((it) => it != app).toList();
+    final seen = <String>{};
+    final rules = {
+      ?app.package,
+      for (final home in app.homes)
+        for (final folder in [home, ..._steamLibraries(home)]) ..._within(folder, others, seen),
+    };
+    return [...rules, ...app.files.where((file) => !_covers(rules, file))];
   }
 
   /// Where Steam, if this is its [home], has games on other drives.
   Iterable<String> _steamLibraries(String home) => _steamLibrary
       .allMatches(disk.read('$home\\steamapps\\libraryfolders.vdf') ?? '')
       .map((match) => '${match[1]}\\steamapps\\common'.replaceAll(RegExp(r'\\+'), r'\'))
+      .map(disk.resolve)
       .where((folder) => !_isBelow(home, folder) && disk.isFolder(folder));
 
-  /// All there is in [folder] but [others], as few entries as possible.
-  List<String> _within(String folder, Iterable<_App> others) {
-    final inside = [
+  /// All there is in [folder] but [others], in as few entries as possible.
+  List<String> _within(String folder, List<_App> others, Set<String> seen) {
+    if (!seen.add(_key(folder))) {
+      return const [];
+    }
+    final (:files, :folders, :links) = disk.list(folder);
+    // A tunnel follows these as well when it is told to take the whole folder.
+    final linked = {
+      for (final target in links.values)
+        if (!_isBelow(folder, target)) target,
+    };
+    bool isApart(String target) =>
+        _isCommon(target) ||
+        _isBelow(target, folder) ||
+        others.any((app) => app.has(target) || app.livesAround(target));
+    final near = [
       for (final app in others)
-        if (app.program != null && _isBelow(folder, app.program!)) app,
+        if (app.isIn(folder) || linked.any(app.isIn)) app,
     ];
-    if (inside.isEmpty) {
+    if (near.isEmpty && !linked.any(isApart)) {
       return ['$folder\\*'];
     }
-    final (:files, folders: subfolders) = disk.list(folder);
+    linked.removeWhere(isApart);
     return [
-      for (final file in _programsAmong(files))
-        if (!inside.any((app) => _same(app.program!, file))) file,
-      for (final subfolder in subfolders)
-        if (!inside.any((app) => app.home != null && _same(app.home!, subfolder)))
-          ..._within(subfolder, inside),
+      for (final file in _programsAmong([...files, ...linked.where(disk.isFile)]))
+        if (!near.any((app) => app.has(file))) file,
+      for (final inner in [...folders, ...linked.where(disk.isFolder)])
+        if (!near.any((app) => app.livesIn(inner))) ..._within(inner, others, seen),
     ];
   }
 
@@ -341,23 +417,31 @@ class WindowsApps {
   }
 
   bool _isShared(String folder) =>
-      !folder.contains(r'\') ||
-      _isBelow(folders.windows, '$folder\\') ||
-      folders.shared.any((it) => _same(it, folder)) ||
+      _isCommon(folder) ||
       (_collection.hasMatch(_nameOf(folder)) &&
           _isShared(_folderOf(folder)) &&
           !_isInContainer(folder));
 
+  /// Whether every PC has [folder] for unrelated things, whatever people call others.
+  bool _isCommon(String folder) =>
+      !folder.contains(r'\') ||
+      _isBelow(folders.windows, '$folder\\') ||
+      folders.shared.any((it) => _same(it, folder));
+
   bool _isInContainer(String folder) => folders.containers.any((it) => _isBelow(it, folder));
 
   /// Stays the same when a new version comes in a new folder.
-  String _idOf(String program, String? home) => home == null
-      ? program
-      : [
-          home,
-          for (final part in program.substring(home.length + 1).split(r'\'))
-            if (_versionFolder.hasMatch(part)) '*' else part,
-        ].join(r'\');
+  String _idOf(String program) {
+    var folder = _folderOf(program);
+    var id = _nameOf(program);
+    // Among unrelated things a folder called like a version is not one of the same app.
+    while (!_isShared(folder) && !_isShared(_folderOf(folder))) {
+      final name = _nameOf(folder);
+      id = '${_versionFolder.hasMatch(name) ? '*' : name}\\$id';
+      folder = _folderOf(folder);
+    }
+    return '$folder\\$id';
+  }
 
   /// The app from the Store that [path] is in.
   String? _packageOf(String path) {
@@ -370,21 +454,86 @@ class WindowsApps {
   }
 }
 
+/// What an entry [starts]: a program, or the app of a package.
+class _Entry {
+  const _Entry(this.name, this.shellName, {required this.starts, this.arguments = ''});
+
+  final String name;
+  final String shellName;
+  final String starts;
+  final String arguments;
+
+  /// The one without extras names best what it starts.
+  bool isPlainerThan(_Entry other) => [
+    arguments.length - other.arguments.length,
+    name.length - other.name.length,
+    name.compareTo(other.name),
+    shellName.compareTo(other.shellName),
+  ].firstWhere((it) => it != 0, orElse: () => 0).isNegative;
+}
+
+/// The entries for one program, in whatever versions, and what is behind them.
 class _App {
-  _App({required this.id, required this.entry, this.program, this.home});
+  _App(this.ids, this.entries, {this.files = const {}, this.homes = const {}, this.package});
 
-  final String id;
-  final StartMenuEntry entry;
-  final String? program;
-  final String? home;
+  /// That of the plainest entry first, as in [entries].
+  final List<String> ids;
+  final List<_Entry> entries;
 
-  String get name => entry.name;
-  String get shellName => entry.shellName;
+  /// Its program, in every version that is there.
+  final Set<String> files;
 
-  /// Several shortcuts can start the same program: the one without extras names it best.
-  bool isPlainerThan(_App other) {
-    final difference = (entry.arguments ?? '').length - (other.entry.arguments ?? '').length;
-    return difference < 0 || (difference == 0 && name.length < other.name.length);
+  /// Where all is its own that belongs to no other app.
+  final Set<String> homes;
+
+  /// What stands for every version of an app from the Store.
+  final String? package;
+
+  late final _files = {...files.map(_key)};
+  late final _homes = {...homes.map(_key)};
+
+  String get id => ids.first;
+  String get shellName => entries.first.shellName;
+
+  /// The names of all that it stands for.
+  String get name {
+    final byProgram = <String, List<_Entry>>{};
+    for (final entry in entries) {
+      (byProgram[_key(entry.starts)] ??= []).add(entry);
+    }
+    final names = {
+      for (final entries in byProgram.values)
+        if (entries.first.arguments.isEmpty)
+          entries.first.name
+        else
+          ...entries.map((it) => it.name),
+    };
+    return (names.toList()..sort((a, b) => _key(a).compareTo(_key(b)))).join(', ');
+  }
+
+  bool goesBy(String id) => ids.any((it) => _same(it, id));
+  bool has(String file) => _files.contains(_key(file));
+  bool livesIn(String folder) => _homes.contains(_key(folder));
+  bool livesAround(String path) => livesIn(path) || homes.any((it) => _isBelow(it, path));
+
+  bool isIn(String folder) {
+    final start = _key('$folder\\');
+    return _files.any((it) => it.startsWith(start));
+  }
+
+  bool isSameAs(_App other) => ids.any(other.goesBy) || files.any(other.has);
+
+  _App and(_App other) {
+    final (first, second) = other.entries.first.isPlainerThan(entries.first)
+        ? (other, this)
+        : (this, other);
+    return _App(
+      [...first.ids, ...second.ids],
+      [...first.entries, ...second.entries],
+      files: {...files, ...other.files},
+      homes: {...homes, ...other.homes},
+      package: package ?? other.package,
+    );
   }
 }
 
@@ -401,6 +550,13 @@ final _punctuation = RegExp(r'[^\p{L}\p{N}]', unicode: true);
 /// Whether the drive with this [target], such as `\Device\HarddiskVolume3`, is there for every
 /// user, unlike one that is mapped, `\Device\LanmanRedirector\;Z:…`, or from SUBST, `\??\C:\…`.
 bool isDriveForAll(String target) => !target.startsWith(r'\??\') && !target.contains(r'\;');
+
+/// Whether one of [rules] stands for the program at [path].
+bool _covers(Iterable<String> rules, String path) => rules.any(
+  (rule) => rule.endsWith('*')
+      ? _key(path).startsWith(_key(rule.substring(0, rule.length - 1)))
+      : _same(rule, path),
+);
 
 /// Whether [folder] is one of those that the Store gives to each version of an app.
 bool _isInStoreFolder(String folder) =>

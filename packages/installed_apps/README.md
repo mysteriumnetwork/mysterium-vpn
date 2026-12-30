@@ -28,16 +28,20 @@ The ID is the package name, and so is the only program.
 
 The apps are those of the Start menu, without the ones that Windows brings along to manage itself.
 Also missing is what has a shortcut to something other than a program, as the Windows Installer
-makes some. `pickProgram` lets the user look for any other `.exe`. Pass the IDs that were picked so
-far as `picked`: otherwise `list` leaves out the programs that were picked by hand, and the apps
-that lost their entry since.
+makes some. `pickProgram` lets the user look for any other `.exe`.
+
+Pass the IDs that were picked so far as `picked`. Those the Start menu has nothing for then come
+along with `isOnlyPicked`: programs that were picked by hand, and apps whose entry is gone or starts
+them in another way by now. Show such a one as long as it is picked, instead of the apps in its
+`insteadOf`, whose program it stands for already.
 
 A tunnel tells programs apart by their files, but an app is seldom one file: browsers and launchers
 start helpers, and updates move everything to a new folder. So the programs of an app are the
 folder that belongs to it alone, as in `C:\Program Files\Mozilla Firefox\*`. Apps that share a
 folder each have all of it but the programs of the others, and in a folder of unrelated things, such
 as Downloads, an app is only its own file. Steam takes its games along, except those with an entry of
-their own.
+their own. Versions side by side are one app with the names of all of them, whether they are started
+directly, through a link such as Scoop's `current`, or by the `Update.exe` of Squirrel.
 
 A program that was picked by hand is only its own file, in the folder of every version that is
 there now. So of two in one folder each can be picked without the other. The other side of it:

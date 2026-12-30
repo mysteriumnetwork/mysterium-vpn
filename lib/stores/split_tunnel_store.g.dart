@@ -49,6 +49,13 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     () => super.selectedInstalled,
     name: '_SplitTunnelStore.selectedInstalled',
   )).value;
+  Computed<List<InstalledApp>?>? _$appsComputed;
+
+  @override
+  List<InstalledApp>? get apps => (_$appsComputed ??= Computed<List<InstalledApp>?>(
+    () => super.apps,
+    name: '_SplitTunnelStore.apps',
+  )).value;
   Computed<AppSplit>? _$_wantedComputed;
 
   @override
@@ -292,6 +299,7 @@ isProtocolSupported: ${isProtocolSupported},
 isOn: ${isOn},
 selected: ${selected},
 selectedInstalled: ${selectedInstalled},
+apps: ${apps},
 needsReconnect: ${needsReconnect}
     ''';
   }

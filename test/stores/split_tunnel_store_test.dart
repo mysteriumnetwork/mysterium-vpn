@@ -611,9 +611,7 @@ void main() {
       InstalledApp(id: 'com.a', name: 'apple'),
     ];
 
-    List<String> names(SplitTunnelStore store) => [
-      for (final app in store.appsFuture!.value!) app.name,
-    ];
+    List<String> names(SplitTunnelStore store) => [for (final app in store.apps!) app.name];
 
     setUp(() => stubApps(apps));
 
@@ -642,6 +640,46 @@ void main() {
       expect(names(store), ['apple', 'Banana', 'zebra']);
       await store.setMode(SplitTunnelMode.exclude);
       expect(names(store), ['zebra', 'apple', 'Banana']);
+    });
+
+    group('of what is only there as it was picked', () {
+      const tool = InstalledApp(
+        id: 'file:tool.exe',
+        name: 'tool.exe',
+        file: 'tool.exe',
+        isOnlyPicked: true,
+        insteadOf: {'tool.exe'},
+      );
+      late SplitTunnelStore store;
+
+      setUp(() async {
+        stubApps(const [...apps, tool]);
+        store = await build(platform: SplitTunnelPlatform.windows);
+        await store.toggleApp(tool.id);
+      });
+
+      test('shows it with the picks of its mode, until it is taken back', () async {
+        await store.loadApps();
+        expect(names(store), ['tool.exe', 'apple', 'Banana', 'zebra']);
+
+        await store.setMode(SplitTunnelMode.include);
+        expect(names(store), ['apple', 'Banana', 'zebra']);
+
+        await store.setMode(SplitTunnelMode.exclude);
+        await store.toggleApp(tool.id);
+        expect(names(store), ['apple', 'Banana', 'zebra']);
+      });
+
+      test('shows it instead of the app of the same program, which then takes its place', () async {
+        stubApps(const [...apps, tool, InstalledApp(id: 'tool.exe', name: 'Tool')]);
+        await store.loadApps();
+        expect(names(store), ['tool.exe', 'apple', 'Banana', 'zebra']);
+
+        await store.toggleApp(tool.id);
+        expect(names(store), ['Tool', 'apple', 'Banana', 'zebra']);
+        await store.setMode(SplitTunnelMode.include);
+        expect(names(store), ['apple', 'Banana', 'Tool', 'zebra']);
+      });
     });
 
     test('asks for the picks of every mode, or a program picked by hand is not there', () async {
@@ -673,6 +711,7 @@ void main() {
       name: 'Tool',
       programs: [r'D:\tool.exe'],
       file: 'tool.exe',
+      isOnlyPicked: true,
     );
 
     late SplitTunnelStore store;
@@ -680,7 +719,7 @@ void main() {
     void stubDialog(Future<InstalledApp?> Function() answer) =>
         when(installedApps.pickProgram(picked: anyNamed('picked'))).thenAnswer((_) => answer());
 
-    List<String> ids() => [for (final app in store.appsFuture!.value!) app.id];
+    List<String> ids() => [for (final app in store.apps!) app.id];
 
     setUp(() async {
       store = await build(platform: SplitTunnelPlatform.windows);

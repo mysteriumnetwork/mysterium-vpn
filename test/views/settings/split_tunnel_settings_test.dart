@@ -473,7 +473,12 @@ void main() {
       name: 'Firefox',
       programs: [r'C:\Program Files\Mozilla\*'],
     );
-    const tool = InstalledApp(id: r'D:\tools\tool.exe', name: 'The Tool', file: 'tool.exe');
+    const tool = InstalledApp(
+      id: r'D:\tools\tool.exe',
+      name: 'The Tool',
+      file: 'tool.exe',
+      isOnlyPicked: true,
+    );
 
     setUp(() async {
       stubApps(const [firefox, tool]);
@@ -633,7 +638,12 @@ void main() {
 
     testWidgets('a program can be added', (tester) async {
       await store.toggleApp(tool.id);
-      const added = InstalledApp(id: r'D:\new.exe', name: 'Something new', file: 'new.exe');
+      const added = InstalledApp(
+        id: r'D:\new.exe',
+        name: 'Something new',
+        file: 'new.exe',
+        isOnlyPicked: true,
+      );
       final answer = Completer<InstalledApp?>();
       when(installedApps.pickProgram(picked: anyNamed('picked'))).thenAnswer((_) => answer.future);
       await pump(tester, page, size: desktop);

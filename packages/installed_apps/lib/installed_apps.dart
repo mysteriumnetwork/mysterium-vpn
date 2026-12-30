@@ -17,8 +17,8 @@ class InstalledApps {
   /// The apps to pick from, in no particular order and without this one.
   ///
   /// On Android those that can be launched and can use the network, except the ones that share
-  /// their user ID with the system or another app. On Windows those of the Start menu and, of
-  /// [picked], the programs that were picked by hand.
+  /// their user ID with the system or another app. On Windows those of the Start menu, and what
+  /// else is there of [picked], see [InstalledApp.isOnlyPicked].
   Future<List<InstalledApp>> list({Iterable<String> picked = const []}) async {
     if (Platform.isWindows) {
       return _windows.list(picked.toList());
@@ -33,11 +33,8 @@ class InstalledApps {
   /// What a tunnel knows each of [ids] by now, without those that [list] would not return.
   Future<Map<String, List<String>>> programs(Iterable<String> ids) async {
     if (Platform.isWindows) {
-      final wanted = ids.toSet();
-      return {
-        for (final app in await _windows.list(wanted.toList()))
-          if (wanted.contains(app.id)) app.id: app.programs,
-      };
+      final apps = await _windows.list(ids.toList(), onlyPicked: true);
+      return {for (final app in apps) app.id: app.programs};
     }
     final installed = await _channel.invokeListMethod<String>('installed', {
       'packages': ids.toList(),

@@ -92,7 +92,7 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   @readonly
   late AppSplit _applied = _settings.appliedSplit();
 
-  /// The apps to pick from, null until [loadApps] ran.
+  /// What the system has listed, null until [loadApps] ran.
   @readonly
   ObservableFuture<List<InstalledApp>>? _appsFuture;
 
@@ -132,8 +132,28 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
 
   Set<String> get _allPicks => {for (final picks in _picks.values) ...picks};
 
-  /// Whether the next tunnel, and the running one if [connected], has WireGuard's kill switch. On
-  /// Windows one that tells apps apart has none.
+  /// The apps to pick from, null while there is no list.
+  @computed
+  List<InstalledApp>? get apps {
+    final all = _appsFuture?.value;
+    if (all == null) {
+      return null;
+    }
+    final replaced = _replacedIn(all);
+    return [
+      for (final app in all)
+        if (selected.contains(app.id) || !(app.isOnlyPicked || replaced.contains(app.id))) app,
+    ];
+  }
+
+  /// Those of [apps] that a pick is shown instead of.
+  Set<String> _replacedIn(List<InstalledApp> apps) => {
+    for (final app in apps)
+      if (selected.contains(app.id)) ...app.insteadOf,
+  };
+
+  /// Whether the kill switch belongs on the page of the connection: on Windows not while the next
+  /// tunnel, or the running one if [connected], tells apps apart.
   bool keepsKillSwitch({required bool connected}) =>
       platform != SplitTunnelPlatform.windows ||
       !((isOn && selectedInstalled.isNotEmpty) || (connected && _applied.apps.isNotEmpty));
@@ -270,7 +290,8 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
   }
 
   List<InstalledApp> _sorted(List<InstalledApp> apps) {
-    final picked = selected;
+    // One that is replaced shows up in the same place when the pick is taken back.
+    final picked = {...selected, ..._replacedIn(apps)};
     return apps.sorted((a, b) {
       final aPicked = picked.contains(a.id);
       if (aPicked != picked.contains(b.id)) {

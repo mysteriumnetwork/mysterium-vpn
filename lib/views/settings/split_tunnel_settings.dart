@@ -272,17 +272,15 @@ class _AppList extends StatelessWidget {
           ),
         );
       }
-      final all = future?.value;
+      final all = store.apps;
       if (all == null) {
         return const Center(child: LoadingIndicator());
       }
       final apps = [
         for (final app in all)
-          // One that was added by hand is there while it is picked.
-          if (app.file == null || store.selected.contains(app.id))
-            // Of a path the file only: in the folders there is `Program Files` and the like.
-            if ([app.name, app.id.split(r'\').last].any((it) => it.toLowerCase().contains(query)))
-              app,
+          // Of a path the file only: in the folders there is `Program Files` and the like.
+          if ([app.name, app.id.split(r'\').last].any((it) => it.toLowerCase().contains(query)))
+            app,
       ];
       if (apps.isEmpty) {
         return _Message(text: S.current.splitTunnelingNoResults);

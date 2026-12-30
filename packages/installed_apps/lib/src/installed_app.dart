@@ -6,6 +6,8 @@ class InstalledApp {
     List<String>? programs,
     this.shellName,
     this.file,
+    this.isOnlyPicked = false,
+    this.insteadOf = const {},
   }) : _programs = programs;
 
   /// Stays the same when the app is updated. On Android its package name.
@@ -23,7 +25,13 @@ class InstalledApp {
   /// Windows only: what the shell finds it by.
   final String? shellName;
 
-  /// Windows only: the file that was picked by hand, and all there is to the app then. Null if it
-  /// is in the Start menu.
+  /// Windows only: the file that was picked by hand, and all there is to the app then.
   final String? file;
+
+  /// Windows only: whether it is in the list just because it was picked, as the Start menu has
+  /// nothing with this ID.
+  final bool isOnlyPicked;
+
+  /// Windows only: the IDs of the apps in the Start menu that such a one already stands for.
+  final Set<String> insteadOf;
 }
