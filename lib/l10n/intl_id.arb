@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "Memakai VPN",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, one{Hanya {count} aplikasi yang memakai VPN} other{Hanya {count} aplikasi yang memakai VPN}}",
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} aplikasi memakai VPN} other{{count} aplikasi memakai VPN}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "Belum ada aplikasi yang dipilih, jadi semuanya memakai VPN.",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "Semua aplikasi lain memakai koneksi biasamu dan menampilkan alamat IP aslimu.",
+  "splitTunnelingIncludeNote": "Aplikasi lain memakai koneksi biasamu dan menampilkan alamat IP aslimu.",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Gagal memuat aplikasimu",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "Memerlukan Windows 11 24H2 atau lebih baru",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Hanya {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Sambung ulang untuk menerapkan",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Hapus",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Cari aplikasi",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Aplikasi yang dipilih memakai koneksi biasamu",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "Konten web di beberapa aplikasi, seperti WhatsApp, Teams, dan Outlook, memakai VPN, baik kamu memilihnya maupun tidak. Semuanya berbagi Microsoft Edge WebView2.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Koneksi stabil",
   "@stableConnectionReason": {},
   "status": "Status",

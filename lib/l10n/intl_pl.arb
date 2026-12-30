@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "Używają VPN",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, one{Tylko {count} aplikacja używa VPN} few{Tylko {count} aplikacje używają VPN} many{Tylko {count} aplikacji używa VPN} other{Tylko {count} aplikacji używa VPN}}",
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} aplikacja używa VPN} few{{count} aplikacje używają VPN} many{{count} aplikacji używa VPN} other{{count} aplikacji używa VPN}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "Nie wybrano jeszcze aplikacji, więc wszystko używa VPN.",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "Wszystkie inne aplikacje używają zwykłego połączenia i ujawniają Twój prawdziwy adres IP.",
+  "splitTunnelingIncludeNote": "Inne aplikacje używają zwykłego połączenia i ujawniają Twój prawdziwy adres IP.",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Nie udało się wczytać listy aplikacji",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "Wymaga Windows 11 24H2 lub nowszego",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Tylko {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Połącz ponownie, aby zastosować",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Usuń",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Szukaj aplikacji",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Wybrane aplikacje używają zwykłego połączenia",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "Treści internetowe w niektórych aplikacjach, takich jak WhatsApp, Teams i Outlook, używają VPN bez względu na to, czy je wybierzesz. Te aplikacje korzystają ze wspólnego Microsoft Edge WebView2.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Stabilne połączenie",
   "@stableConnectionReason": {},
   "status": "Status",

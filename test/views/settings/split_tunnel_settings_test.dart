@@ -471,7 +471,7 @@ void main() {
       await store.toggleApp(tool.id);
       await pump(tester, page, size: desktop);
       expect(find.text(S.current.splitTunnelingExclude), findsOneWidget);
-      expect(find.byType(MinimalAlert), findsNothing);
+      expect(find.text(S.current.splitTunnelingWebViewNote), findsOneWidget);
 
       await tester.tap(find.text(S.current.splitTunnelingExclude));
       await tester.pumpAndSettle();
@@ -483,8 +483,13 @@ void main() {
       await tester.tap(find.text('Firefox'));
       await tester.pumpAndSettle();
       expect(store.selected, {firefox.id});
-      expect(find.textContaining(S.current.splitTunnelingIncludeNote), findsOneWidget);
-      expect(find.textContaining(S.current.splitTunnelingNamesNote), findsOneWidget);
+      for (final note in [
+        S.current.splitTunnelingIncludeNote,
+        S.current.splitTunnelingWebViewNote,
+        S.current.splitTunnelingNamesNote,
+      ]) {
+        expect(find.textContaining(note), findsOneWidget);
+      }
     });
 
     testWidgets('not everything uses the VPN before a tunnel with a split is gone', (tester) async {

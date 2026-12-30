@@ -118,19 +118,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: '${count} aplikasi tidak memakai VPN', other: '${count} aplikasi tidak memakai VPN')}";
 
   static String m40(count) =>
-      "${Intl.plural(count, one: 'Hanya ${count} aplikasi yang memakai VPN', other: 'Hanya ${count} aplikasi yang memakai VPN')}";
+      "${Intl.plural(count, one: '${count} aplikasi memakai VPN', other: '${count} aplikasi memakai VPN')}";
 
-  static String m41(percent) => "Hemat ${percent}%";
+  static String m41(file) => "Hanya ${file}";
 
-  static String m42(percent, planId) => "Hemat ${percent}% dengan paket ${planId}";
+  static String m42(percent) => "Hemat ${percent}%";
 
-  static String m43(plan) => "Tingkatkan ke ${plan}";
+  static String m43(percent, planId) => "Hemat ${percent}% dengan paket ${planId}";
 
-  static String m44(plan) => "Tingkatkan ke paket ${plan}";
+  static String m44(plan) => "Tingkatkan ke ${plan}";
 
-  static String m45(location) => "Beralih ke ${location}";
+  static String m45(plan) => "Tingkatkan ke paket ${plan}";
 
-  static String m46(word) => "Ketik ${word}";
+  static String m46(location) => "Beralih ke ${location}";
+
+  static String m47(word) => "Ketik ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -711,7 +713,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Belum ada aplikasi yang dipilih, jadi semuanya memakai VPN.",
     ),
     "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
-      "Semua aplikasi lain memakai koneksi biasamu dan menampilkan alamat IP aslimu.",
+      "Aplikasi lain memakai koneksi biasamu dan menampilkan alamat IP aslimu.",
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("Gagal memuat aplikasimu"),
     "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("Aplikasi yang dipilih"),
@@ -728,12 +730,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
       "Memerlukan Windows 11 24H2 atau lebih baru",
     ),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "Sambung ulang untuk menerapkan",
     ),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("Hapus"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Cari aplikasi"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Aplikasi yang dipilih memakai koneksi biasamu",
+    ),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "Konten web di beberapa aplikasi, seperti WhatsApp, Teams, dan Outlook, memakai VPN, baik kamu memilihnya maupun tidak. Semuanya berbagi Microsoft Edge WebView2.",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Koneksi stabil"),
     "status": MessageLookupByLibrary.simpleMessage("Status"),
@@ -849,8 +856,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Tampil sebagai pengguna rumahan biasa, memungkinkanmu mengakses layanan streaming dan menghindari deteksi VPN.",
     ),
-    "subscriptionPlanSavePercent": m41,
-    "subscriptionPlanSaveWith": m42,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Server"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("Negara didukung"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("Protokol VPN"),
@@ -862,15 +869,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("Langgananmu aktif lagi."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Tingkatkan"),
-    "subscriptionUpgradeCTA": m43,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "untuk mengakses 7.500+ IP residensial",
     ),
-    "subscriptionUpgradeModalTitle": m44,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("Lihat semua paket"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("Ulangi Verifikasi"),
     "subscripton": MessageLookupByLibrary.simpleMessage("Langganan"),
-    "switchToLocationBtn": m45,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("Sistem"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("Rebut kembali internet."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Syarat dan Ketentuan"),
@@ -932,7 +939,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Terjadi kesalahan saat menyiapkan tunnel",
     ),
-    "typeDelete": m46,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Ketik masukanmu di sini..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Ganti ke OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

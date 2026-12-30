@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "تستخدم VPN",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, zero{لا تطبيقات تستخدم VPN} one{تطبيق واحد فقط يستخدم VPN} two{تطبيقان فقط يستخدمان VPN} few{{count} تطبيقات فقط تستخدم VPN} many{{count} تطبيقًا فقط يستخدم VPN} other{{count} تطبيق فقط يستخدم VPN}}",
+  "splitTunnelingIncludeCount": "{count, plural, zero{لا تطبيقات تستخدم VPN} one{تطبيق واحد يستخدم VPN} two{تطبيقان يستخدمان VPN} few{{count} تطبيقات تستخدم VPN} many{{count} تطبيقًا يستخدم VPN} other{{count} تطبيق يستخدم VPN}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "لم يتم تحديد أي تطبيقات بعد، لذا فإن كل شيء يستخدم VPN.",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "تستخدم كل التطبيقات الأخرى اتصالك العادي وتُظهر عنوان IP الحقيقي الخاص بك.",
+  "splitTunnelingIncludeNote": "تستخدم التطبيقات الأخرى اتصالك العادي وتُظهر عنوان IP الحقيقي الخاص بك.",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "تعذّر تحميل تطبيقاتك",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "يتطلب Windows 11 24H2 أو أحدث",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "{file} فقط",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "أعد الاتصال لتطبيق التغييرات",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "إزالة",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "ابحث عن تطبيقات",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "تستخدم التطبيقات المحددة اتصالك العادي",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "يستخدم محتوى الويب في بعض التطبيقات، مثل WhatsApp وTeams وOutlook، شبكة VPN سواء حددتها أم لا. تتشارك هذه التطبيقات Microsoft Edge WebView2.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "اتصال مستقر",
   "@stableConnectionReason": {},
   "status": "الحالة",

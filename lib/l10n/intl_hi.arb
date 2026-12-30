@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "VPN का इस्तेमाल करते हैं",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, one{सिर्फ़ {count} ऐप VPN का इस्तेमाल करता है} other{सिर्फ़ {count} ऐप VPN का इस्तेमाल करते हैं}}",
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} ऐप VPN का इस्तेमाल करता है} other{{count} ऐप VPN का इस्तेमाल करते हैं}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "अभी कोई ऐप नहीं चुना गया है, इसलिए सब कुछ VPN का इस्तेमाल करता है।",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "बाकी सभी ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं और आपका असली IP पता दिखाते हैं।",
+  "splitTunnelingIncludeNote": "दूसरे ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं और आपका असली IP पता दिखाते हैं।",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "आपके ऐप लोड नहीं हो सके",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "Windows 11 24H2 या उसके बाद का वर्शन चाहिए",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "सिर्फ़ {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "लागू करने के लिए फिर से कनेक्ट करें",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "हटाएँ",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "ऐप खोजें",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "चुने गए ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "WhatsApp, Teams और Outlook जैसे कुछ ऐप का वेब कॉन्टेंट VPN का इस्तेमाल करता है, चाहे आप उन्हें चुनें या नहीं। ये ऐप Microsoft Edge WebView2 साझा करते हैं।",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "स्थिर कनेक्शन",
   "@stableConnectionReason": {},
   "status": "स्थिति",

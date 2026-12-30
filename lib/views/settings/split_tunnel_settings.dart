@@ -101,10 +101,11 @@ class SplitTunnelSettings extends HookConsumerWidget {
             ),
             if (active) ...[
               if (store.hasModes) _ModePicker(store: store),
-              if (_note(store, connected: vpnStore.isConnected) case final note?) ...[
-                SizedBox(height: spacing.md),
-                MinimalAlert(message: note, leadingIcon: UntitledUI.info_circle),
-              ],
+              SizedBox(height: spacing.md),
+              MinimalAlert(
+                message: _note(store, connected: vpnStore.isConnected),
+                leadingIcon: UntitledUI.info_circle,
+              ),
               _AppSearch(store: store, controller: search),
               SizedBox(height: spacing.md),
               _AppList(store: store, query: query),
@@ -117,12 +118,15 @@ class SplitTunnelSettings extends HookConsumerWidget {
 }
 
 /// What else has to be known for the picks to do what they are meant to.
-String? _note(SplitTunnelStore store, {required bool connected}) =>
+String _note(SplitTunnelStore store, {required bool connected}) =>
     switch ((store.platform, store.mode)) {
       (SplitTunnelPlatform.android, _) => S.current.splitTunnelingBlockNote,
-      (_, SplitTunnelMode.exclude) => null,
-      _ when store.selectedInstalled.isNotEmpty =>
-        '${S.current.splitTunnelingIncludeNote}\n${S.current.splitTunnelingNamesNote}',
+      (_, SplitTunnelMode.exclude) => S.current.splitTunnelingWebViewNote,
+      _ when store.selectedInstalled.isNotEmpty => [
+        S.current.splitTunnelingIncludeNote,
+        S.current.splitTunnelingWebViewNote,
+        S.current.splitTunnelingNamesNote,
+      ].join('\n'),
       // Until then the running tunnel is for the apps picked before.
       _ when connected && store.needsReconnect => S.current.splitTunnelingReconnect,
       _ => S.current.splitTunnelingIncludeNone,

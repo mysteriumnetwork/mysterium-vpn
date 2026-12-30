@@ -120,19 +120,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: '${count} ऐप VPN का इस्तेमाल नहीं करता', other: '${count} ऐप VPN का इस्तेमाल नहीं करते')}";
 
   static String m40(count) =>
-      "${Intl.plural(count, one: 'सिर्फ़ ${count} ऐप VPN का इस्तेमाल करता है', other: 'सिर्फ़ ${count} ऐप VPN का इस्तेमाल करते हैं')}";
+      "${Intl.plural(count, one: '${count} ऐप VPN का इस्तेमाल करता है', other: '${count} ऐप VPN का इस्तेमाल करते हैं')}";
 
-  static String m41(percent) => "${percent}% की बचत";
+  static String m41(file) => "सिर्फ़ ${file}";
 
-  static String m42(percent, planId) => "${planId} प्लान के साथ ${percent}% की बचत";
+  static String m42(percent) => "${percent}% की बचत";
 
-  static String m43(plan) => "${plan} में अपग्रेड करें";
+  static String m43(percent, planId) => "${planId} प्लान के साथ ${percent}% की बचत";
 
-  static String m44(plan) => "${plan} प्लान में अपग्रेड करें";
+  static String m44(plan) => "${plan} में अपग्रेड करें";
 
-  static String m45(location) => "${location} पर स्विच करें";
+  static String m45(plan) => "${plan} प्लान में अपग्रेड करें";
 
-  static String m46(word) => "${word} टाइप करें";
+  static String m46(location) => "${location} पर स्विच करें";
+
+  static String m47(word) => "${word} टाइप करें";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -719,7 +721,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "अभी कोई ऐप नहीं चुना गया है, इसलिए सब कुछ VPN का इस्तेमाल करता है।",
     ),
     "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
-      "बाकी सभी ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं और आपका असली IP पता दिखाते हैं।",
+      "दूसरे ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं और आपका असली IP पता दिखाते हैं।",
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("आपके ऐप लोड नहीं हो सके"),
     "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("चुने गए ऐप"),
@@ -736,12 +738,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
       "Windows 11 24H2 या उसके बाद का वर्शन चाहिए",
     ),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "लागू करने के लिए फिर से कनेक्ट करें",
     ),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("हटाएँ"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("ऐप खोजें"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "चुने गए ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं",
+    ),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "WhatsApp, Teams और Outlook जैसे कुछ ऐप का वेब कॉन्टेंट VPN का इस्तेमाल करता है, चाहे आप उन्हें चुनें या नहीं। ये ऐप Microsoft Edge WebView2 साझा करते हैं।",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("स्थिर कनेक्शन"),
     "status": MessageLookupByLibrary.simpleMessage("स्थिति"),
@@ -859,8 +866,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "एक सामान्य घरेलू उपयोगकर्ता की तरह दिखें, जिससे आप स्ट्रीमिंग सेवाओं तक पहुँच पाएँ और VPN डिटेक्शन से बच सकें।",
     ),
-    "subscriptionPlanSavePercent": m41,
-    "subscriptionPlanSaveWith": m42,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("सर्वर"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("समर्थित देश"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN प्रोटोकॉल"),
@@ -872,15 +879,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("आपकी सदस्यता फिर से सक्रिय है।"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("अपग्रेड करें"),
-    "subscriptionUpgradeCTA": m43,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7,500+ आवासीय IPs तक पहुँच के लिए",
     ),
-    "subscriptionUpgradeModalTitle": m44,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("सभी प्लान देखें"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("सत्यापन दोबारा करें"),
     "subscripton": MessageLookupByLibrary.simpleMessage("सदस्यता"),
-    "switchToLocationBtn": m45,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("सिस्टम"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("इंटरनेट को वापस पाएँ।"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("नियम और शर्तें"),
@@ -948,7 +955,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN टनल शुरू करने के लिए आपको अनुमति देनी होगी।",
     ),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("टनल सेटअप करते समय एक त्रुटि हुई"),
-    "typeDelete": m46,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("अपना फ़ीडबैक यहाँ लिखें…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN पर स्विच करें"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "Utilisent le VPN",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, one{Seule {count} appli utilise le VPN} other{Seules {count} applis utilisent le VPN}}",
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} appli utilise le VPN} other{{count} applis utilisent le VPN}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "Aucune appli sélectionnée pour l'instant, donc tout utilise le VPN.",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "Toutes les autres applis utilisent ta connexion normale et montrent ta véritable adresse IP.",
+  "splitTunnelingIncludeNote": "Les autres applis utilisent ta connexion normale et montrent ta véritable adresse IP.",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Impossible de charger tes applis",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "Nécessite Windows 11 24H2 ou ultérieur",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Uniquement {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Se reconnecter pour appliquer",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Retirer",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Rechercher des applis",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Les applis sélectionnées utilisent ta connexion normale",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "Le contenu web de certaines applis, comme WhatsApp, Teams et Outlook, utilise le VPN, que tu les sélectionnes ou non. Elles partagent Microsoft Edge WebView2.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Connexion stable",
   "@stableConnectionReason": {},
   "status": "Statut",

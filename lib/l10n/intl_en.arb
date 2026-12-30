@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "Use the VPN",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, one{Only {count} app uses the VPN} other{Only {count} apps use the VPN}}",
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} app uses the VPN} other{{count} apps use the VPN}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "No apps selected yet, so everything uses the VPN.",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "All other apps use your normal connection and show your real IP address.",
+  "splitTunnelingIncludeNote": "Other apps use your normal connection and show your real IP address.",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Couldn’t load your apps",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "Needs Windows 11 24H2 or later",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Only {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Reconnect to apply",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Remove",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Search apps",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Selected apps use your normal connection",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "Web content in some apps, such as WhatsApp, Teams and Outlook, uses the VPN whether or not you select them. They share Microsoft Edge WebView2.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Stable connection",
   "@stableConnectionReason": {},
   "status": "Status",

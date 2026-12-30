@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "VPN kullanır",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, one{Yalnızca {count} uygulama VPN kullanıyor} other{Yalnızca {count} uygulama VPN kullanıyor}}",
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} uygulama VPN kullanıyor} other{{count} uygulama VPN kullanıyor}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "Henüz uygulama seçilmedi, bu yüzden her şey VPN kullanır.",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "Diğer tüm uygulamalar normal bağlantını kullanır ve gerçek IP adresin görünür.",
+  "splitTunnelingIncludeNote": "Diğer uygulamalar normal bağlantını kullanır ve gerçek IP adresin görünür.",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Uygulama listesi yüklenemedi",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "Windows 11 24H2 veya üstü gerekir",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Yalnızca {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Uygulamak için yeniden bağlan",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Kaldır",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Uygulama ara",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Seçili uygulamalar normal bağlantını kullanır",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "WhatsApp, Teams ve Outlook gibi bazı uygulamalardaki web içeriği, uygulamaları seçsen de seçmesen de VPN kullanır. Bu uygulamalar Microsoft Edge WebView2'yi ortak kullanır.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Kararlı bağlantı",
   "@stableConnectionReason": {},
   "status": "Durum",

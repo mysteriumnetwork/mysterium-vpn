@@ -843,7 +843,7 @@
   "@splitTunnelingExclude": {},
   "splitTunnelingInclude": "使用 VPN",
   "@splitTunnelingInclude": {},
-  "splitTunnelingIncludeCount": "{count, plural, other{仅 {count} 个应用使用 VPN}}",
+  "splitTunnelingIncludeCount": "{count, plural, other{{count} 个应用使用 VPN}}",
   "@splitTunnelingIncludeCount": {
     "placeholders": {
       "count": {
@@ -853,7 +853,7 @@
   },
   "splitTunnelingIncludeNone": "尚未选择应用，因此全部使用 VPN。",
   "@splitTunnelingIncludeNone": {},
-  "splitTunnelingIncludeNote": "其他所有应用都使用你的普通连接，并会暴露你的真实 IP 地址。",
+  "splitTunnelingIncludeNote": "其他应用使用你的普通连接，并会暴露你的真实 IP 地址。",
   "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "无法加载你的应用",
   "@splitTunnelingLoadError": {},
@@ -869,12 +869,24 @@
   "@splitTunnelingNotWithOpenVpn": {},
   "splitTunnelingOldWindows": "需要 Windows 11 24H2 或更高版本",
   "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "仅 {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "重新连接以应用更改",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "移除",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "搜索应用",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "所选应用使用你的普通连接",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "WhatsApp、Teams 和 Outlook 等部分应用中的网页内容，无论是否选择这些应用，都会使用 VPN。它们共用 Microsoft Edge WebView2。",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "连接稳定",
   "@stableConnectionReason": {},
   "status": "状态",

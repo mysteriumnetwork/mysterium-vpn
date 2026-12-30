@@ -106,19 +106,21 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m39(count) => "${Intl.plural(count, other: '${count} 個のアプリが VPN を使用しません')}";
 
-  static String m40(count) => "${Intl.plural(count, other: '${count} 個のアプリだけが VPN を使用します')}";
+  static String m40(count) => "${Intl.plural(count, other: '${count} 個のアプリが VPN を使用します')}";
 
-  static String m41(percent) => "${percent}% お得";
+  static String m41(file) => "${file} のみ";
 
-  static String m42(percent, planId) => "${planId} プランで ${percent}% お得";
+  static String m42(percent) => "${percent}% お得";
 
-  static String m43(plan) => "${plan} にアップグレード";
+  static String m43(percent, planId) => "${planId} プランで ${percent}% お得";
 
-  static String m44(plan) => "${plan} プランにアップグレード";
+  static String m44(plan) => "${plan} にアップグレード";
 
-  static String m45(location) => "${location} に切り替える";
+  static String m45(plan) => "${plan} プランにアップグレード";
 
-  static String m46(word) => "${word} を入力";
+  static String m46(location) => "${location} に切り替える";
+
+  static String m47(word) => "${word} を入力";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -613,7 +615,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "アプリがまだ選択されていないため、すべて VPN を使用します。",
     ),
     "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
-      "他のアプリはすべて通常の接続を使用し、実際の IP アドレスが相手に見えます。",
+      "他のアプリは通常の接続を使用し、実際の IP アドレスが相手に見えます。",
     ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("アプリを読み込めませんでした"),
     "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("選択したアプリ"),
@@ -624,9 +626,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("アプリが見つかりません"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage("OpenVPN では利用できません"),
     "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage("Windows 11 24H2 以降が必要です"),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("再接続して適用"),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("削除"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("アプリを検索"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage("選択したアプリは通常の接続を使用します"),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "WhatsApp、Teams、Outlook など一部のアプリのウェブコンテンツは、選択してもしなくても VPN を使用します。これらのアプリは Microsoft Edge WebView2 を共有しています。",
+    ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("安定した接続"),
     "status": MessageLookupByLibrary.simpleMessage("ステータス"),
     "stayButton": MessageLookupByLibrary.simpleMessage("残る"),
@@ -719,8 +726,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "通常の家庭ユーザーのように見せることで、ストリーミングサービスにアクセスでき、VPN の検出を回避できます。",
     ),
-    "subscriptionPlanSavePercent": m41,
-    "subscriptionPlanSaveWith": m42,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("サーバー"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("対応国"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN プロトコル"),
@@ -730,15 +737,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionProcessCanceled": MessageLookupByLibrary.simpleMessage("サブスクリプションの変更が完了していません。"),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("サブスクリプションが再び有効になりました。"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("アップグレード"),
-    "subscriptionUpgradeCTA": m43,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7,500 以上の レジデンシャル IP にアクセス",
     ),
-    "subscriptionUpgradeModalTitle": m44,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("すべてのプランを見る"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("確認を再試行"),
     "subscripton": MessageLookupByLibrary.simpleMessage("サブスクリプション"),
-    "switchToLocationBtn": m45,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("システム"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("インターネットを取り戻そう。"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("利用規約"),
@@ -786,7 +793,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("インターネット接続が検出されません。"),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("VPNトンネルを開始するには許可が必要です。"),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("トンネルの設定中にエラーが発生しました"),
-    "typeDelete": m46,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("ここにフィードバックを入力…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN に切り替える"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

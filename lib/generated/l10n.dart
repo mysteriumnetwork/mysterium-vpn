@@ -452,9 +452,12 @@ class S {
     'splitTunnelingNoResults': [],
     'splitTunnelingNotWithOpenVpn': [],
     'splitTunnelingOldWindows': [],
+    'splitTunnelingOnlyFile': ['file'],
     'splitTunnelingReconnect': [],
+    'splitTunnelingRemove': [],
     'splitTunnelingSearch': [],
     'splitTunnelingToggleDesc': [],
+    'splitTunnelingWebViewNote': [],
     'stableConnectionReason': [],
     'status': [],
     'stayButton': [],
@@ -3378,12 +3381,12 @@ class S {
     return Intl.message('Use the VPN', name: 'splitTunnelingInclude', desc: '', args: []);
   }
 
-  /// `{count, plural, one{Only {count} app uses the VPN} other{Only {count} apps use the VPN}}`
+  /// `{count, plural, one{{count} app uses the VPN} other{{count} apps use the VPN}}`
   String splitTunnelingIncludeCount(num count) {
     return Intl.plural(
       count,
-      one: 'Only $count app uses the VPN',
-      other: 'Only $count apps use the VPN',
+      one: '$count app uses the VPN',
+      other: '$count apps use the VPN',
       name: 'splitTunnelingIncludeCount',
       desc: '',
       args: [count],
@@ -3400,10 +3403,10 @@ class S {
     );
   }
 
-  /// `All other apps use your normal connection and show your real IP address.`
+  /// `Other apps use your normal connection and show your real IP address.`
   String get splitTunnelingIncludeNote {
     return Intl.message(
-      'All other apps use your normal connection and show your real IP address.',
+      'Other apps use your normal connection and show your real IP address.',
       name: 'splitTunnelingIncludeNote',
       desc: '',
       args: [],
@@ -3470,9 +3473,19 @@ class S {
     );
   }
 
+  /// `Only {file}`
+  String splitTunnelingOnlyFile(String file) {
+    return Intl.message('Only $file', name: 'splitTunnelingOnlyFile', desc: '', args: [file]);
+  }
+
   /// `Reconnect to apply`
   String get splitTunnelingReconnect {
     return Intl.message('Reconnect to apply', name: 'splitTunnelingReconnect', desc: '', args: []);
+  }
+
+  /// `Remove`
+  String get splitTunnelingRemove {
+    return Intl.message('Remove', name: 'splitTunnelingRemove', desc: '', args: []);
   }
 
   /// `Search apps`
@@ -3485,6 +3498,16 @@ class S {
     return Intl.message(
       'Selected apps use your normal connection',
       name: 'splitTunnelingToggleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Web content in some apps, such as WhatsApp, Teams and Outlook, uses the VPN whether or not you select them. They share Microsoft Edge WebView2.`
+  String get splitTunnelingWebViewNote {
+    return Intl.message(
+      'Web content in some apps, such as WhatsApp, Teams and Outlook, uses the VPN whether or not you select them. They share Microsoft Edge WebView2.',
+      name: 'splitTunnelingWebViewNote',
       desc: '',
       args: [],
     );
