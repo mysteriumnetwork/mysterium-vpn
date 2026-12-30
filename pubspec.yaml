@@ -103,7 +103,7 @@ dependencies:
   wireguard_dart:
     git:
       url: https://github.com/mysteriumnetwork/wireguard_dart.git
-      ref: 0.9.21
+      ref: f564b810d921da03bd29dd6bbeabad0fda89be3b
 
 dev_dependencies:
   build: 4.0.11

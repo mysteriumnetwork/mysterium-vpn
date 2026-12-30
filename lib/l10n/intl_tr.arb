@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "Bölünmüş tünelleme",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "Uygulama ekle",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "Bu uygulama eklenemedi",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} uygulama VPN kullanmıyor} other{{count} uygulama VPN kullanmıyor}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,20 +835,58 @@
   },
   "splitTunnelingBlockNote": "Android ayarlarında “VPN'si olmayan bağlantıları engelle” açıksa seçili uygulamalar çevrimdışı kalır.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "Bölünmüş tünelleme ayarların yüzünden bağlanılamadı. Ayarları değiştir veya bölünmüş tünellemeyi kapat.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "VPN kullanmayacak uygulamaları seç",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "VPN kullanmaz",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "VPN kullanır",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} uygulama VPN kullanıyor} other{{count} uygulama VPN kullanıyor}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "Henüz uygulama seçilmedi, bu yüzden her şey VPN kullanır.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "Diğer uygulamalar normal bağlantını kullanır ve gerçek IP adresin görünür.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Uygulama listesi yüklenemedi",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "Seçili uygulamalar",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "Hangi uygulamaların VPN kullanacağını seç",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "Web sitesi adları tüm uygulamalar için VPN üzerinden aranır. VPN yanıt vermezse uygulamalar, sen bağlantıyı kesene kadar web sitelerini açamayabilir. router.lan gibi yerel adlar bulunamayabilir.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "Uygulama bulunamadı",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "OpenVPN ile kullanılamaz",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Windows 11 24H2 veya üstü gerekir",
+  "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Yalnızca {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Uygulamak için yeniden bağlan",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Kaldır",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Uygulama ara",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Seçili uygulamalar normal bağlantını kullanır",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "WhatsApp, Teams ve Outlook gibi bazı uygulamalardaki web içeriği, uygulamaları seçsen de seçmesen de VPN kullanır. Bu uygulamalar Microsoft Edge WebView2'yi ortak kullanır.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Kararlı bağlantı",
   "@stableConnectionReason": {},
   "status": "Durum",

@@ -39,4 +39,5 @@ enum StorageKeys {
   domainDiscovery,
   tunnelFingerprint,
   splitTunnelAppliedApps,
+  splitTunnelAppliedMode,
 }

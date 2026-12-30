@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "Split tunneling",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "Aggiungi app",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "Impossibile aggiungere questa app",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} app non usa la VPN} other{{count} app non usano la VPN}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,20 +835,58 @@
   },
   "splitTunnelingBlockNote": "Se “Blocca connessioni senza VPN” è attivo nelle impostazioni di Android, le app selezionate restano offline.",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "Connessione non riuscita a causa delle impostazioni di split tunneling. Modificale o disattiva lo split tunneling.",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "Scegli le app che non usano la VPN",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "Non usano la VPN",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "Usano la VPN",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} app usa la VPN} other{{count} app usano la VPN}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "Non hai ancora selezionato app, quindi tutto usa la VPN.",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "Le altre app usano la tua connessione normale e mostrano il tuo vero indirizzo IP.",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "Impossibile caricare le tue app",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "App selezionate",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "Scegli quali app usano la VPN",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "I nomi dei siti vengono cercati tramite la VPN per tutte le app. Se la VPN non risponde più, le app potrebbero non aprire i siti finché non ti disconnetti. I nomi locali come router.lan potrebbero non essere trovati.",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "Nessuna app trovata",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "Non disponibile con OpenVPN",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Richiede Windows 11 24H2 o successivo",
+  "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "Solo {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "Riconnetti per applicare",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "Rimuovi",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "Cerca app",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "Le app selezionate usano la tua connessione normale",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "I contenuti web di alcune app, come WhatsApp, Teams e Outlook, usano la VPN, che tu le selezioni o no. Queste app condividono Microsoft Edge WebView2.",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "Connessione stabile",
   "@stableConnectionReason": {},
   "status": "Stato",

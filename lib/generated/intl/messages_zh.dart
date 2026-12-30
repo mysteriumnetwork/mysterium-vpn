@@ -106,17 +106,21 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m39(count) => "${Intl.plural(count, other: '${count} 个应用不使用 VPN')}";
 
-  static String m40(percent) => "节省 ${percent}%";
+  static String m40(count) => "${Intl.plural(count, other: '${count} 个应用使用 VPN')}";
 
-  static String m41(percent, planId) => "选择 ${planId} 套餐可节省 ${percent}%";
+  static String m41(file) => "仅 ${file}";
 
-  static String m42(plan) => "升级到 ${plan}";
+  static String m42(percent) => "节省 ${percent}%";
 
-  static String m43(plan) => "升级到 ${plan} 套餐";
+  static String m43(percent, planId) => "选择 ${planId} 套餐可节省 ${percent}%";
 
-  static String m44(location) => "切换到 ${location}";
+  static String m44(plan) => "升级到 ${plan}";
 
-  static String m45(word) => "输入 ${word}";
+  static String m45(plan) => "升级到 ${plan} 套餐";
+
+  static String m46(location) => "切换到 ${location}";
+
+  static String m47(word) => "输入 ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -540,17 +544,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "skipBtn": MessageLookupByLibrary.simpleMessage("跳过"),
     "somethingWentWrong": MessageLookupByLibrary.simpleMessage("出错了。请重试！"),
     "splitTunneling": MessageLookupByLibrary.simpleMessage("拆分隧道"),
+    "splitTunnelingAdd": MessageLookupByLibrary.simpleMessage("添加应用"),
+    "splitTunnelingAddError": MessageLookupByLibrary.simpleMessage("无法添加此应用"),
     "splitTunnelingAppsCount": m39,
     "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
       "如果 Android 设置中开启了“屏蔽未使用 VPN 的所有连接”，所选应用将无法联网。",
     ),
+    "splitTunnelingConnectError": MessageLookupByLibrary.simpleMessage(
+      "由于拆分隧道设置，无法连接。请更改设置或关闭拆分隧道。",
+    ),
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage("选择不使用 VPN 的应用"),
+    "splitTunnelingExclude": MessageLookupByLibrary.simpleMessage("不使用 VPN"),
+    "splitTunnelingInclude": MessageLookupByLibrary.simpleMessage("使用 VPN"),
+    "splitTunnelingIncludeCount": m40,
+    "splitTunnelingIncludeNone": MessageLookupByLibrary.simpleMessage("尚未选择应用，因此全部使用 VPN。"),
+    "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
+      "其他应用使用你的普通连接，并会暴露你的真实 IP 地址。",
+    ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("无法加载你的应用"),
+    "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("所选应用"),
+    "splitTunnelingModesDesc": MessageLookupByLibrary.simpleMessage("选择哪些应用使用 VPN"),
+    "splitTunnelingNamesNote": MessageLookupByLibrary.simpleMessage(
+      "所有应用都通过 VPN 查询网站域名。如果 VPN 停止响应，应用可能无法打开网站，直到你断开连接。router.lan 这样的本地域名可能无法找到。",
+    ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("未找到应用"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage("不适用于 OpenVPN"),
+    "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage("需要 Windows 11 24H2 或更高版本"),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("重新连接以应用更改"),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("移除"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("搜索应用"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage("所选应用使用你的普通连接"),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "WhatsApp、Teams 和 Outlook 等部分应用中的网页内容，无论是否选择这些应用，都会使用 VPN。它们共用 Microsoft Edge WebView2。",
+    ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("连接稳定"),
     "status": MessageLookupByLibrary.simpleMessage("状态"),
     "stayButton": MessageLookupByLibrary.simpleMessage("留下"),
@@ -639,8 +666,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "让你看起来像普通家庭用户，从而访问流媒体服务并避免被检测为 VPN。",
     ),
-    "subscriptionPlanSavePercent": m40,
-    "subscriptionPlanSaveWith": m41,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("服务器"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("支持的国家/地区"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN 协议"),
@@ -650,15 +677,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionProcessCanceled": MessageLookupByLibrary.simpleMessage("你尚未完成订阅更改。"),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("你的订阅已重新激活。"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("升级"),
-    "subscriptionUpgradeCTA": m42,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "以访问 7,500+ 个住宅 IP",
     ),
-    "subscriptionUpgradeModalTitle": m43,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("查看所有套餐"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("重试验证"),
     "subscripton": MessageLookupByLibrary.simpleMessage("订阅"),
-    "switchToLocationBtn": m44,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("系统"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("夺回互联网。"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("条款和条件"),
@@ -706,7 +733,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("未检测到互联网连接。"),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("启动 VPN 隧道需要授予权限。"),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("设置隧道时发生错误"),
-    "typeDelete": m45,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("在此输入你的反馈…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("切换到 OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

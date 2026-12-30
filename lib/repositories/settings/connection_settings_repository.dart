@@ -1,4 +1,5 @@
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/services/data/storage.dart';
 
 /// Single source of truth for the user's persisted VPN connection settings.
@@ -37,15 +38,19 @@ abstract class ConnectionSettingsRepository {
 
   Future<void> setSplitTunnelEnabled({required bool value});
 
-  /// Packages picked to skip the VPN; kept while split tunneling is off.
-  Future<Set<String>> excludedApps();
+  Future<SplitTunnelMode> splitTunnelMode();
 
-  Future<void> setExcludedApps(Set<String> packages);
+  Future<void> setSplitTunnelMode(SplitTunnelMode mode);
 
-  /// What the last WireGuard or VLESS connect left out, kept across restarts like the tunnel.
-  Set<String> appliedExcludedApps();
+  /// IDs of the apps picked for [mode]; kept while it is off or another one is on.
+  Future<Set<String>> splitTunnelApps(SplitTunnelMode mode);
 
-  Future<void> setAppliedExcludedApps(Set<String> packages);
+  Future<void> setSplitTunnelApps(SplitTunnelMode mode, Set<String> ids);
+
+  /// What the last WireGuard or VLESS connect went with, kept across restarts like the tunnel.
+  AppSplit appliedSplit();
+
+  Future<void> setAppliedSplit(AppSplit split);
 }
 
 /// [ConnectionSettingsRepository] backed by [LocalDBService] (Hive) for the
@@ -118,17 +123,29 @@ class LocalConnectionSettingsRepository implements ConnectionSettingsRepository 
       _db.setSplitTunnelEnabled(value: value);
 
   @override
-  Future<Set<String>> excludedApps() async => (await _db.getSplitTunnelApps()).toSet();
+  Future<SplitTunnelMode> splitTunnelMode() => _db.getSplitTunnelMode();
 
   @override
-  Future<void> setExcludedApps(Set<String> packages) => _db.setSplitTunnelApps(packages.toList());
+  Future<void> setSplitTunnelMode(SplitTunnelMode mode) => _db.setSplitTunnelMode(mode);
 
   @override
-  Set<String> appliedExcludedApps() => {
-    ...?_prefs.getStringList(StorageKeys.splitTunnelAppliedApps.name),
-  };
+  Future<Set<String>> splitTunnelApps(SplitTunnelMode mode) async =>
+      (await _db.getSplitTunnelApps(mode)).toSet();
 
   @override
-  Future<void> setAppliedExcludedApps(Set<String> packages) =>
-      _prefs.setStringList(StorageKeys.splitTunnelAppliedApps.name, packages.toList());
+  Future<void> setSplitTunnelApps(SplitTunnelMode mode, Set<String> ids) =>
+      _db.setSplitTunnelApps(mode, ids.toList());
+
+  @override
+  AppSplit appliedSplit() => AppSplit.of(
+    SplitTunnelMode.values.asNameMap()[_prefs.getString(StorageKeys.splitTunnelAppliedMode.name)] ??
+        SplitTunnelMode.exclude,
+    _prefs.getStringList(StorageKeys.splitTunnelAppliedApps.name) ?? const [],
+  );
+
+  @override
+  Future<void> setAppliedSplit(AppSplit split) async {
+    await _prefs.setString(StorageKeys.splitTunnelAppliedMode.name, split.mode.name);
+    await _prefs.setStringList(StorageKeys.splitTunnelAppliedApps.name, split.apps);
+  }
 }

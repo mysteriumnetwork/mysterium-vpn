@@ -434,15 +434,30 @@ class S {
     'skipBtn': [],
     'somethingWentWrong': [],
     'splitTunneling': [],
+    'splitTunnelingAdd': [],
+    'splitTunnelingAddError': [],
     'splitTunnelingAppsCount': ['count'],
     'splitTunnelingBlockNote': [],
+    'splitTunnelingConnectError': [],
     'splitTunnelingDesc': [],
+    'splitTunnelingExclude': [],
+    'splitTunnelingInclude': [],
+    'splitTunnelingIncludeCount': ['count'],
+    'splitTunnelingIncludeNone': [],
+    'splitTunnelingIncludeNote': [],
     'splitTunnelingLoadError': [],
+    'splitTunnelingMode': [],
+    'splitTunnelingModesDesc': [],
+    'splitTunnelingNamesNote': [],
     'splitTunnelingNoResults': [],
     'splitTunnelingNotWithOpenVpn': [],
+    'splitTunnelingOldWindows': [],
+    'splitTunnelingOnlyFile': ['file'],
     'splitTunnelingReconnect': [],
+    'splitTunnelingRemove': [],
     'splitTunnelingSearch': [],
     'splitTunnelingToggleDesc': [],
+    'splitTunnelingWebViewNote': [],
     'stableConnectionReason': [],
     'status': [],
     'stayButton': [],
@@ -3299,6 +3314,21 @@ class S {
     return Intl.message('Split tunneling', name: 'splitTunneling', desc: '', args: []);
   }
 
+  /// `Add app`
+  String get splitTunnelingAdd {
+    return Intl.message('Add app', name: 'splitTunnelingAdd', desc: '', args: []);
+  }
+
+  /// `Couldn’t add this app`
+  String get splitTunnelingAddError {
+    return Intl.message(
+      'Couldn’t add this app',
+      name: 'splitTunnelingAddError',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count, plural, one{{count} app skips the VPN} other{{count} apps skip the VPN}}`
   String splitTunnelingAppsCount(num count) {
     return Intl.plural(
@@ -3321,6 +3351,16 @@ class S {
     );
   }
 
+  /// `Couldn’t connect because of your split tunneling settings. Change them or turn split tunneling off.`
+  String get splitTunnelingConnectError {
+    return Intl.message(
+      'Couldn’t connect because of your split tunneling settings. Change them or turn split tunneling off.',
+      name: 'splitTunnelingConnectError',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Choose apps that skip the VPN`
   String get splitTunnelingDesc {
     return Intl.message(
@@ -3331,11 +3371,78 @@ class S {
     );
   }
 
+  /// `Skip the VPN`
+  String get splitTunnelingExclude {
+    return Intl.message('Skip the VPN', name: 'splitTunnelingExclude', desc: '', args: []);
+  }
+
+  /// `Use the VPN`
+  String get splitTunnelingInclude {
+    return Intl.message('Use the VPN', name: 'splitTunnelingInclude', desc: '', args: []);
+  }
+
+  /// `{count, plural, one{{count} app uses the VPN} other{{count} apps use the VPN}}`
+  String splitTunnelingIncludeCount(num count) {
+    return Intl.plural(
+      count,
+      one: '$count app uses the VPN',
+      other: '$count apps use the VPN',
+      name: 'splitTunnelingIncludeCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No apps selected yet, so everything uses the VPN.`
+  String get splitTunnelingIncludeNone {
+    return Intl.message(
+      'No apps selected yet, so everything uses the VPN.',
+      name: 'splitTunnelingIncludeNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other apps use your normal connection and show your real IP address.`
+  String get splitTunnelingIncludeNote {
+    return Intl.message(
+      'Other apps use your normal connection and show your real IP address.',
+      name: 'splitTunnelingIncludeNote',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Couldn’t load your apps`
   String get splitTunnelingLoadError {
     return Intl.message(
       'Couldn’t load your apps',
       name: 'splitTunnelingLoadError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Selected apps`
+  String get splitTunnelingMode {
+    return Intl.message('Selected apps', name: 'splitTunnelingMode', desc: '', args: []);
+  }
+
+  /// `Choose which apps use the VPN`
+  String get splitTunnelingModesDesc {
+    return Intl.message(
+      'Choose which apps use the VPN',
+      name: 'splitTunnelingModesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Website names are looked up through the VPN for all apps. If it stops responding, apps may not open websites until you disconnect. Local names such as router.lan may not be found.`
+  String get splitTunnelingNamesNote {
+    return Intl.message(
+      'Website names are looked up through the VPN for all apps. If it stops responding, apps may not open websites until you disconnect. Local names such as router.lan may not be found.',
+      name: 'splitTunnelingNamesNote',
       desc: '',
       args: [],
     );
@@ -3356,9 +3463,29 @@ class S {
     );
   }
 
+  /// `Needs Windows 11 24H2 or later`
+  String get splitTunnelingOldWindows {
+    return Intl.message(
+      'Needs Windows 11 24H2 or later',
+      name: 'splitTunnelingOldWindows',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only {file}`
+  String splitTunnelingOnlyFile(String file) {
+    return Intl.message('Only $file', name: 'splitTunnelingOnlyFile', desc: '', args: [file]);
+  }
+
   /// `Reconnect to apply`
   String get splitTunnelingReconnect {
     return Intl.message('Reconnect to apply', name: 'splitTunnelingReconnect', desc: '', args: []);
+  }
+
+  /// `Remove`
+  String get splitTunnelingRemove {
+    return Intl.message('Remove', name: 'splitTunnelingRemove', desc: '', args: []);
   }
 
   /// `Search apps`
@@ -3371,6 +3498,16 @@ class S {
     return Intl.message(
       'Selected apps use your normal connection',
       name: 'splitTunnelingToggleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Web content in some apps, such as WhatsApp, Teams and Outlook, uses the VPN whether or not you select them. They share Microsoft Edge WebView2.`
+  String get splitTunnelingWebViewNote {
+    return Intl.message(
+      'Web content in some apps, such as WhatsApp, Teams and Outlook, uses the VPN whether or not you select them. They share Microsoft Edge WebView2.',
+      name: 'splitTunnelingWebViewNote',
       desc: '',
       args: [],
     );

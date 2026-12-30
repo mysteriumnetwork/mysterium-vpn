@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mysterium_vpn/models/app_split.dart';
 import 'package:vpn_api/vpn_api.dart';
 
 part 'vpn_config.freezed.dart';
@@ -16,8 +17,8 @@ abstract class VpnConfig with _$VpnConfig {
     String? city,
     String? type, // "wireguard", "openvpn" or "vless"
     int? uniqueIpsTtl, // seconds until a new unique IP is allowed; above 0 at the limit
-    // Packages the tunnel leaves out. For VLESS only: a WireGuard `config` names its own.
-    @Default(<String>[]) List<String> excludedApps,
+    // Not from the API: which apps the tunnel is for.
+    @Default(AppSplit.none) AppSplit split,
   }) = _VpnConfig;
 
   /// Factory to map WireguardConnectResponse to VpnConfig

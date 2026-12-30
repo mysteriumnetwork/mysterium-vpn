@@ -118,17 +118,22 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count) =>
       "${Intl.plural(count, one: '${count} uygulama VPN kullanmıyor', other: '${count} uygulama VPN kullanmıyor')}";
 
-  static String m40(percent) => "%${percent} tasarruf";
+  static String m40(count) =>
+      "${Intl.plural(count, one: '${count} uygulama VPN kullanıyor', other: '${count} uygulama VPN kullanıyor')}";
 
-  static String m41(percent, planId) => "${planId} planıyla %${percent} tasarruf";
+  static String m41(file) => "Yalnızca ${file}";
 
-  static String m42(plan) => "${plan} planına yükselt";
+  static String m42(percent) => "%${percent} tasarruf";
 
-  static String m43(plan) => "${plan} planına yükselt";
+  static String m43(percent, planId) => "${planId} planıyla %${percent} tasarruf";
 
-  static String m44(location) => "${location} konumuna geç";
+  static String m44(plan) => "${plan} planına yükselt";
 
-  static String m45(word) => "${word} yaz";
+  static String m45(plan) => "${plan} planına yükselt";
+
+  static String m46(location) => "${location} konumuna geç";
+
+  static String m47(word) => "${word} yaz";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -706,24 +711,53 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bir sorun oluştu. Lütfen tekrar dene!",
     ),
     "splitTunneling": MessageLookupByLibrary.simpleMessage("Bölünmüş tünelleme"),
+    "splitTunnelingAdd": MessageLookupByLibrary.simpleMessage("Uygulama ekle"),
+    "splitTunnelingAddError": MessageLookupByLibrary.simpleMessage("Bu uygulama eklenemedi"),
     "splitTunnelingAppsCount": m39,
     "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
       "Android ayarlarında “VPN\'si olmayan bağlantıları engelle” açıksa seçili uygulamalar çevrimdışı kalır.",
     ),
+    "splitTunnelingConnectError": MessageLookupByLibrary.simpleMessage(
+      "Bölünmüş tünelleme ayarların yüzünden bağlanılamadı. Ayarları değiştir veya bölünmüş tünellemeyi kapat.",
+    ),
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage(
       "VPN kullanmayacak uygulamaları seç",
     ),
+    "splitTunnelingExclude": MessageLookupByLibrary.simpleMessage("VPN kullanmaz"),
+    "splitTunnelingInclude": MessageLookupByLibrary.simpleMessage("VPN kullanır"),
+    "splitTunnelingIncludeCount": m40,
+    "splitTunnelingIncludeNone": MessageLookupByLibrary.simpleMessage(
+      "Henüz uygulama seçilmedi, bu yüzden her şey VPN kullanır.",
+    ),
+    "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
+      "Diğer uygulamalar normal bağlantını kullanır ve gerçek IP adresin görünür.",
+    ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("Uygulama listesi yüklenemedi"),
+    "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("Seçili uygulamalar"),
+    "splitTunnelingModesDesc": MessageLookupByLibrary.simpleMessage(
+      "Hangi uygulamaların VPN kullanacağını seç",
+    ),
+    "splitTunnelingNamesNote": MessageLookupByLibrary.simpleMessage(
+      "Web sitesi adları tüm uygulamalar için VPN üzerinden aranır. VPN yanıt vermezse uygulamalar, sen bağlantıyı kesene kadar web sitelerini açamayabilir. router.lan gibi yerel adlar bulunamayabilir.",
+    ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Uygulama bulunamadı"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
       "OpenVPN ile kullanılamaz",
     ),
+    "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
+      "Windows 11 24H2 veya üstü gerekir",
+    ),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage(
       "Uygulamak için yeniden bağlan",
     ),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("Kaldır"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Uygulama ara"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Seçili uygulamalar normal bağlantını kullanır",
+    ),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "WhatsApp, Teams ve Outlook gibi bazı uygulamalardaki web içeriği, uygulamaları seçsen de seçmesen de VPN kullanır. Bu uygulamalar Microsoft Edge WebView2\'yi ortak kullanır.",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Kararlı bağlantı"),
     "status": MessageLookupByLibrary.simpleMessage("Durum"),
@@ -837,8 +871,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Normal bir ev kullanıcısı gibi görünerek streaming hizmetlerine erişmeni ve VPN tespitinden kaçınmanı sağlar.",
     ),
-    "subscriptionPlanSavePercent": m40,
-    "subscriptionPlanSaveWith": m41,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Sunucular"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Desteklenen ülkeler",
@@ -852,17 +886,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("Aboneliğin yeniden etkin."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Yükselt"),
-    "subscriptionUpgradeCTA": m42,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7.500+ konut IP\'ye erişmek için",
     ),
-    "subscriptionUpgradeModalTitle": m43,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("Tüm planları gör"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage(
       "Doğrulamayı Yeniden Dene",
     ),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abonelik"),
-    "switchToLocationBtn": m44,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("Sistem"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("İnterneti geri al."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Şartlar ve Koşullar"),
@@ -924,7 +958,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN tünelini başlatmak için izin vermen gerekiyor.",
     ),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("Tünel kurulurken bir hata oluştu"),
-    "typeDelete": m45,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Geri bildirimini buraya yaz..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN\'e geç"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

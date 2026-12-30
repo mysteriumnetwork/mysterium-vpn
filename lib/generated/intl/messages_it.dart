@@ -118,17 +118,22 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count) =>
       "${Intl.plural(count, one: '${count} app non usa la VPN', other: '${count} app non usano la VPN')}";
 
-  static String m40(percent) => "Risparmia ${percent}%";
+  static String m40(count) =>
+      "${Intl.plural(count, one: '${count} app usa la VPN', other: '${count} app usano la VPN')}";
 
-  static String m41(percent, planId) => "Risparmia ${percent}% con un piano ${planId}";
+  static String m41(file) => "Solo ${file}";
 
-  static String m42(plan) => "Passa a ${plan}";
+  static String m42(percent) => "Risparmia ${percent}%";
 
-  static String m43(plan) => "Passa al piano ${plan}";
+  static String m43(percent, planId) => "Risparmia ${percent}% con un piano ${planId}";
 
-  static String m44(location) => "Passa a ${location}";
+  static String m44(plan) => "Passa a ${plan}";
 
-  static String m45(word) => "Digita ${word}";
+  static String m45(plan) => "Passa al piano ${plan}";
+
+  static String m46(location) => "Passa a ${location}";
+
+  static String m47(word) => "Digita ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -716,24 +721,55 @@ class MessageLookup extends MessageLookupByLibrary {
       "Qualcosa è andato storto. Riprova!",
     ),
     "splitTunneling": MessageLookupByLibrary.simpleMessage("Split tunneling"),
+    "splitTunnelingAdd": MessageLookupByLibrary.simpleMessage("Aggiungi app"),
+    "splitTunnelingAddError": MessageLookupByLibrary.simpleMessage(
+      "Impossibile aggiungere questa app",
+    ),
     "splitTunnelingAppsCount": m39,
     "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
       "Se “Blocca connessioni senza VPN” è attivo nelle impostazioni di Android, le app selezionate restano offline.",
     ),
+    "splitTunnelingConnectError": MessageLookupByLibrary.simpleMessage(
+      "Connessione non riuscita a causa delle impostazioni di split tunneling. Modificale o disattiva lo split tunneling.",
+    ),
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage(
       "Scegli le app che non usano la VPN",
     ),
+    "splitTunnelingExclude": MessageLookupByLibrary.simpleMessage("Non usano la VPN"),
+    "splitTunnelingInclude": MessageLookupByLibrary.simpleMessage("Usano la VPN"),
+    "splitTunnelingIncludeCount": m40,
+    "splitTunnelingIncludeNone": MessageLookupByLibrary.simpleMessage(
+      "Non hai ancora selezionato app, quindi tutto usa la VPN.",
+    ),
+    "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
+      "Le altre app usano la tua connessione normale e mostrano il tuo vero indirizzo IP.",
+    ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage(
       "Impossibile caricare le tue app",
+    ),
+    "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("App selezionate"),
+    "splitTunnelingModesDesc": MessageLookupByLibrary.simpleMessage(
+      "Scegli quali app usano la VPN",
+    ),
+    "splitTunnelingNamesNote": MessageLookupByLibrary.simpleMessage(
+      "I nomi dei siti vengono cercati tramite la VPN per tutte le app. Se la VPN non risponde più, le app potrebbero non aprire i siti finché non ti disconnetti. I nomi locali come router.lan potrebbero non essere trovati.",
     ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("Nessuna app trovata"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage(
       "Non disponibile con OpenVPN",
     ),
+    "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
+      "Richiede Windows 11 24H2 o successivo",
+    ),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("Riconnetti per applicare"),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("Rimuovi"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("Cerca app"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "Le app selezionate usano la tua connessione normale",
+    ),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "I contenuti web di alcune app, come WhatsApp, Teams e Outlook, usano la VPN, che tu le selezioni o no. Queste app condividono Microsoft Edge WebView2.",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("Connessione stabile"),
     "status": MessageLookupByLibrary.simpleMessage("Stato"),
@@ -851,8 +887,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Appari come un normale utente domestico, così puoi accedere ai servizi di streaming ed evitare il rilevamento della VPN.",
     ),
-    "subscriptionPlanSavePercent": m40,
-    "subscriptionPlanSaveWith": m41,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Server"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("Paesi supportati"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("Protocollo VPN"),
@@ -866,15 +902,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Il tuo abbonamento è di nuovo attivo.",
     ),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Aggiorna"),
-    "subscriptionUpgradeCTA": m42,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "per accedere a oltre 7.500 IP residenziali",
     ),
-    "subscriptionUpgradeModalTitle": m43,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("Vedi tutti i piani"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("Riprova la verifica"),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abbonamento"),
-    "switchToLocationBtn": m44,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("Sistema"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("Riprenditi internet."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Termini e Condizioni"),
@@ -942,7 +978,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Si è verificato un errore durante la configurazione del tunnel",
     ),
-    "typeDelete": m45,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Scrivi qui il tuo feedback..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Passa a OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

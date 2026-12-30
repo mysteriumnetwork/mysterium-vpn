@@ -156,11 +156,33 @@ class LocalDBService implements ResidentialEducationStorage {
     await _saveUserData(userData);
   }
 
-  Future<List<String>> getSplitTunnelApps() async => (await _loadUserData()).splitTunnelApps;
+  Future<SplitTunnelMode> getSplitTunnelMode() async => (await _loadUserData()).splitTunnelIncludes
+      ? SplitTunnelMode.include
+      : SplitTunnelMode.exclude;
 
-  Future<void> setSplitTunnelApps(List<String> packages) async {
+  Future<void> setSplitTunnelMode(SplitTunnelMode mode) async {
     final userData = await _loadUserData();
-    userData.splitTunnelApps = packages;
+    userData.splitTunnelIncludes = mode == SplitTunnelMode.include;
+
+    await _saveUserData(userData);
+  }
+
+  Future<List<String>> getSplitTunnelApps(SplitTunnelMode mode) async {
+    final userData = await _loadUserData();
+    return switch (mode) {
+      SplitTunnelMode.exclude => userData.splitTunnelApps,
+      SplitTunnelMode.include => userData.splitTunnelIncludedApps,
+    };
+  }
+
+  Future<void> setSplitTunnelApps(SplitTunnelMode mode, List<String> ids) async {
+    final userData = await _loadUserData();
+    switch (mode) {
+      case SplitTunnelMode.exclude:
+        userData.splitTunnelApps = ids;
+      case SplitTunnelMode.include:
+        userData.splitTunnelIncludedApps = ids;
+    }
 
     await _saveUserData(userData);
   }

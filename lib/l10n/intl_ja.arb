@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "スプリットトンネリング",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "アプリを追加",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "このアプリを追加できませんでした",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, other{{count} 個のアプリが VPN を使用しません}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,20 +835,58 @@
   },
   "splitTunnelingBlockNote": "Android の設定で「VPN 以外の接続のブロック」がオンの場合、選択したアプリはオフラインになります。",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "スプリットトンネリングの設定が原因で接続できませんでした。設定を変更するか、スプリットトンネリングをオフにしてください。",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "VPN を使わないアプリを選択",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "VPN を使わない",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "VPN を使う",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, other{{count} 個のアプリが VPN を使用します}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "アプリがまだ選択されていないため、すべて VPN を使用します。",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "他のアプリは通常の接続を使用し、実際の IP アドレスが相手に見えます。",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "アプリを読み込めませんでした",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "選択したアプリ",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "どのアプリが VPN を使うかを選択",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "サイトの名前解決は、すべてのアプリで VPN を経由します。VPN が応答しなくなると、切断するまでアプリでサイトを開けないことがあります。router.lan のようなローカルの名前は見つからないことがあります。",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "アプリが見つかりません",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "OpenVPN では利用できません",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Windows 11 24H2 以降が必要です",
+  "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "{file} のみ",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "再接続して適用",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "削除",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "アプリを検索",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "選択したアプリは通常の接続を使用します",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "WhatsApp、Teams、Outlook など一部のアプリのウェブコンテンツは、選択してもしなくても VPN を使用します。これらのアプリは Microsoft Edge WebView2 を共有しています。",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "安定した接続",
   "@stableConnectionReason": {},
   "status": "ステータス",

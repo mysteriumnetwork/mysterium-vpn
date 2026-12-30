@@ -8,6 +8,14 @@ import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
+/// Why this system or the selected protocol cannot do it; null if they can.
+String? splitTunnelLock(SplitTunnelStore store) => switch (store) {
+  SplitTunnelStore(isProtocolSupported: true) => null,
+  SplitTunnelStore(platform: SplitTunnelPlatform.oldWindows) => S.current.splitTunnelingOldWindows,
+  SplitTunnelStore(protocol: ProtocolType.openvpn) => S.current.splitTunnelingNotWithOpenVpn,
+  _ => S.current.notAvailableMsg,
+};
+
 /// Opens the split tunneling page from the connection settings.
 class SplitTunnelCard extends ConsumerWidget {
   const SplitTunnelCard({required this.position, super.key});
@@ -42,14 +50,20 @@ class SplitTunnelCard extends ConsumerWidget {
   }
 
   static String _subtitle(SplitTunnelStore store, {required bool connected}) {
-    if (!store.isProtocolSupported) {
-      return S.current.splitTunnelingNotWithOpenVpn;
+    if (splitTunnelLock(store) case final reason?) {
+      return reason;
     }
     // The picks do not describe the running tunnel yet.
     if (connected && store.needsReconnect) {
       return S.current.splitTunnelingReconnect;
     }
     final count = store.enabled ? store.selectedInstalled.length : 0;
-    return count == 0 ? S.current.splitTunnelingDesc : S.current.splitTunnelingAppsCount(count);
+    if (count == 0) {
+      return store.hasModes ? S.current.splitTunnelingModesDesc : S.current.splitTunnelingDesc;
+    }
+    return switch (store.mode) {
+      SplitTunnelMode.exclude => S.current.splitTunnelingAppsCount(count),
+      SplitTunnelMode.include => S.current.splitTunnelingIncludeCount(count),
+    };
   }
 }

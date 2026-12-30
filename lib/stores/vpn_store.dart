@@ -1315,10 +1315,18 @@ abstract class _VpnStore extends VpnGuard with Store {
       ConnectionRequest(location: location, intent: intent).requiresCluster &&
       !_measuredRegions.containsKey(location?.ipType ?? IPType.datacenter);
 
-  /// The resolver and the excluded apps are part of it: a VLESS URI carries neither.
+  /// The resolver and the split are part of it: a VLESS URI carries neither.
   String _fingerprint(VpnConfig config, String dnsAddress) => sha256
       .convert(
-        utf8.encode([config.type, dnsAddress, config.config, ...config.excludedApps].join('\n')),
+        utf8.encode(
+          [
+            config.type,
+            dnsAddress,
+            config.config,
+            if (config.split.apps.isNotEmpty) config.split.mode.name,
+            ...config.split.apps,
+          ].join('\n'),
+        ),
       )
       .toString();
 
@@ -1490,11 +1498,8 @@ abstract class _VpnStore extends VpnGuard with Store {
     // A connect can fail after the platform took the config, so the old one no longer holds.
     _forgetTunnel();
     _tunnelWasUp = false;
-    Future<void> connect() => _vpnRepository.connect(
-      config: config.config,
-      dnsAddress: dnsAddress,
-      excludedApps: config.excludedApps,
-    );
+    Future<void> connect() =>
+        _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress, split: config.split);
     _pendingConnect = Object();
     // Only a switch that began on a live tunnel can be faulted.
     await (_switch == null

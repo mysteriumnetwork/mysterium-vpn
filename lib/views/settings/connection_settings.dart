@@ -121,8 +121,12 @@ class ConnectionSettings extends HookConsumerWidget {
           ),
         );
 
-        // Kill switch — supported only by the WireGuard tunnel, always on.
-        if (vpnProtocolStore.protocol == ProtocolType.wireguard) {
+        // Kill switch — supported only by the WireGuard tunnel, always on where it is.
+        if (vpnProtocolStore.protocol == ProtocolType.wireguard &&
+            splitTunnelStore.keepsKillSwitch(
+              // Unlike `isConnected` also while the next config is fetched, with the tunnel still up.
+              connected: vpnStore.vpnStatus != VpnConnectionStatus.disconnected,
+            )) {
           builders.add(
             (pos) => SettingsCard(
               title: S.current.killSwitch,

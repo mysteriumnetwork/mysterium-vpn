@@ -20,6 +20,7 @@ export 'redirect_source.dart';
 export 'review_destination.dart';
 export 'routes.dart';
 export 'setting_category.dart';
+export 'split_tunnel.dart';
 export 'storage_keys.dart';
 export 'store_state.dart';
 export 'subscription_management_mode.dart';

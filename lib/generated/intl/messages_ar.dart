@@ -117,17 +117,22 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count) =>
       "${Intl.plural(count, zero: 'لا تطبيقات تتجاوز VPN', one: 'تطبيق واحد يتجاوز VPN', two: 'تطبيقان يتجاوزان VPN', few: '${count} تطبيقات تتجاوز VPN', many: '${count} تطبيقًا يتجاوز VPN', other: '${count} تطبيق يتجاوز VPN')}";
 
-  static String m40(percent) => "وفّر ${percent}%";
+  static String m40(count) =>
+      "${Intl.plural(count, zero: 'لا تطبيقات تستخدم VPN', one: 'تطبيق واحد يستخدم VPN', two: 'تطبيقان يستخدمان VPN', few: '${count} تطبيقات تستخدم VPN', many: '${count} تطبيقًا يستخدم VPN', other: '${count} تطبيق يستخدم VPN')}";
 
-  static String m41(percent, planId) => "وفّر ${percent}% مع خطة ${planId}";
+  static String m41(file) => "${file} فقط";
 
-  static String m42(plan) => "الترقية إلى ${plan}";
+  static String m42(percent) => "وفّر ${percent}%";
 
-  static String m43(plan) => "الترقية إلى خطة ${plan}";
+  static String m43(percent, planId) => "وفّر ${percent}% مع خطة ${planId}";
 
-  static String m44(location) => "التبديل إلى ${location}";
+  static String m44(plan) => "الترقية إلى ${plan}";
 
-  static String m45(word) => "اكتب ${word}";
+  static String m45(plan) => "الترقية إلى خطة ${plan}";
+
+  static String m46(location) => "التبديل إلى ${location}";
+
+  static String m47(word) => "اكتب ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -681,18 +686,47 @@ class MessageLookup extends MessageLookupByLibrary {
       "حدث خطأ ما. يُرجى المحاولة مرة أخرى!",
     ),
     "splitTunneling": MessageLookupByLibrary.simpleMessage("تقسيم النفق"),
+    "splitTunnelingAdd": MessageLookupByLibrary.simpleMessage("إضافة تطبيق"),
+    "splitTunnelingAddError": MessageLookupByLibrary.simpleMessage("تعذّرت إضافة هذا التطبيق"),
     "splitTunnelingAppsCount": m39,
     "splitTunnelingBlockNote": MessageLookupByLibrary.simpleMessage(
       "إذا كان خيار “حظر أي اتصالات بدون شبكة افتراضية خاصة” مفعّلًا في إعدادات Android، فستبقى التطبيقات المحددة بلا اتصال.",
     ),
+    "splitTunnelingConnectError": MessageLookupByLibrary.simpleMessage(
+      "تعذّر الاتصال بسبب إعدادات تقسيم النفق. غيّرها أو أوقف تقسيم النفق.",
+    ),
     "splitTunnelingDesc": MessageLookupByLibrary.simpleMessage("اختر التطبيقات التي تتجاوز VPN"),
+    "splitTunnelingExclude": MessageLookupByLibrary.simpleMessage("تتجاوز VPN"),
+    "splitTunnelingInclude": MessageLookupByLibrary.simpleMessage("تستخدم VPN"),
+    "splitTunnelingIncludeCount": m40,
+    "splitTunnelingIncludeNone": MessageLookupByLibrary.simpleMessage(
+      "لم يتم تحديد أي تطبيقات بعد، لذا فإن كل شيء يستخدم VPN.",
+    ),
+    "splitTunnelingIncludeNote": MessageLookupByLibrary.simpleMessage(
+      "تستخدم التطبيقات الأخرى اتصالك العادي وتُظهر عنوان IP الحقيقي الخاص بك.",
+    ),
     "splitTunnelingLoadError": MessageLookupByLibrary.simpleMessage("تعذّر تحميل تطبيقاتك"),
+    "splitTunnelingMode": MessageLookupByLibrary.simpleMessage("التطبيقات المحددة"),
+    "splitTunnelingModesDesc": MessageLookupByLibrary.simpleMessage(
+      "اختر أيّ التطبيقات تستخدم VPN",
+    ),
+    "splitTunnelingNamesNote": MessageLookupByLibrary.simpleMessage(
+      "يتم البحث عن أسماء مواقع الويب عبر VPN لكل التطبيقات. إذا توقف VPN عن الاستجابة، فقد لا تفتح التطبيقات المواقع إلا بعد قطع الاتصال. وقد لا يُعثر على الأسماء المحلية مثل router.lan.",
+    ),
     "splitTunnelingNoResults": MessageLookupByLibrary.simpleMessage("لم يتم العثور على تطبيقات"),
     "splitTunnelingNotWithOpenVpn": MessageLookupByLibrary.simpleMessage("غير متاح مع OpenVPN"),
+    "splitTunnelingOldWindows": MessageLookupByLibrary.simpleMessage(
+      "يتطلب Windows 11 24H2 أو أحدث",
+    ),
+    "splitTunnelingOnlyFile": m41,
     "splitTunnelingReconnect": MessageLookupByLibrary.simpleMessage("أعد الاتصال لتطبيق التغييرات"),
+    "splitTunnelingRemove": MessageLookupByLibrary.simpleMessage("إزالة"),
     "splitTunnelingSearch": MessageLookupByLibrary.simpleMessage("ابحث عن تطبيقات"),
     "splitTunnelingToggleDesc": MessageLookupByLibrary.simpleMessage(
       "تستخدم التطبيقات المحددة اتصالك العادي",
+    ),
+    "splitTunnelingWebViewNote": MessageLookupByLibrary.simpleMessage(
+      "يستخدم محتوى الويب في بعض التطبيقات، مثل WhatsApp وTeams وOutlook، شبكة VPN سواء حددتها أم لا. تتشارك هذه التطبيقات Microsoft Edge WebView2.",
     ),
     "stableConnectionReason": MessageLookupByLibrary.simpleMessage("اتصال مستقر"),
     "status": MessageLookupByLibrary.simpleMessage("الحالة"),
@@ -798,8 +832,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "اظهر كمستخدم منزلي عادي، مما يتيح لك الوصول إلى خدمات البث وتجنّب اكتشاف VPN.",
     ),
-    "subscriptionPlanSavePercent": m40,
-    "subscriptionPlanSaveWith": m41,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("الخوادم"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("الدول المدعومة"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("بروتوكول VPN"),
@@ -811,15 +845,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("اشتراكك نشط مرة أخرى."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("ترقية"),
-    "subscriptionUpgradeCTA": m42,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "للوصول إلى أكثر من 7,500 عنوان IP سكني",
     ),
-    "subscriptionUpgradeModalTitle": m43,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("عرض جميع الخطط"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("إعادة محاولة التحقق"),
     "subscripton": MessageLookupByLibrary.simpleMessage("الاشتراك"),
-    "switchToLocationBtn": m44,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("النظام"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("استعد الإنترنت."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("الأحكام والشروط"),
@@ -875,7 +909,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("لم يتم اكتشاف اتصال بالإنترنت."),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("يجب منح الإذن لبدء نفق VPN."),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("حدث خطأ أثناء إعداد النفق"),
-    "typeDelete": m45,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("اكتب ملاحظاتك هنا..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("التبديل إلى OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

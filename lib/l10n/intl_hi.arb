@@ -821,6 +821,10 @@
   "@somethingWentWrong": {},
   "splitTunneling": "स्प्लिट टनलिंग",
   "@splitTunneling": {},
+  "splitTunnelingAdd": "ऐप जोड़ें",
+  "@splitTunnelingAdd": {},
+  "splitTunnelingAddError": "यह ऐप नहीं जोड़ा जा सका",
+  "@splitTunnelingAddError": {},
   "splitTunnelingAppsCount": "{count, plural, one{{count} ऐप VPN का इस्तेमाल नहीं करता} other{{count} ऐप VPN का इस्तेमाल नहीं करते}}",
   "@splitTunnelingAppsCount": {
     "placeholders": {
@@ -831,20 +835,58 @@
   },
   "splitTunnelingBlockNote": "अगर Android सेटिंग में “बिना VPN वाले कनेक्शन ब्लॉक करें” चालू है, तो चुने गए ऐप ऑफ़लाइन हो जाते हैं।",
   "@splitTunnelingBlockNote": {},
+  "splitTunnelingConnectError": "आपकी स्प्लिट टनलिंग सेटिंग्स की वजह से कनेक्ट नहीं हो सका। इन्हें बदलें या स्प्लिट टनलिंग बंद करें।",
+  "@splitTunnelingConnectError": {},
   "splitTunnelingDesc": "VPN का इस्तेमाल न करने वाले ऐप चुनें",
   "@splitTunnelingDesc": {},
+  "splitTunnelingExclude": "VPN का इस्तेमाल नहीं करते",
+  "@splitTunnelingExclude": {},
+  "splitTunnelingInclude": "VPN का इस्तेमाल करते हैं",
+  "@splitTunnelingInclude": {},
+  "splitTunnelingIncludeCount": "{count, plural, one{{count} ऐप VPN का इस्तेमाल करता है} other{{count} ऐप VPN का इस्तेमाल करते हैं}}",
+  "@splitTunnelingIncludeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "splitTunnelingIncludeNone": "अभी कोई ऐप नहीं चुना गया है, इसलिए सब कुछ VPN का इस्तेमाल करता है।",
+  "@splitTunnelingIncludeNone": {},
+  "splitTunnelingIncludeNote": "दूसरे ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं और आपका असली IP पता दिखाते हैं।",
+  "@splitTunnelingIncludeNote": {},
   "splitTunnelingLoadError": "आपके ऐप लोड नहीं हो सके",
   "@splitTunnelingLoadError": {},
+  "splitTunnelingMode": "चुने गए ऐप",
+  "@splitTunnelingMode": {},
+  "splitTunnelingModesDesc": "चुनें कि कौन से ऐप VPN का इस्तेमाल करें",
+  "@splitTunnelingModesDesc": {},
+  "splitTunnelingNamesNote": "सभी ऐप के लिए वेबसाइटों के नाम VPN के ज़रिए खोजे जाते हैं। अगर VPN जवाब देना बंद कर दे, तो आपके डिस्कनेक्ट करने तक ऐप शायद वेबसाइटें न खोल पाएँ। router.lan जैसे लोकल नाम शायद न मिलें।",
+  "@splitTunnelingNamesNote": {},
   "splitTunnelingNoResults": "कोई ऐप नहीं मिला",
   "@splitTunnelingNoResults": {},
   "splitTunnelingNotWithOpenVpn": "OpenVPN के साथ उपलब्ध नहीं",
   "@splitTunnelingNotWithOpenVpn": {},
+  "splitTunnelingOldWindows": "Windows 11 24H2 या उसके बाद का वर्शन चाहिए",
+  "@splitTunnelingOldWindows": {},
+  "splitTunnelingOnlyFile": "सिर्फ़ {file}",
+  "@splitTunnelingOnlyFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
   "splitTunnelingReconnect": "लागू करने के लिए फिर से कनेक्ट करें",
   "@splitTunnelingReconnect": {},
+  "splitTunnelingRemove": "हटाएँ",
+  "@splitTunnelingRemove": {},
   "splitTunnelingSearch": "ऐप खोजें",
   "@splitTunnelingSearch": {},
   "splitTunnelingToggleDesc": "चुने गए ऐप आपके सामान्य कनेक्शन का इस्तेमाल करते हैं",
   "@splitTunnelingToggleDesc": {},
+  "splitTunnelingWebViewNote": "WhatsApp, Teams और Outlook जैसे कुछ ऐप का वेब कॉन्टेंट VPN का इस्तेमाल करता है, चाहे आप उन्हें चुनें या नहीं। ये ऐप Microsoft Edge WebView2 साझा करते हैं।",
+  "@splitTunnelingWebViewNote": {},
   "stableConnectionReason": "स्थिर कनेक्शन",
   "@stableConnectionReason": {},
   "status": "स्थिति",

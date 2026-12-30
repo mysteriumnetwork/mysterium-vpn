@@ -345,13 +345,22 @@ void main() {
       expect((await entry).message, AnalyticsEvent.tunnelPermissionDeclined.formattedName);
     });
 
-    test('logSplitTunnelToggled carries the state and a count', () async {
+    test('logSplitTunnelToggled carries the state, the mode and a count', () async {
       final entry = nextLog();
-      await store.logSplitTunnelToggled(enabled: true, appCount: 2);
+      await store.logSplitTunnelToggled(enabled: true, mode: SplitTunnelMode.include, appCount: 2);
 
       final log = await entry;
       expect(log.message, AnalyticsEvent.splitTunnelToggled.formattedName);
-      expect(log.params, {'enabled': true, 'app_count': 2});
+      expect(log.params, {'enabled': true, 'mode': 'include', 'app_count': 2});
+    });
+
+    test('logSplitTunnelModeChanged carries the mode', () async {
+      final entry = nextLog();
+      await store.logSplitTunnelModeChanged(SplitTunnelMode.exclude);
+
+      final log = await entry;
+      expect(log.message, AnalyticsEvent.splitTunnelModeChanged.formattedName);
+      expect(log.params, {'mode': 'exclude'});
     });
 
     test('logTunnelSetupSucceeded carries the trigger', () async {

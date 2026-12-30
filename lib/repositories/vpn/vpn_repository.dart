@@ -9,12 +9,11 @@ abstract class VpnRepository {
   /// blockers steer. Protocols whose server-issued config already carries it
   /// ignore the argument.
   ///
-  /// [excludedApps] are the packages the tunnel leaves out. Only VLESS takes them:
-  /// a WireGuard config names its own, and OpenVPN leaves none out.
+  /// [split] says which apps the tunnel is for. OpenVPN ignores it.
   Future<void> connect({
     required String config,
     String? dnsAddress,
-    List<String> excludedApps = const [],
+    AppSplit split = AppSplit.none,
   });
   Future<bool> disconnect();
   Future<bool> isTunnelConfigured();

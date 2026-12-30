@@ -224,6 +224,14 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.splitTunnelingEnabled,
     name: 'RemoteConfigStoreBase.splitTunnelingEnabled',
   )).value;
+  Computed<bool>? _$splitTunnelingWindowsEnabledComputed;
+
+  @override
+  bool get splitTunnelingWindowsEnabled =>
+      (_$splitTunnelingWindowsEnabledComputed ??= Computed<bool>(
+        () => super.splitTunnelingWindowsEnabled,
+        name: 'RemoteConfigStoreBase.splitTunnelingWindowsEnabled',
+      )).value;
   Computed<int>? _$newsCenterRefreshIntervalMinutesComputed;
 
   @override
@@ -475,6 +483,7 @@ pushNotificationsEnabled: ${pushNotificationsEnabled},
 notifierEnabled: ${notifierEnabled},
 switchThroughTunnelEnabled: ${switchThroughTunnelEnabled},
 splitTunnelingEnabled: ${splitTunnelingEnabled},
+splitTunnelingWindowsEnabled: ${splitTunnelingWindowsEnabled},
 newsCenterRefreshIntervalMinutes: ${newsCenterRefreshIntervalMinutes},
 tunnelHealthConfig: ${tunnelHealthConfig},
 locationsRefreshButtonEnabled: ${locationsRefreshButtonEnabled},

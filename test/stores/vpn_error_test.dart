@@ -69,6 +69,15 @@ void main() {
     );
   });
 
+  test('a refused split has an error of its own', () {
+    expectFailure(
+      SplitTunnelRefusedException('no split on this machine'),
+      code: 1111,
+      label: 'splitTunnelRefused',
+      type: VpnErrorType.splitTunnelRefused,
+    );
+  });
+
   test('an unavailable location shows no error of its own', () {
     expectFailure(
       const UnavailableLocationException(_france),

@@ -16,6 +16,13 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     () => super.isAvailable,
     name: '_SplitTunnelStore.isAvailable',
   )).value;
+  Computed<ProtocolType>? _$protocolComputed;
+
+  @override
+  ProtocolType get protocol => (_$protocolComputed ??= Computed<ProtocolType>(
+    () => super.protocol,
+    name: '_SplitTunnelStore.protocol',
+  )).value;
   Computed<bool>? _$isProtocolSupportedComputed;
 
   @override
@@ -28,12 +35,33 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
   @override
   bool get isOn =>
       (_$isOnComputed ??= Computed<bool>(() => super.isOn, name: '_SplitTunnelStore.isOn')).value;
+  Computed<Set<String>>? _$selectedComputed;
+
+  @override
+  Set<String> get selected => (_$selectedComputed ??= Computed<Set<String>>(
+    () => super.selected,
+    name: '_SplitTunnelStore.selected',
+  )).value;
   Computed<Set<String>>? _$selectedInstalledComputed;
 
   @override
   Set<String> get selectedInstalled => (_$selectedInstalledComputed ??= Computed<Set<String>>(
     () => super.selectedInstalled,
     name: '_SplitTunnelStore.selectedInstalled',
+  )).value;
+  Computed<List<InstalledApp>?>? _$appsComputed;
+
+  @override
+  List<InstalledApp>? get apps => (_$appsComputed ??= Computed<List<InstalledApp>?>(
+    () => super.apps,
+    name: '_SplitTunnelStore.apps',
+  )).value;
+  Computed<AppSplit>? _$_wantedComputed;
+
+  @override
+  AppSplit get _wanted => (_$_wantedComputed ??= Computed<AppSplit>(
+    () => super._wanted,
+    name: '_SplitTunnelStore._wanted',
   )).value;
   Computed<bool>? _$needsReconnectComputed;
 
@@ -77,54 +105,82 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     });
   }
 
-  late final _$_selectedAtom = Atom(name: '_SplitTunnelStore._selected', context: context);
+  late final _$_modeAtom = Atom(name: '_SplitTunnelStore._mode', context: context);
 
-  Set<String> get selected {
-    _$_selectedAtom.reportRead();
-    return super._selected;
+  SplitTunnelMode get mode {
+    _$_modeAtom.reportRead();
+    return super._mode;
   }
 
   @override
-  Set<String> get _selected => selected;
+  SplitTunnelMode get _mode => mode;
 
   @override
-  set _selected(Set<String> value) {
-    _$_selectedAtom.reportWrite(value, super._selected, () {
-      super._selected = value;
+  set _mode(SplitTunnelMode value) {
+    _$_modeAtom.reportWrite(value, super._mode, () {
+      super._mode = value;
     });
   }
 
-  late final _$_uninstalledAtom = Atom(name: '_SplitTunnelStore._uninstalled', context: context);
+  late final _$_picksAtom = Atom(name: '_SplitTunnelStore._picks', context: context);
 
-  Set<String> get uninstalled {
-    _$_uninstalledAtom.reportRead();
-    return super._uninstalled;
+  @override
+  Map<SplitTunnelMode, Set<String>> get _picks {
+    _$_picksAtom.reportRead();
+    return super._picks;
   }
 
   @override
-  Set<String> get _uninstalled => uninstalled;
+  set _picks(Map<SplitTunnelMode, Set<String>> value) {
+    _$_picksAtom.reportWrite(value, super._picks, () {
+      super._picks = value;
+    });
+  }
+
+  late final _$_programsAtom = Atom(name: '_SplitTunnelStore._programs', context: context);
 
   @override
-  set _uninstalled(Set<String> value) {
-    _$_uninstalledAtom.reportWrite(value, super._uninstalled, () {
-      super._uninstalled = value;
+  Map<String, List<String>>? get _programs {
+    _$_programsAtom.reportRead();
+    return super._programs;
+  }
+
+  @override
+  set _programs(Map<String, List<String>>? value) {
+    _$_programsAtom.reportWrite(value, super._programs, () {
+      super._programs = value;
+    });
+  }
+
+  late final _$_checkFailedAtom = Atom(name: '_SplitTunnelStore._checkFailed', context: context);
+
+  @override
+  bool get _checkFailed {
+    _$_checkFailedAtom.reportRead();
+    return super._checkFailed;
+  }
+
+  @override
+  set _checkFailed(bool value) {
+    _$_checkFailedAtom.reportWrite(value, super._checkFailed, () {
+      super._checkFailed = value;
     });
   }
 
   late final _$_appliedAtom = Atom(name: '_SplitTunnelStore._applied', context: context);
 
-  Set<String> get applied {
+  AppSplit get applied {
     _$_appliedAtom.reportRead();
     return super._applied;
   }
 
   @override
-  Set<String> get _applied => applied;
+  AppSplit get _applied => applied;
 
   bool __appliedIsInitialized = false;
 
   @override
-  set _applied(Set<String> value) {
+  set _applied(AppSplit value) {
     _$_appliedAtom.reportWrite(value, __appliedIsInitialized ? super._applied : null, () {
       super._applied = value;
       __appliedIsInitialized = true;
@@ -172,11 +228,25 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     return _$setEnabledAsyncAction.run(() => super.setEnabled(value: value));
   }
 
+  late final _$setModeAsyncAction = AsyncAction('_SplitTunnelStore.setMode', context: context);
+
+  @override
+  Future<void> setMode(SplitTunnelMode mode) {
+    return _$setModeAsyncAction.run(() => super.setMode(mode));
+  }
+
   late final _$toggleAppAsyncAction = AsyncAction('_SplitTunnelStore.toggleApp', context: context);
 
   @override
-  Future<void> toggleApp(String packageName) {
-    return _$toggleAppAsyncAction.run(() => super.toggleApp(packageName));
+  Future<void> toggleApp(String id) {
+    return _$toggleAppAsyncAction.run(() => super.toggleApp(id));
+  }
+
+  late final _$addAppAsyncAction = AsyncAction('_SplitTunnelStore.addApp', context: context);
+
+  @override
+  Future<bool?> addApp() {
+    return _$addAppAsyncAction.run(() => super.addApp());
   }
 
   late final _$loadAppsAsyncAction = AsyncAction('_SplitTunnelStore.loadApps', context: context);
@@ -186,14 +256,21 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     return _$loadAppsAsyncAction.run(() => super.loadApps());
   }
 
-  late final _$_checkInstalledAsyncAction = AsyncAction(
-    '_SplitTunnelStore._checkInstalled',
+  late final _$_loadAppsAsyncAction = AsyncAction('_SplitTunnelStore._loadApps', context: context);
+
+  @override
+  Future<List<InstalledApp>> _loadApps() {
+    return _$_loadAppsAsyncAction.run(() => super._loadApps());
+  }
+
+  late final _$_checkPicksAsyncAction = AsyncAction(
+    '_SplitTunnelStore._checkPicks',
     context: context,
   );
 
   @override
-  Future<Set<String>> _checkInstalled() {
-    return _$_checkInstalledAsyncAction.run(() => super._checkInstalled());
+  Future<void> _checkPicks() {
+    return _$_checkPicksAsyncAction.run(() => super._checkPicks());
   }
 
   late final _$_SplitTunnelStoreActionController = ActionController(
@@ -202,12 +279,12 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
   );
 
   @override
-  void onTunnelStart(List<String> packages) {
+  void onTunnelStart(AppSplit split) {
     final _$actionInfo = _$_SplitTunnelStoreActionController.startAction(
       name: '_SplitTunnelStore.onTunnelStart',
     );
     try {
-      return super.onTunnelStart(packages);
+      return super.onTunnelStart(split);
     } finally {
       _$_SplitTunnelStoreActionController.endAction(_$actionInfo);
     }
@@ -217,9 +294,12 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
   String toString() {
     return '''
 isAvailable: ${isAvailable},
+protocol: ${protocol},
 isProtocolSupported: ${isProtocolSupported},
 isOn: ${isOn},
+selected: ${selected},
 selectedInstalled: ${selectedInstalled},
+apps: ${apps},
 needsReconnect: ${needsReconnect}
     ''';
   }
