@@ -792,6 +792,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// swapped on protocol change, so no selection logic is duplicated here.
   Future<TunnelStats?> tunnelStatistics() => _vpnRepository.tunnelStatistics();
 
+  /// Whether the system lets the active protocol set up a tunnel. Never prompts.
+  Future<bool> isTunnelConfigured() => _vpnRepository.isTunnelConfigured();
+
   Future<VpnConnectionStatus> checkTunnelStatus() async {
     try {
       return await _vpnRepository.currentStatus().timeout(_engineStartDeadline);

@@ -58,74 +58,80 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(couponCode) => "${couponCode} panoya kopyalandı!";
 
-  static String m15(email) => "${email} adresine bir e-posta gönderdik";
+  static String m15(version) => "${version} güncel";
 
-  static String m16(email) => "“${email}” ile ödeme yaptığın bir aboneliğin zaten olabilir";
+  static String m16(version) => "${version} yüklü, daha yeni bir sürüm var";
 
-  static String m17(count, price) =>
+  static String m17(ms) => "${ms} ms";
+
+  static String m18(email) => "${email} adresine bir e-posta gönderdik";
+
+  static String m19(email) => "“${email}” ile ödeme yaptığın bir aboneliğin zaten olabilir";
+
+  static String m20(count, price) =>
       "${Intl.plural(count, zero: 'Planını ${price} karşılığında ${count} gün uzat', one: 'Planını ${price} karşılığında ${count} gün uzat', other: 'Planını ${price} karşılığında ${count} gün uzat')}";
 
-  static String m18(errorCode) => "Bağlanılamadı. Lütfen tekrar dene [hata: ${errorCode}]";
+  static String m21(errorCode) => "Bağlanılamadı. Lütfen tekrar dene [hata: ${errorCode}]";
 
-  static String m19(plan) => "${plan} al";
+  static String m22(plan) => "${plan} al";
 
-  static String m20(plan) => "${plan} planını al";
+  static String m23(plan) => "${plan} planını al";
 
-  static String m21(count) => "IP havuzu: ${count}";
+  static String m24(count) => "IP havuzu: ${count}";
 
-  static String m22(location) =>
+  static String m25(location) =>
       "${location} içinde alternatif IP yok. Bir dahaki sefere farklı bir IP almak için başka bir ülke veya şehir seç.";
 
-  static String m23(location) =>
+  static String m26(location) =>
       "${location} içinde alternatif IP yok. Bir dahaki sefere farklı bir IP almak için başka bir ülke seç.";
 
-  static String m24(time) =>
+  static String m27(time) =>
       "IP yenileme sınırına ulaştın. ${time} sonra yeni bir IP isteyebilirsin.";
 
-  static String m25(count) =>
+  static String m28(count) =>
       "${Intl.plural(count, zero: '${count} Şehir', one: '${count} Şehir', other: '${count} Şehir')}";
 
-  static String m26(count) =>
+  static String m29(count) =>
       "${Intl.plural(count, zero: '${count} IP', one: '${count} IP', other: '${count} IP')}";
 
-  static String m27(count) =>
+  static String m30(count) =>
       "${Intl.plural(count, zero: '${count} Eyalet', one: '${count} Eyalet', other: '${count} Eyalet')}";
 
-  static String m28(location) => "${location} kullanılamıyor";
+  static String m31(location) => "${location} kullanılamıyor";
 
-  static String m29(location) => "${location} güncellenemedi";
+  static String m32(location) => "${location} güncellenemedi";
 
-  static String m30(location) => "${location} güncellendi";
+  static String m33(location) => "${location} güncellendi";
 
-  static String m31(date) => "Sonraki Faturalandırma: ${date}";
+  static String m34(date) => "Sonraki Faturalandırma: ${date}";
 
-  static String m32(count) =>
+  static String m35(count) =>
       "${Intl.plural(count, zero: '${count} ay duraklat', one: '${count} ay duraklat', other: '${count} ay duraklat')}";
 
-  static String m33(date) => "${date} tarihine kadar duraklatıldı";
+  static String m36(date) => "${date} tarihine kadar duraklatıldı";
 
-  static String m34(time) => "${time} sonra yenile";
+  static String m37(time) => "${time} sonra yenile";
 
-  static String m35(location) => "${location} yenile";
+  static String m38(location) => "${location} yenile";
 
-  static String m36(date) => "${date} tarihinde yenilenir";
+  static String m39(date) => "${date} tarihinde yenilenir";
 
-  static String m37(date) => "${date} tarihinde devam eder";
+  static String m40(date) => "${date} tarihinde devam eder";
 
-  static String m38(count) =>
+  static String m41(count) =>
       "${Intl.plural(count, zero: 'Tekrar gönder', one: 'Tekrar gönder', other: 'Tekrar gönder (${count})')}";
 
-  static String m39(percent) => "%${percent} tasarruf";
+  static String m42(percent) => "%${percent} tasarruf";
 
-  static String m40(percent, planId) => "${planId} planıyla %${percent} tasarruf";
+  static String m43(percent, planId) => "${planId} planıyla %${percent} tasarruf";
 
-  static String m41(plan) => "${plan} planına yükselt";
+  static String m44(plan) => "${plan} planına yükselt";
 
-  static String m42(plan) => "${plan} planına yükselt";
+  static String m45(plan) => "${plan} planına yükselt";
 
-  static String m43(location) => "${location} konumuna geç";
+  static String m46(location) => "${location} konumuna geç";
 
-  static String m44(word) => "${word} yaz";
+  static String m47(word) => "${word} yaz";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -274,6 +280,84 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deviceLimitReachedOpenDashboard": MessageLookupByLibrary.simpleMessage("Panosu aç"),
     "deviceLimitReachedTitle": MessageLookupByLibrary.simpleMessage("Cihaz Sınırına Ulaşıldı"),
+    "diagnosticsAllGood": MessageLookupByLibrary.simpleMessage("Her şey yolunda"),
+    "diagnosticsAllowed": MessageLookupByLibrary.simpleMessage("İzin verildi"),
+    "diagnosticsApi": MessageLookupByLibrary.simpleMessage("Mysterium VPN hizmeti"),
+    "diagnosticsApiError": MessageLookupByLibrary.simpleMessage(
+      "Bir hatayla yanıt verdi. Daha sonra tekrar dene.",
+    ),
+    "diagnosticsApiUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Ulaşılamıyor. Daha sonra veya başka bir ağda tekrar dene.",
+    ),
+    "diagnosticsAppSection": MessageLookupByLibrary.simpleMessage("Uygulama ve hesap"),
+    "diagnosticsAppVersion": MessageLookupByLibrary.simpleMessage("Uygulama sürümü"),
+    "diagnosticsAppVersionLatest": m15,
+    "diagnosticsAppVersionOutdated": m16,
+    "diagnosticsClock": MessageLookupByLibrary.simpleMessage("Tarih ve saat"),
+    "diagnosticsClockRight": MessageLookupByLibrary.simpleMessage("Doğru"),
+    "diagnosticsClockWrong": MessageLookupByLibrary.simpleMessage(
+      "Cihazının saati yanlış. Otomatik tarih ve saati aç.",
+    ),
+    "diagnosticsContactSupportBtn": MessageLookupByLibrary.simpleMessage("Desteğe ulaş"),
+    "diagnosticsCopyReportBtn": MessageLookupByLibrary.simpleMessage("Raporu kopyala"),
+    "diagnosticsDns": MessageLookupByLibrary.simpleMessage("Alan adı sorgusu (DNS)"),
+    "diagnosticsDnsDown": MessageLookupByLibrary.simpleMessage(
+      "Adresimiz bulunamadı. Başka bir ağ veya DNS sunucusu dene.",
+    ),
+    "diagnosticsInternet": MessageLookupByLibrary.simpleMessage("İnternet bağlantısı"),
+    "diagnosticsInternetDown": MessageLookupByLibrary.simpleMessage(
+      "Bağlantı yok. Wi-Fi veya mobil verini kontrol et.",
+    ),
+    "diagnosticsIssuesFound": MessageLookupByLibrary.simpleMessage(
+      "Bazı şeylere göz atman gerekiyor",
+    ),
+    "diagnosticsLatency": m17,
+    "diagnosticsLbl": MessageLookupByLibrary.simpleMessage("Tanılama"),
+    "diagnosticsLiveUpdates": MessageLookupByLibrary.simpleMessage("Canlı güncellemeler"),
+    "diagnosticsLiveUpdatesDown": MessageLookupByLibrary.simpleMessage(
+      "Bağlı değil. Uygulama çalışır, ancak değişiklikler geç görünebilir.",
+    ),
+    "diagnosticsNetworkSection": MessageLookupByLibrary.simpleMessage("Ağ"),
+    "diagnosticsNotChecked": MessageLookupByLibrary.simpleMessage("Kontrol edilemedi"),
+    "diagnosticsNotificationsOff": MessageLookupByLibrary.simpleMessage(
+      "Sistem ayarlarında kapalı",
+    ),
+    "diagnosticsOtherVpn": MessageLookupByLibrary.simpleMessage("Diğer VPN uygulamaları"),
+    "diagnosticsOtherVpnOn": MessageLookupByLibrary.simpleMessage(
+      "Başka bir VPN açık görünüyor. Bağlanmadan önce onu kapat.",
+    ),
+    "diagnosticsReportCopied": MessageLookupByLibrary.simpleMessage(
+      "Rapor kopyalandı. Desteğe yazdığın mesaja yapıştır.",
+    ),
+    "diagnosticsReportNote": MessageLookupByLibrary.simpleMessage(
+      "IP adresin ve e-postan raporda yer almaz.",
+    ),
+    "diagnosticsRunAgainBtn": MessageLookupByLibrary.simpleMessage("Tekrar kontrol et"),
+    "diagnosticsRunning": MessageLookupByLibrary.simpleMessage("Kontrol ediliyor…"),
+    "diagnosticsSignedIn": MessageLookupByLibrary.simpleMessage("Giriş yapıldı"),
+    "diagnosticsSignedOut": MessageLookupByLibrary.simpleMessage("Giriş yapılmadı"),
+    "diagnosticsSubscriptionActive": MessageLookupByLibrary.simpleMessage("Etkin"),
+    "diagnosticsTunnel": MessageLookupByLibrary.simpleMessage("VPN bağlantısı"),
+    "diagnosticsTunnelBypassed": MessageLookupByLibrary.simpleMessage(
+      "Trafiğin bir kısmı VPN dışından gidiyor olabilir. Bağlantıyı kesip yeniden bağlan.",
+    ),
+    "diagnosticsTunnelNoTraffic": MessageLookupByLibrary.simpleMessage(
+      "Bağlı, ancak trafik geçmiyor. IP\'ni yenile veya başka bir konum seç.",
+    ),
+    "diagnosticsTunnelOff": MessageLookupByLibrary.simpleMessage("Bağlı değil"),
+    "diagnosticsUdp": MessageLookupByLibrary.simpleMessage("UDP trafiği"),
+    "diagnosticsUdpBlocked": MessageLookupByLibrary.simpleMessage(
+      "UDP üzerinden yanıt yok. WireGuard buna ihtiyaç duyar; başka bir protokol veya ağ dene.",
+    ),
+    "diagnosticsUdpBlockedUnused": MessageLookupByLibrary.simpleMessage(
+      "UDP üzerinden yanıt yok. Şu anki protokolün onsuz da çalışır.",
+    ),
+    "diagnosticsVpnPermission": MessageLookupByLibrary.simpleMessage("VPN izni"),
+    "diagnosticsVpnPermissionMissing": MessageLookupByLibrary.simpleMessage(
+      "Eksik. Bağlan düğmesine bas ve sistemin isteğini kabul et.",
+    ),
+    "diagnosticsVpnSection": MessageLookupByLibrary.simpleMessage("VPN"),
+    "diagnosticsWorking": MessageLookupByLibrary.simpleMessage("Çalışıyor"),
     "disconnect": MessageLookupByLibrary.simpleMessage("Bağlantıyı kes"),
     "disconnected": MessageLookupByLibrary.simpleMessage("Bağlantı kesildi"),
     "disconnecting": MessageLookupByLibrary.simpleMessage("Bağlantı kesiliyor"),
@@ -287,15 +371,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailIsNotValid": MessageLookupByLibrary.simpleMessage("E-posta adresi geçerli değil"),
     "emailIsRequired": MessageLookupByLibrary.simpleMessage("E-posta adresi gerekli"),
     "emailNotificationsSetting": MessageLookupByLibrary.simpleMessage("E-posta Bildirimleri"),
-    "emailSentTo": m15,
+    "emailSentTo": m18,
     "en": MessageLookupByLibrary.simpleMessage("İngilizce"),
     "es": MessageLookupByLibrary.simpleMessage("İspanyolca"),
-    "existingSubscriptionDesc": m16,
+    "existingSubscriptionDesc": m19,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
       "Çıkış yapıp e-postanla deneyebilir veya bu uyarıyı yoksayabilirsin",
     ),
-    "extendPlanOffer": m17,
-    "failedToConnectError": m18,
+    "extendPlanOffer": m20,
+    "failedToConnectError": m21,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage(
       "Geri bildirim gönderilemedi. Lütfen tekrar dene.",
     ),
@@ -349,8 +433,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage(
       "Bağlantını güvence altına al ve anında gizli gezinmenin keyfini çıkar",
     ),
-    "getSubscriptionModalTitle": m19,
-    "getSubscriptionPlanBtn": m20,
+    "getSubscriptionModalTitle": m22,
+    "getSubscriptionPlanBtn": m23,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("IP adresi alınıyor..."),
     "goBackButton": MessageLookupByLibrary.simpleMessage("Geri dön"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("Girişe git"),
@@ -372,10 +456,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("IP adresi"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("IP ayrıntıları"),
     "ipPool": MessageLookupByLibrary.simpleMessage("IP havuzu"),
-    "ipPoolLabel": m21,
-    "ipRefreshExhaustedCity": m22,
-    "ipRefreshExhaustedCountry": m23,
-    "ipRefreshLimitReached": m24,
+    "ipPoolLabel": m24,
+    "ipRefreshExhaustedCity": m25,
+    "ipRefreshExhaustedCountry": m26,
+    "ipRefreshLimitReached": m27,
     "ipType": MessageLookupByLibrary.simpleMessage("IP türü"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("Veri merkezi IP\'leri"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -408,17 +492,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bağlantı 30 dakika içinde sona erer ve yalnızca bir kez kullanılabilir.",
     ),
     "location": MessageLookupByLibrary.simpleMessage("Konum"),
-    "locationItemCityCount": m25,
-    "locationItemNodeCount": m26,
-    "locationItemStatesCount": m27,
+    "locationItemCityCount": m28,
+    "locationItemNodeCount": m29,
+    "locationItemStatesCount": m30,
     "locationLbl": MessageLookupByLibrary.simpleMessage("Konum"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("En yakın IP\'ye bağlan"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "En yakın IP\'ye bağlan - ya da manuel olarak seç",
     ),
-    "locationUnavailableTitle": m28,
-    "locationsUpdateFailed": m29,
-    "locationsUpdated": m30,
+    "locationUnavailableTitle": m31,
+    "locationsUpdateFailed": m32,
+    "locationsUpdated": m33,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage(
       "Oturumunun süresi doldu. Lütfen tekrar giriş yap.",
     ),
@@ -446,7 +530,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("Konumlar"),
     "navMap": MessageLookupByLibrary.simpleMessage("Harita"),
     "navProducts": MessageLookupByLibrary.simpleMessage("Ürünler"),
-    "nextBilling": m31,
+    "nextBilling": m34,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("Sonraki fatura tarihi:"),
     "no": MessageLookupByLibrary.simpleMessage("Hayır"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("Etkin aboneliğin yok"),
@@ -490,7 +574,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage(
       "Lütfen bir duraklatma süresi seç.",
     ),
-    "pauseForMonths": m32,
+    "pauseForMonths": m35,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("Aboneliği duraklat"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "Aboneliğin duraklatılamadı. Lütfen tekrar dene.",
@@ -499,7 +583,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Aboneliğini faturalandırma döngüsü başına bir kez duraklatabilirsin.",
     ),
     "paused": MessageLookupByLibrary.simpleMessage("Duraklatıldı"),
-    "pausedUntil": m33,
+    "pausedUntil": m36,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "Devam eden bir ödeme işlemin zaten var. Yeni bir işlem başlatmadan önce lütfen bunu tamamla.",
     ),
@@ -600,9 +684,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("Yenile"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("IP\'yi yenile"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("IP adresini yenile"),
-    "refreshIn": m34,
-    "refreshLocationsTooltip": m35,
-    "renewsOn": m36,
+    "refreshIn": m37,
+    "refreshLocationsTooltip": m38,
+    "renewsOn": m39,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("Bir şey çalışmadığında sıfırla"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "Uygulamayı sıfırlamaya devam edersen Mysterium VPN bağlantın kesilir.",
@@ -658,7 +742,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Aboneliğin hemen devam edecek.",
     ),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("Aboneliği sürdür?"),
-    "resumesOn": m37,
+    "resumesOn": m40,
     "retryBtn": MessageLookupByLibrary.simpleMessage("Yeniden dene"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("Yorum bırak"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage(
@@ -673,7 +757,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Devam etmek için e-posta uygulaması seç",
     ),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("altı ayda bir"),
-    "sendAgain": m38,
+    "sendAgain": m41,
     "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
       "Sunucuya bağlanılamıyor. Lütfen internet bağlantını kontrol et ve tekrar dene.",
     ),
@@ -814,8 +898,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Normal bir ev kullanıcısı gibi görünerek streaming hizmetlerine erişmeni ve VPN tespitinden kaçınmanı sağlar.",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Sunucular"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Desteklenen ülkeler",
@@ -829,17 +913,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("Aboneliğin yeniden etkin."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Yükselt"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7.500+ konut IP\'ye erişmek için",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("Tüm planları gör"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage(
       "Doğrulamayı Yeniden Dene",
     ),
     "subscripton": MessageLookupByLibrary.simpleMessage("Abonelik"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("Sistem"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("İnterneti geri al."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Şartlar ve Koşullar"),
@@ -901,7 +985,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN tünelini başlatmak için izin vermen gerekiyor.",
     ),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("Tünel kurulurken bir hata oluştu"),
-    "typeDelete": m44,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Geri bildirimini buraya yaz..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN\'e geç"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

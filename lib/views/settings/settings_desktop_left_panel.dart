@@ -27,6 +27,7 @@ class SettingsDesktopLeftPanel extends HookConsumerWidget {
     );
     final remoteConfig = ref.watch(remoteConfigStorePOD);
     final enableQaHelpers = useComputedValue(() => remoteConfig.enableQaHelpers);
+    final diagnosticsEnabled = useComputedValue(() => remoteConfig.diagnosticsEnabled);
     final theme = Theme.of(context);
     final analyticsStore = ref.read(analyticsStorePOD);
 
@@ -72,7 +73,11 @@ class SettingsDesktopLeftPanel extends HookConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final category in SettingCategory.values)
-                        if (category != SettingCategory.qaToolbox || enableQaHelpers)
+                        if (switch (category) {
+                          SettingCategory.diagnostics => diagnosticsEnabled,
+                          SettingCategory.qaToolbox => enableQaHelpers,
+                          _ => true,
+                        })
                           NavItem(
                             icon: Icon(category.icon, size: 20),
                             label: category.label,

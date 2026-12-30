@@ -14,6 +14,7 @@ export 'data/local/assets_service.dart';
 export 'data/local/config_cat_cache.dart';
 export 'data/network/dio_network_service.dart';
 export 'data/network/network_service.dart';
+export 'diagnostics/diagnostics_probe.dart';
 export 'in_app_review/in_app_review_service.dart';
 export 'location/locations_service.dart';
 export 'location/ping.dart';

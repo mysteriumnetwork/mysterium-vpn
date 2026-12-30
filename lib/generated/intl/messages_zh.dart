@@ -53,68 +53,74 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(couponCode) => "${couponCode} 已复制到剪贴板！";
 
-  static String m15(email) => "我们已向 ${email} 发送了一封电子邮件";
+  static String m15(version) => "${version} 是最新版本";
 
-  static String m16(email) => "你可能已使用“${email}”购买了付费订阅";
+  static String m16(version) => "已安装 ${version}，有新版本可用";
 
-  static String m17(count, price) =>
+  static String m17(ms) => "${ms} 毫秒";
+
+  static String m18(email) => "我们已向 ${email} 发送了一封电子邮件";
+
+  static String m19(email) => "你可能已使用“${email}”购买了付费订阅";
+
+  static String m20(count, price) =>
       "${Intl.plural(count, zero: '支付 ${price}，将套餐延长 ${count} 天', other: '支付 ${price}，将套餐延长 ${count} 天')}";
 
-  static String m18(errorCode) => "连接失败。请重试 [错误：${errorCode}]";
+  static String m21(errorCode) => "连接失败。请重试 [错误：${errorCode}]";
 
-  static String m19(plan) => "获取 ${plan}";
+  static String m22(plan) => "获取 ${plan}";
 
-  static String m20(plan) => "获取 ${plan} 套餐";
+  static String m23(plan) => "获取 ${plan} 套餐";
 
-  static String m21(count) => "IP 池：${count}";
+  static String m24(count) => "IP 池：${count}";
 
-  static String m22(location) => "${location} 没有其他可用的 IP。请选择其他国家/地区或城市，下次即可获得不同的 IP。";
+  static String m25(location) => "${location} 没有其他可用的 IP。请选择其他国家/地区或城市，下次即可获得不同的 IP。";
 
-  static String m23(location) => "${location} 没有其他可用的 IP。请选择其他国家/地区，下次即可获得不同的 IP。";
+  static String m26(location) => "${location} 没有其他可用的 IP。请选择其他国家/地区，下次即可获得不同的 IP。";
 
-  static String m24(time) => "你已达到 IP 刷新上限。${time} 后可再次请求新的 IP。";
+  static String m27(time) => "你已达到 IP 刷新上限。${time} 后可再次请求新的 IP。";
 
-  static String m25(count) => "${Intl.plural(count, zero: '${count} 个城市', other: '${count} 个城市')}";
+  static String m28(count) => "${Intl.plural(count, zero: '${count} 个城市', other: '${count} 个城市')}";
 
-  static String m26(count) =>
+  static String m29(count) =>
       "${Intl.plural(count, zero: '${count} 个 IP', other: '${count} 个 IP')}";
 
-  static String m27(count) => "${Intl.plural(count, zero: '${count} 个州', other: '${count} 个州')}";
+  static String m30(count) => "${Intl.plural(count, zero: '${count} 个州', other: '${count} 个州')}";
 
-  static String m28(location) => "${location} 当前不可用";
+  static String m31(location) => "${location} 当前不可用";
 
-  static String m29(location) => "无法更新 ${location}";
+  static String m32(location) => "无法更新 ${location}";
 
-  static String m30(location) => "${location} 已更新";
+  static String m33(location) => "${location} 已更新";
 
-  static String m31(date) => "下次计费：${date}";
+  static String m34(date) => "下次计费：${date}";
 
-  static String m32(count) =>
+  static String m35(count) =>
       "${Intl.plural(count, zero: '暂停 ${count} 个月', other: '暂停 ${count} 个月')}";
 
-  static String m33(date) => "已暂停至 ${date}";
+  static String m36(date) => "已暂停至 ${date}";
 
-  static String m34(time) => "${time} 后可刷新";
+  static String m37(time) => "${time} 后可刷新";
 
-  static String m35(location) => "刷新 ${location}";
+  static String m38(location) => "刷新 ${location}";
 
-  static String m36(date) => "${date} 续订";
+  static String m39(date) => "${date} 续订";
 
-  static String m37(date) => "${date} 恢复";
+  static String m40(date) => "${date} 恢复";
 
-  static String m38(count) => "${Intl.plural(count, zero: '重新发送', other: '重新发送 (${count})')}";
+  static String m41(count) => "${Intl.plural(count, zero: '重新发送', other: '重新发送 (${count})')}";
 
-  static String m39(percent) => "节省 ${percent}%";
+  static String m42(percent) => "节省 ${percent}%";
 
-  static String m40(percent, planId) => "选择 ${planId} 套餐可节省 ${percent}%";
+  static String m43(percent, planId) => "选择 ${planId} 套餐可节省 ${percent}%";
 
-  static String m41(plan) => "升级到 ${plan}";
+  static String m44(plan) => "升级到 ${plan}";
 
-  static String m42(plan) => "升级到 ${plan} 套餐";
+  static String m45(plan) => "升级到 ${plan} 套餐";
 
-  static String m43(location) => "切换到 ${location}";
+  static String m46(location) => "切换到 ${location}";
 
-  static String m44(word) => "输入 ${word}";
+  static String m47(word) => "输入 ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -229,6 +235,56 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deviceLimitReachedOpenDashboard": MessageLookupByLibrary.simpleMessage("打开控制台"),
     "deviceLimitReachedTitle": MessageLookupByLibrary.simpleMessage("已达设备上限"),
+    "diagnosticsAllGood": MessageLookupByLibrary.simpleMessage("一切正常"),
+    "diagnosticsAllowed": MessageLookupByLibrary.simpleMessage("已允许"),
+    "diagnosticsApi": MessageLookupByLibrary.simpleMessage("Mysterium VPN 服务"),
+    "diagnosticsApiError": MessageLookupByLibrary.simpleMessage("返回了错误。请稍后重试。"),
+    "diagnosticsApiUnreachable": MessageLookupByLibrary.simpleMessage("无法访问。请稍后重试或换个网络。"),
+    "diagnosticsAppSection": MessageLookupByLibrary.simpleMessage("应用与账户"),
+    "diagnosticsAppVersion": MessageLookupByLibrary.simpleMessage("应用版本"),
+    "diagnosticsAppVersionLatest": m15,
+    "diagnosticsAppVersionOutdated": m16,
+    "diagnosticsClock": MessageLookupByLibrary.simpleMessage("日期和时间"),
+    "diagnosticsClockRight": MessageLookupByLibrary.simpleMessage("正确"),
+    "diagnosticsClockWrong": MessageLookupByLibrary.simpleMessage("设备时间不正确。请开启自动设置日期和时间。"),
+    "diagnosticsContactSupportBtn": MessageLookupByLibrary.simpleMessage("联系支持"),
+    "diagnosticsCopyReportBtn": MessageLookupByLibrary.simpleMessage("复制报告"),
+    "diagnosticsDns": MessageLookupByLibrary.simpleMessage("域名解析 (DNS)"),
+    "diagnosticsDnsDown": MessageLookupByLibrary.simpleMessage("无法解析我们的地址。请尝试其他网络或 DNS 服务器。"),
+    "diagnosticsInternet": MessageLookupByLibrary.simpleMessage("互联网连接"),
+    "diagnosticsInternetDown": MessageLookupByLibrary.simpleMessage("没有连接。请检查 Wi-Fi 或移动数据。"),
+    "diagnosticsIssuesFound": MessageLookupByLibrary.simpleMessage("有些项目需要你留意"),
+    "diagnosticsLatency": m17,
+    "diagnosticsLbl": MessageLookupByLibrary.simpleMessage("诊断"),
+    "diagnosticsLiveUpdates": MessageLookupByLibrary.simpleMessage("实时更新"),
+    "diagnosticsLiveUpdatesDown": MessageLookupByLibrary.simpleMessage("未连接。应用仍可使用，但更改可能会延迟显示。"),
+    "diagnosticsNetworkSection": MessageLookupByLibrary.simpleMessage("网络"),
+    "diagnosticsNotChecked": MessageLookupByLibrary.simpleMessage("无法检查"),
+    "diagnosticsNotificationsOff": MessageLookupByLibrary.simpleMessage("已在系统设置中关闭"),
+    "diagnosticsOtherVpn": MessageLookupByLibrary.simpleMessage("其他 VPN 应用"),
+    "diagnosticsOtherVpnOn": MessageLookupByLibrary.simpleMessage("似乎有其他 VPN 正在运行。请先将其关闭再连接。"),
+    "diagnosticsReportCopied": MessageLookupByLibrary.simpleMessage("报告已复制。请粘贴到发给支持团队的消息中。"),
+    "diagnosticsReportNote": MessageLookupByLibrary.simpleMessage("报告不包含你的 IP 地址和邮箱。"),
+    "diagnosticsRunAgainBtn": MessageLookupByLibrary.simpleMessage("重新检查"),
+    "diagnosticsRunning": MessageLookupByLibrary.simpleMessage("正在检查…"),
+    "diagnosticsSignedIn": MessageLookupByLibrary.simpleMessage("已登录"),
+    "diagnosticsSignedOut": MessageLookupByLibrary.simpleMessage("未登录"),
+    "diagnosticsSubscriptionActive": MessageLookupByLibrary.simpleMessage("有效"),
+    "diagnosticsTunnel": MessageLookupByLibrary.simpleMessage("VPN 连接"),
+    "diagnosticsTunnelBypassed": MessageLookupByLibrary.simpleMessage("部分流量可能未经过 VPN。请断开后重新连接。"),
+    "diagnosticsTunnelNoTraffic": MessageLookupByLibrary.simpleMessage(
+      "已连接，但没有流量通过。请刷新 IP 或选择其他地点。",
+    ),
+    "diagnosticsTunnelOff": MessageLookupByLibrary.simpleMessage("未连接"),
+    "diagnosticsUdp": MessageLookupByLibrary.simpleMessage("UDP 流量"),
+    "diagnosticsUdpBlocked": MessageLookupByLibrary.simpleMessage(
+      "UDP 没有响应。WireGuard 需要 UDP，请尝试其他协议或网络。",
+    ),
+    "diagnosticsUdpBlockedUnused": MessageLookupByLibrary.simpleMessage("UDP 没有响应。你当前的协议不需要它。"),
+    "diagnosticsVpnPermission": MessageLookupByLibrary.simpleMessage("VPN 权限"),
+    "diagnosticsVpnPermissionMissing": MessageLookupByLibrary.simpleMessage("缺少权限。请点按“连接”并同意系统请求。"),
+    "diagnosticsVpnSection": MessageLookupByLibrary.simpleMessage("VPN"),
+    "diagnosticsWorking": MessageLookupByLibrary.simpleMessage("正常"),
     "disconnect": MessageLookupByLibrary.simpleMessage("断开连接"),
     "disconnected": MessageLookupByLibrary.simpleMessage("已断开连接"),
     "disconnecting": MessageLookupByLibrary.simpleMessage("正在断开连接"),
@@ -242,13 +298,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailIsNotValid": MessageLookupByLibrary.simpleMessage("电子邮件地址无效"),
     "emailIsRequired": MessageLookupByLibrary.simpleMessage("电子邮件地址为必填项"),
     "emailNotificationsSetting": MessageLookupByLibrary.simpleMessage("电子邮件通知"),
-    "emailSentTo": m15,
+    "emailSentTo": m18,
     "en": MessageLookupByLibrary.simpleMessage("英语"),
     "es": MessageLookupByLibrary.simpleMessage("西班牙语"),
-    "existingSubscriptionDesc": m16,
+    "existingSubscriptionDesc": m19,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage("你可以登出并改用你的电子邮件，或忽略此警告"),
-    "extendPlanOffer": m17,
-    "failedToConnectError": m18,
+    "extendPlanOffer": m20,
+    "failedToConnectError": m21,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage("反馈提交失败。请重试。"),
     "failedToSubscribe": MessageLookupByLibrary.simpleMessage("你的订阅出现问题。请重试！"),
     "failedToVerifySubs": MessageLookupByLibrary.simpleMessage("我们无法验证你上次的订阅购买。请点击下方按钮重试。"),
@@ -284,8 +340,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getAPlanBtn": MessageLookupByLibrary.simpleMessage("获取套餐"),
     "getNewIPAddress": MessageLookupByLibrary.simpleMessage("刷新时获取新的 IP 地址"),
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage("保护你的连接，立即享受私密浏览"),
-    "getSubscriptionModalTitle": m19,
-    "getSubscriptionPlanBtn": m20,
+    "getSubscriptionModalTitle": m22,
+    "getSubscriptionPlanBtn": m23,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("正在获取 IP 地址…"),
     "goBackButton": MessageLookupByLibrary.simpleMessage("返回"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("前往登录"),
@@ -303,10 +359,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("IP 地址"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("IP 详情"),
     "ipPool": MessageLookupByLibrary.simpleMessage("IP 池"),
-    "ipPoolLabel": m21,
-    "ipRefreshExhaustedCity": m22,
-    "ipRefreshExhaustedCountry": m23,
-    "ipRefreshLimitReached": m24,
+    "ipPoolLabel": m24,
+    "ipRefreshExhaustedCity": m25,
+    "ipRefreshExhaustedCountry": m26,
+    "ipRefreshLimitReached": m27,
     "ipType": MessageLookupByLibrary.simpleMessage("IP 类型"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("数据中心 IP"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage("数据中心 IP，针对速度和性能进行了优化。"),
@@ -329,15 +385,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "linkCopied": MessageLookupByLibrary.simpleMessage("链接已复制到剪贴板！"),
     "linkExpires": MessageLookupByLibrary.simpleMessage("该链接将在 30 分钟后失效，且只能使用一次。"),
     "location": MessageLookupByLibrary.simpleMessage("地点"),
-    "locationItemCityCount": m25,
-    "locationItemNodeCount": m26,
-    "locationItemStatesCount": m27,
+    "locationItemCityCount": m28,
+    "locationItemNodeCount": m29,
+    "locationItemStatesCount": m30,
     "locationLbl": MessageLookupByLibrary.simpleMessage("地点"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("连接到最近的 IP"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage("连接到最近的 IP，或手动选择"),
-    "locationUnavailableTitle": m28,
-    "locationsUpdateFailed": m29,
-    "locationsUpdated": m30,
+    "locationUnavailableTitle": m31,
+    "locationsUpdateFailed": m32,
+    "locationsUpdated": m33,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage("你的会话已过期。请重新登录。"),
     "loginSignupLabel": MessageLookupByLibrary.simpleMessage("登录或注册"),
     "logout": MessageLookupByLibrary.simpleMessage("登出"),
@@ -361,7 +417,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("地点"),
     "navMap": MessageLookupByLibrary.simpleMessage("地图"),
     "navProducts": MessageLookupByLibrary.simpleMessage("产品"),
-    "nextBilling": m31,
+    "nextBilling": m34,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("下次账单日期："),
     "no": MessageLookupByLibrary.simpleMessage("否"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("你没有有效的订阅"),
@@ -393,12 +449,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "otherReason": MessageLookupByLibrary.simpleMessage("其他…"),
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage("请选择一个暂停时长。"),
-    "pauseForMonths": m32,
+    "pauseForMonths": m35,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("暂停订阅"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage("无法暂停订阅。请重试。"),
     "pauseSubscriptionInfoDesc": MessageLookupByLibrary.simpleMessage("每个账单周期只能暂停计划一次。"),
     "paused": MessageLookupByLibrary.simpleMessage("已暂停"),
-    "pausedUntil": m33,
+    "pausedUntil": m36,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage("你已有一笔进行中的付款交易。请先完成后再发起新交易。"),
     "perMonth": MessageLookupByLibrary.simpleMessage("月"),
     "pl": MessageLookupByLibrary.simpleMessage("波兰语"),
@@ -467,9 +523,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("刷新"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("刷新 IP"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("刷新 IP 地址"),
-    "refreshIn": m34,
-    "refreshLocationsTooltip": m35,
-    "renewsOn": m36,
+    "refreshIn": m37,
+    "refreshLocationsTooltip": m38,
+    "renewsOn": m39,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("出现异常时进行重置"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "若继续重置应用，你将与 Mysterium VPN 断开连接。",
@@ -507,7 +563,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resumeSubscriptionFailed": MessageLookupByLibrary.simpleMessage("无法恢复订阅。请重试。"),
     "resumeSubscriptionPromptDesc": MessageLookupByLibrary.simpleMessage("你的订阅将立即恢复。"),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("恢复订阅？"),
-    "resumesOn": m37,
+    "resumesOn": m40,
     "retryBtn": MessageLookupByLibrary.simpleMessage("重试"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("留下评价"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage("太好了！方便给我们留个评价吗？"),
@@ -516,7 +572,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seePlansBtn": MessageLookupByLibrary.simpleMessage("查看套餐"),
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("选择电子邮件应用以继续"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("每半年"),
-    "sendAgain": m38,
+    "sendAgain": m41,
     "serverUnreachableError": MessageLookupByLibrary.simpleMessage("无法连接到服务器。请检查网络连接后重试。"),
     "serviceUnavailableError": MessageLookupByLibrary.simpleMessage("我们遇到临时网络问题。请稍后重试。"),
     "settingManageBtn": MessageLookupByLibrary.simpleMessage("管理"),
@@ -625,8 +681,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "让你看起来像普通家庭用户，从而访问流媒体服务并避免被检测为 VPN。",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("服务器"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("支持的国家/地区"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN 协议"),
@@ -636,15 +692,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionProcessCanceled": MessageLookupByLibrary.simpleMessage("你尚未完成订阅更改。"),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("你的订阅已重新激活。"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("升级"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "以访问 7,500+ 个住宅 IP",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("查看所有套餐"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("重试验证"),
     "subscripton": MessageLookupByLibrary.simpleMessage("订阅"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("系统"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("夺回互联网。"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("条款和条件"),
@@ -692,7 +748,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("未检测到互联网连接。"),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("启动 VPN 隧道需要授予权限。"),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("设置隧道时发生错误"),
-    "typeDelete": m44,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("在此输入你的反馈…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("切换到 OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

@@ -17,6 +17,20 @@ bool isIosAppOnOtherHost([BaseDeviceInfo? info]) {
   return device is IosDeviceInfo && (device.isiOSAppOnMac || device.isiOSAppOnVision);
 }
 
+/// Model and system version for a support report. Leaves out the device name, which often
+/// holds the name of its owner.
+///
+/// Pass [info] in tests; it defaults to the device info loaded at startup.
+String deviceSummary([BaseDeviceInfo? info]) => switch (info ?? Env.deviceInfo) {
+  final AndroidDeviceInfo android =>
+    '${android.manufacturer} ${android.model}, Android ${android.version.release}',
+  final IosDeviceInfo iOS => '${iOS.modelName}, ${iOS.systemName} ${iOS.systemVersion}',
+  final MacOsDeviceInfo macOS =>
+    '${macOS.model}, macOS ${macOS.majorVersion}.${macOS.minorVersion}.${macOS.patchVersion}',
+  final WindowsDeviceInfo windows => '${windows.productName}, build ${windows.buildNumber}',
+  _ => Platform.operatingSystem,
+};
+
 /// Whether the device can actually produce haptic feedback.
 ///
 /// Narrower than [isMobile]: neither a Mac nor Vision Pro has a Taptic Engine,

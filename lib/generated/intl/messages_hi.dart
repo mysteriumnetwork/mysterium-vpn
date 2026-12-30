@@ -58,75 +58,81 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(couponCode) => "${couponCode} क्लिपबोर्ड पर कॉपी हुआ!";
 
-  static String m15(email) => "हमने ${email} पर एक ईमेल भेजा है";
+  static String m15(version) => "${version} सबसे नया वर्शन है";
 
-  static String m16(email) => "शायद आपके पास पहले से “${email}” के साथ एक सशुल्क सदस्यता है";
+  static String m16(version) => "${version} इंस्टॉल है, नया वर्शन उपलब्ध है";
 
-  static String m17(count, price) =>
+  static String m17(ms) => "${ms} ms";
+
+  static String m18(email) => "हमने ${email} पर एक ईमेल भेजा है";
+
+  static String m19(email) => "शायद आपके पास पहले से “${email}” के साथ एक सशुल्क सदस्यता है";
+
+  static String m20(count, price) =>
       "${Intl.plural(count, zero: '${price} में अपना प्लान ${count} दिन बढ़ाएँ', one: '${price} में अपना प्लान ${count} दिन बढ़ाएँ', other: '${price} में अपना प्लान ${count} दिन बढ़ाएँ')}";
 
-  static String m18(errorCode) =>
+  static String m21(errorCode) =>
       "कनेक्ट नहीं हो सका। कृपया फिर से प्रयास करें [error: ${errorCode}]";
 
-  static String m19(plan) => "${plan} लें";
+  static String m22(plan) => "${plan} लें";
 
-  static String m20(plan) => "${plan} प्लान लें";
+  static String m23(plan) => "${plan} प्लान लें";
 
-  static String m21(count) => "IP पूल: ${count}";
+  static String m24(count) => "IP पूल: ${count}";
 
-  static String m22(location) =>
+  static String m25(location) =>
       "${location} में कोई वैकल्पिक IP उपलब्ध नहीं है। अगली बार अलग IP पाने के लिए कोई दूसरा देश या शहर चुनें।";
 
-  static String m23(location) =>
+  static String m26(location) =>
       "${location} में कोई वैकल्पिक IP उपलब्ध नहीं है। अगली बार अलग IP पाने के लिए कोई दूसरा देश चुनें।";
 
-  static String m24(time) =>
+  static String m27(time) =>
       "आप IP रिफ्रेश की सीमा तक पहुँच गए हैं। आप ${time} में फिर से नए IP का अनुरोध कर सकते हैं।";
 
-  static String m25(count) =>
+  static String m28(count) =>
       "${Intl.plural(count, zero: '${count} Cities', one: '${count} City', other: '${count} Cities')}";
 
-  static String m26(count) =>
+  static String m29(count) =>
       "${Intl.plural(count, zero: '${count} IPs', one: '${count} IP', other: '${count} IPs')}";
 
-  static String m27(count) =>
+  static String m30(count) =>
       "${Intl.plural(count, zero: '${count} States', one: '${count} State', other: '${count} States')}";
 
-  static String m28(location) => "${location} उपलब्ध नहीं है";
+  static String m31(location) => "${location} उपलब्ध नहीं है";
 
-  static String m29(location) => "${location} अपडेट नहीं हो सका";
+  static String m32(location) => "${location} अपडेट नहीं हो सका";
 
-  static String m30(location) => "${location} अपडेट हुआ";
+  static String m33(location) => "${location} अपडेट हुआ";
 
-  static String m31(date) => "अगला बिलिंग: ${date}";
+  static String m34(date) => "अगला बिलिंग: ${date}";
 
-  static String m32(count) =>
+  static String m35(count) =>
       "${Intl.plural(count, zero: '${count} महीनों के लिए रोकें', one: '${count} महीने के लिए रोकें', other: '${count} महीनों के लिए रोकें')}";
 
-  static String m33(date) => "${date} तक रोका गया";
+  static String m36(date) => "${date} तक रोका गया";
 
-  static String m34(time) => "${time} में रिफ्रेश करें";
+  static String m37(time) => "${time} में रिफ्रेश करें";
 
-  static String m35(location) => "${location} रिफ्रेश करें";
+  static String m38(location) => "${location} रिफ्रेश करें";
 
-  static String m36(date) => "${date} को नवीनीकृत होगा";
+  static String m39(date) => "${date} को नवीनीकृत होगा";
 
-  static String m37(date) => "${date} को फिर से शुरू होगा";
+  static String m40(date) => "${date} को फिर से शुरू होगा";
 
-  static String m38(count) =>
+  static String m41(count) =>
       "${Intl.plural(count, zero: 'फिर से भेजें', one: 'फिर से भेजें', other: 'फिर से भेजें (${count})')}";
 
-  static String m39(percent) => "${percent}% की बचत";
+  static String m42(percent) => "${percent}% की बचत";
 
-  static String m40(percent, planId) => "${planId} प्लान के साथ ${percent}% की बचत";
+  static String m43(percent, planId) => "${planId} प्लान के साथ ${percent}% की बचत";
 
-  static String m41(plan) => "${plan} में अपग्रेड करें";
+  static String m44(plan) => "${plan} में अपग्रेड करें";
 
-  static String m42(plan) => "${plan} प्लान में अपग्रेड करें";
+  static String m45(plan) => "${plan} प्लान में अपग्रेड करें";
 
-  static String m43(location) => "${location} पर स्विच करें";
+  static String m46(location) => "${location} पर स्विच करें";
 
-  static String m44(word) => "${word} टाइप करें";
+  static String m47(word) => "${word} टाइप करें";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -277,6 +283,84 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deviceLimitReachedOpenDashboard": MessageLookupByLibrary.simpleMessage("डैशबोर्ड खोलें"),
     "deviceLimitReachedTitle": MessageLookupByLibrary.simpleMessage("डिवाइस की सीमा पूरी हुई"),
+    "diagnosticsAllGood": MessageLookupByLibrary.simpleMessage("सब कुछ ठीक है"),
+    "diagnosticsAllowed": MessageLookupByLibrary.simpleMessage("अनुमति है"),
+    "diagnosticsApi": MessageLookupByLibrary.simpleMessage("Mysterium VPN सेवा"),
+    "diagnosticsApiError": MessageLookupByLibrary.simpleMessage(
+      "जवाब में गड़बड़ी मिली। बाद में फिर कोशिश करें।",
+    ),
+    "diagnosticsApiUnreachable": MessageLookupByLibrary.simpleMessage(
+      "संपर्क नहीं हो पा रहा है। बाद में या किसी दूसरे नेटवर्क पर कोशिश करें।",
+    ),
+    "diagnosticsAppSection": MessageLookupByLibrary.simpleMessage("ऐप और खाता"),
+    "diagnosticsAppVersion": MessageLookupByLibrary.simpleMessage("ऐप वर्शन"),
+    "diagnosticsAppVersionLatest": m15,
+    "diagnosticsAppVersionOutdated": m16,
+    "diagnosticsClock": MessageLookupByLibrary.simpleMessage("तारीख और समय"),
+    "diagnosticsClockRight": MessageLookupByLibrary.simpleMessage("सही है"),
+    "diagnosticsClockWrong": MessageLookupByLibrary.simpleMessage(
+      "आपके डिवाइस की घड़ी गलत है। तारीख और समय अपने-आप सेट होने का विकल्प चालू करें।",
+    ),
+    "diagnosticsContactSupportBtn": MessageLookupByLibrary.simpleMessage("सहायता से संपर्क करें"),
+    "diagnosticsCopyReportBtn": MessageLookupByLibrary.simpleMessage("रिपोर्ट कॉपी करें"),
+    "diagnosticsDns": MessageLookupByLibrary.simpleMessage("डोमेन लुकअप (DNS)"),
+    "diagnosticsDnsDown": MessageLookupByLibrary.simpleMessage(
+      "हमारा पता नहीं मिला। कोई दूसरा नेटवर्क या DNS सर्वर आज़माएँ।",
+    ),
+    "diagnosticsInternet": MessageLookupByLibrary.simpleMessage("इंटरनेट कनेक्शन"),
+    "diagnosticsInternetDown": MessageLookupByLibrary.simpleMessage(
+      "कनेक्शन नहीं है। अपना Wi-Fi या मोबाइल डेटा जाँचें।",
+    ),
+    "diagnosticsIssuesFound": MessageLookupByLibrary.simpleMessage(
+      "कुछ चीज़ों पर ध्यान देना ज़रूरी है",
+    ),
+    "diagnosticsLatency": m17,
+    "diagnosticsLbl": MessageLookupByLibrary.simpleMessage("डायग्नोस्टिक्स"),
+    "diagnosticsLiveUpdates": MessageLookupByLibrary.simpleMessage("लाइव अपडेट"),
+    "diagnosticsLiveUpdatesDown": MessageLookupByLibrary.simpleMessage(
+      "कनेक्ट नहीं है। ऐप काम करता रहेगा, लेकिन बदलाव देर से दिख सकते हैं।",
+    ),
+    "diagnosticsNetworkSection": MessageLookupByLibrary.simpleMessage("नेटवर्क"),
+    "diagnosticsNotChecked": MessageLookupByLibrary.simpleMessage("जाँच नहीं हो सकी"),
+    "diagnosticsNotificationsOff": MessageLookupByLibrary.simpleMessage(
+      "आपकी सिस्टम सेटिंग में बंद है",
+    ),
+    "diagnosticsOtherVpn": MessageLookupByLibrary.simpleMessage("अन्य VPN ऐप"),
+    "diagnosticsOtherVpnOn": MessageLookupByLibrary.simpleMessage(
+      "लगता है कोई दूसरा VPN चालू है। कनेक्ट करने से पहले उसे बंद करें।",
+    ),
+    "diagnosticsReportCopied": MessageLookupByLibrary.simpleMessage(
+      "रिपोर्ट कॉपी हो गई। इसे सहायता टीम को भेजे जाने वाले संदेश में पेस्ट करें।",
+    ),
+    "diagnosticsReportNote": MessageLookupByLibrary.simpleMessage(
+      "आपका IP पता और ईमेल रिपोर्ट में नहीं होते।",
+    ),
+    "diagnosticsRunAgainBtn": MessageLookupByLibrary.simpleMessage("फिर से जाँचें"),
+    "diagnosticsRunning": MessageLookupByLibrary.simpleMessage("जाँच हो रही है…"),
+    "diagnosticsSignedIn": MessageLookupByLibrary.simpleMessage("साइन इन है"),
+    "diagnosticsSignedOut": MessageLookupByLibrary.simpleMessage("साइन इन नहीं है"),
+    "diagnosticsSubscriptionActive": MessageLookupByLibrary.simpleMessage("सक्रिय"),
+    "diagnosticsTunnel": MessageLookupByLibrary.simpleMessage("VPN कनेक्शन"),
+    "diagnosticsTunnelBypassed": MessageLookupByLibrary.simpleMessage(
+      "हो सकता है कुछ ट्रैफ़िक VPN के बाहर जा रहा हो। डिस्कनेक्ट करके फिर से कनेक्ट करें।",
+    ),
+    "diagnosticsTunnelNoTraffic": MessageLookupByLibrary.simpleMessage(
+      "कनेक्टेड है, लेकिन कोई ट्रैफ़िक नहीं जा रहा। अपना IP रिफ्रेश करें या दूसरी लोकेशन चुनें।",
+    ),
+    "diagnosticsTunnelOff": MessageLookupByLibrary.simpleMessage("कनेक्ट नहीं है"),
+    "diagnosticsUdp": MessageLookupByLibrary.simpleMessage("UDP ट्रैफ़िक"),
+    "diagnosticsUdpBlocked": MessageLookupByLibrary.simpleMessage(
+      "UDP पर कोई जवाब नहीं मिला। WireGuard को इसकी ज़रूरत है, इसलिए कोई दूसरा प्रोटोकॉल या नेटवर्क आज़माएँ।",
+    ),
+    "diagnosticsUdpBlockedUnused": MessageLookupByLibrary.simpleMessage(
+      "UDP पर कोई जवाब नहीं मिला। आपका मौजूदा प्रोटोकॉल इसके बिना काम करता है।",
+    ),
+    "diagnosticsVpnPermission": MessageLookupByLibrary.simpleMessage("VPN अनुमति"),
+    "diagnosticsVpnPermissionMissing": MessageLookupByLibrary.simpleMessage(
+      "अनुमति नहीं है। \"कनेक्ट करें\" दबाएँ और सिस्टम का अनुरोध स्वीकार करें।",
+    ),
+    "diagnosticsVpnSection": MessageLookupByLibrary.simpleMessage("VPN"),
+    "diagnosticsWorking": MessageLookupByLibrary.simpleMessage("काम कर रहा है"),
     "disconnect": MessageLookupByLibrary.simpleMessage("डिस्कनेक्ट करें"),
     "disconnected": MessageLookupByLibrary.simpleMessage("डिस्कनेक्टेड"),
     "disconnecting": MessageLookupByLibrary.simpleMessage("डिस्कनेक्ट हो रहा है…"),
@@ -290,15 +374,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailIsNotValid": MessageLookupByLibrary.simpleMessage("ईमेल पता मान्य नहीं है"),
     "emailIsRequired": MessageLookupByLibrary.simpleMessage("ईमेल पता आवश्यक है"),
     "emailNotificationsSetting": MessageLookupByLibrary.simpleMessage("ईमेल नोटिफिकेशन"),
-    "emailSentTo": m15,
+    "emailSentTo": m18,
     "en": MessageLookupByLibrary.simpleMessage("अंग्रेज़ी"),
     "es": MessageLookupByLibrary.simpleMessage("स्पैनिश"),
-    "existingSubscriptionDesc": m16,
+    "existingSubscriptionDesc": m19,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
       "आप लॉगआउट करके अपने ईमेल से प्रयास कर सकते हैं या इस चेतावनी को अनदेखा कर सकते हैं",
     ),
-    "extendPlanOffer": m17,
-    "failedToConnectError": m18,
+    "extendPlanOffer": m20,
+    "failedToConnectError": m21,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage(
       "फ़ीडबैक सबमिट नहीं हो सका। कृपया फिर से प्रयास करें।",
     ),
@@ -352,8 +436,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage(
       "अपना कनेक्शन सुरक्षित करें और तुरंत निजी ब्राउज़िंग का आनंद लें",
     ),
-    "getSubscriptionModalTitle": m19,
-    "getSubscriptionPlanBtn": m20,
+    "getSubscriptionModalTitle": m22,
+    "getSubscriptionPlanBtn": m23,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("IP पता प्राप्त हो रहा है…"),
     "goBackButton": MessageLookupByLibrary.simpleMessage("वापस जाएँ"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("लॉग इन पर जाएँ"),
@@ -375,10 +459,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("IP पता"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("IP विवरण"),
     "ipPool": MessageLookupByLibrary.simpleMessage("IP पूल"),
-    "ipPoolLabel": m21,
-    "ipRefreshExhaustedCity": m22,
-    "ipRefreshExhaustedCountry": m23,
-    "ipRefreshLimitReached": m24,
+    "ipPoolLabel": m24,
+    "ipRefreshExhaustedCity": m25,
+    "ipRefreshExhaustedCountry": m26,
+    "ipRefreshLimitReached": m27,
     "ipType": MessageLookupByLibrary.simpleMessage("IP प्रकार"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("डेटासेंटर IPs"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -411,17 +495,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "लिंक 30 मिनट में समाप्त हो जाता है और केवल एक बार इस्तेमाल किया जा सकता है।",
     ),
     "location": MessageLookupByLibrary.simpleMessage("लोकेशन"),
-    "locationItemCityCount": m25,
-    "locationItemNodeCount": m26,
-    "locationItemStatesCount": m27,
+    "locationItemCityCount": m28,
+    "locationItemNodeCount": m29,
+    "locationItemStatesCount": m30,
     "locationLbl": MessageLookupByLibrary.simpleMessage("लोकेशन"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("नज़दीकी IP से कनेक्ट करें"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "नज़दीकी IP से कनेक्ट करें - या इसे मैन्युअल रूप से चुनें",
     ),
-    "locationUnavailableTitle": m28,
-    "locationsUpdateFailed": m29,
-    "locationsUpdated": m30,
+    "locationUnavailableTitle": m31,
+    "locationsUpdateFailed": m32,
+    "locationsUpdated": m33,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage(
       "आपका सत्र समाप्त हो गया है। कृपया फिर से लॉग इन करें।",
     ),
@@ -449,7 +533,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("लोकेशन"),
     "navMap": MessageLookupByLibrary.simpleMessage("मैप"),
     "navProducts": MessageLookupByLibrary.simpleMessage("उत्पाद"),
-    "nextBilling": m31,
+    "nextBilling": m34,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("अगली बिलिंग तिथि:"),
     "no": MessageLookupByLibrary.simpleMessage("नहीं"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("आपके पास कोई सक्रिय सदस्यता नहीं है"),
@@ -493,7 +577,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage(
       "कृपया एक रोकने की अवधि चुनें।",
     ),
-    "pauseForMonths": m32,
+    "pauseForMonths": m35,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("सदस्यता रोकें"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "आपकी सदस्यता रोक नहीं सके। कृपया फिर से प्रयास करें।",
@@ -502,7 +586,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "आप प्रति बिलिंग चक्र में एक बार अपना प्लान रोक सकते हैं।",
     ),
     "paused": MessageLookupByLibrary.simpleMessage("रोका गया"),
-    "pausedUntil": m33,
+    "pausedUntil": m36,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "आपका पहले से एक भुगतान लेनदेन चल रहा है। कृपया नया शुरू करने से पहले उसे पूरा करें।",
     ),
@@ -599,9 +683,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("रिफ्रेश करें"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("IP रिफ्रेश करें"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("IP पता रिफ्रेश करें"),
-    "refreshIn": m34,
-    "refreshLocationsTooltip": m35,
-    "renewsOn": m36,
+    "refreshIn": m37,
+    "refreshLocationsTooltip": m38,
+    "renewsOn": m39,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("जब कुछ काम न कर रहा हो तो रीसेट करें"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "अगर आप ऐप रीसेट करना जारी रखते हैं, तो आप Mysterium VPN से डिस्कनेक्ट हो जाएँगे।",
@@ -651,7 +735,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "आपकी सदस्यता तुरंत फिर शुरू हो जाएगी।",
     ),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("सदस्यता फिर शुरू करें?"),
-    "resumesOn": m37,
+    "resumesOn": m40,
     "retryBtn": MessageLookupByLibrary.simpleMessage("फिर से प्रयास करें"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("समीक्षा दें"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage(
@@ -664,7 +748,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seePlansBtn": MessageLookupByLibrary.simpleMessage("प्लान देखें"),
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("जारी रखने के लिए ईमेल ऐप चुनें"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("अर्ध-वार्षिक"),
-    "sendAgain": m38,
+    "sendAgain": m41,
     "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
       "सर्वर से कनेक्ट नहीं हो पा रहा है। कृपया अपना इंटरनेट कनेक्शन जांचें और फिर से प्रयास करें।",
     ),
@@ -809,8 +893,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "एक सामान्य घरेलू उपयोगकर्ता की तरह दिखें, जिससे आप स्ट्रीमिंग सेवाओं तक पहुँच पाएँ और VPN डिटेक्शन से बच सकें।",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("सर्वर"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("समर्थित देश"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("VPN प्रोटोकॉल"),
@@ -822,15 +906,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("आपकी सदस्यता फिर से सक्रिय है।"),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("अपग्रेड करें"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "7,500+ आवासीय IPs तक पहुँच के लिए",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("सभी प्लान देखें"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("सत्यापन दोबारा करें"),
     "subscripton": MessageLookupByLibrary.simpleMessage("सदस्यता"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("सिस्टम"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("इंटरनेट को वापस पाएँ।"),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("नियम और शर्तें"),
@@ -898,7 +982,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN टनल शुरू करने के लिए आपको अनुमति देनी होगी।",
     ),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("टनल सेटअप करते समय एक त्रुटि हुई"),
-    "typeDelete": m44,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("अपना फ़ीडबैक यहाँ लिखें…"),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("OpenVPN पर स्विच करें"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

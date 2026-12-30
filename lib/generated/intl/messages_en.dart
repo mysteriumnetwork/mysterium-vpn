@@ -58,74 +58,80 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(couponCode) => "${couponCode} copied to clipboard!";
 
-  static String m15(email) => "We sent an email to ${email}";
+  static String m15(version) => "${version} is up to date";
 
-  static String m16(email) => "You may already have a paid subscription with “${email}”";
+  static String m16(version) => "${version} is installed, a newer one is available";
 
-  static String m17(count, price) =>
+  static String m17(ms) => "${ms} ms";
+
+  static String m18(email) => "We sent an email to ${email}";
+
+  static String m19(email) => "You may already have a paid subscription with “${email}”";
+
+  static String m20(count, price) =>
       "${Intl.plural(count, zero: 'Extend your plan by ${count} days for ${price}', one: 'Extend your plan by ${count} day for ${price}', other: 'Extend your plan by ${count} days for ${price}')}";
 
-  static String m18(errorCode) => "Failed to connect. Please try again [error: ${errorCode}]";
+  static String m21(errorCode) => "Failed to connect. Please try again [error: ${errorCode}]";
 
-  static String m19(plan) => "Get ${plan}";
+  static String m22(plan) => "Get ${plan}";
 
-  static String m20(plan) => "Get ${plan} plan";
+  static String m23(plan) => "Get ${plan} plan";
 
-  static String m21(count) => "IP pool: ${count}";
+  static String m24(count) => "IP pool: ${count}";
 
-  static String m22(location) =>
+  static String m25(location) =>
       "No alternative IPs are available in ${location}. Choose another country or city to get a different IP next time.";
 
-  static String m23(location) =>
+  static String m26(location) =>
       "No alternative IPs are available in ${location}. Choose another country to get a different IP next time.";
 
-  static String m24(time) =>
+  static String m27(time) =>
       "You’ve reached the IP refresh limit. You can request a new IP again in ${time}.";
 
-  static String m25(count) =>
+  static String m28(count) =>
       "${Intl.plural(count, zero: '${count} Cities', one: '${count} City', other: '${count} Cities')}";
 
-  static String m26(count) =>
+  static String m29(count) =>
       "${Intl.plural(count, zero: '${count} IPs', one: '${count} IP', other: '${count} IPs')}";
 
-  static String m27(count) =>
+  static String m30(count) =>
       "${Intl.plural(count, zero: '${count} States', one: '${count} State', other: '${count} States')}";
 
-  static String m28(location) => "${location} is not available";
+  static String m31(location) => "${location} is not available";
 
-  static String m29(location) => "Couldn’t update ${location}";
+  static String m32(location) => "Couldn’t update ${location}";
 
-  static String m30(location) => "${location} updated";
+  static String m33(location) => "${location} updated";
 
-  static String m31(date) => "Next Billing: ${date}";
+  static String m34(date) => "Next Billing: ${date}";
 
-  static String m32(count) =>
+  static String m35(count) =>
       "${Intl.plural(count, zero: 'Pause for ${count} months', one: 'Pause for ${count} month', other: 'Pause for ${count} months')}";
 
-  static String m33(date) => "Paused until ${date}";
+  static String m36(date) => "Paused until ${date}";
 
-  static String m34(time) => "Refresh in ${time}";
+  static String m37(time) => "Refresh in ${time}";
 
-  static String m35(location) => "Refresh ${location}";
+  static String m38(location) => "Refresh ${location}";
 
-  static String m36(date) => "Renews on ${date}";
+  static String m39(date) => "Renews on ${date}";
 
-  static String m37(date) => "Resumes on ${date}";
+  static String m40(date) => "Resumes on ${date}";
 
-  static String m38(count) =>
+  static String m41(count) =>
       "${Intl.plural(count, zero: 'Send again', one: 'Send again', other: 'Send again (${count})')}";
 
-  static String m39(percent) => "Save ${percent}%";
+  static String m42(percent) => "Save ${percent}%";
 
-  static String m40(percent, planId) => "Save ${percent}% with a ${planId} plan";
+  static String m43(percent, planId) => "Save ${percent}% with a ${planId} plan";
 
-  static String m41(plan) => "Upgrade to ${plan}";
+  static String m44(plan) => "Upgrade to ${plan}";
 
-  static String m42(plan) => "Upgrade to ${plan} plan";
+  static String m45(plan) => "Upgrade to ${plan} plan";
 
-  static String m43(location) => "Switch to ${location}";
+  static String m46(location) => "Switch to ${location}";
 
-  static String m44(word) => "Type ${word}";
+  static String m47(word) => "Type ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -272,6 +278,84 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deviceLimitReachedOpenDashboard": MessageLookupByLibrary.simpleMessage("Open Dashboard"),
     "deviceLimitReachedTitle": MessageLookupByLibrary.simpleMessage("Device Limit Reached"),
+    "diagnosticsAllGood": MessageLookupByLibrary.simpleMessage("Everything looks good"),
+    "diagnosticsAllowed": MessageLookupByLibrary.simpleMessage("Allowed"),
+    "diagnosticsApi": MessageLookupByLibrary.simpleMessage("Mysterium VPN service"),
+    "diagnosticsApiError": MessageLookupByLibrary.simpleMessage(
+      "Answered with an error. Try again later.",
+    ),
+    "diagnosticsApiUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Can\'t be reached. Try again later or on another network.",
+    ),
+    "diagnosticsAppSection": MessageLookupByLibrary.simpleMessage("App and account"),
+    "diagnosticsAppVersion": MessageLookupByLibrary.simpleMessage("App version"),
+    "diagnosticsAppVersionLatest": m15,
+    "diagnosticsAppVersionOutdated": m16,
+    "diagnosticsClock": MessageLookupByLibrary.simpleMessage("Date and time"),
+    "diagnosticsClockRight": MessageLookupByLibrary.simpleMessage("Correct"),
+    "diagnosticsClockWrong": MessageLookupByLibrary.simpleMessage(
+      "Your device\'s clock is wrong. Turn on automatic date and time.",
+    ),
+    "diagnosticsContactSupportBtn": MessageLookupByLibrary.simpleMessage("Contact support"),
+    "diagnosticsCopyReportBtn": MessageLookupByLibrary.simpleMessage("Copy report"),
+    "diagnosticsDns": MessageLookupByLibrary.simpleMessage("Domain lookup (DNS)"),
+    "diagnosticsDnsDown": MessageLookupByLibrary.simpleMessage(
+      "Can\'t look up our address. Try another network or DNS server.",
+    ),
+    "diagnosticsInternet": MessageLookupByLibrary.simpleMessage("Internet connection"),
+    "diagnosticsInternetDown": MessageLookupByLibrary.simpleMessage(
+      "No connection. Check your Wi-Fi or mobile data.",
+    ),
+    "diagnosticsIssuesFound": MessageLookupByLibrary.simpleMessage(
+      "Some things need your attention",
+    ),
+    "diagnosticsLatency": m17,
+    "diagnosticsLbl": MessageLookupByLibrary.simpleMessage("Diagnostics"),
+    "diagnosticsLiveUpdates": MessageLookupByLibrary.simpleMessage("Live updates"),
+    "diagnosticsLiveUpdatesDown": MessageLookupByLibrary.simpleMessage(
+      "Not connected. The app still works, but changes may show up late.",
+    ),
+    "diagnosticsNetworkSection": MessageLookupByLibrary.simpleMessage("Network"),
+    "diagnosticsNotChecked": MessageLookupByLibrary.simpleMessage("Couldn\'t check"),
+    "diagnosticsNotificationsOff": MessageLookupByLibrary.simpleMessage(
+      "Turned off in your system settings",
+    ),
+    "diagnosticsOtherVpn": MessageLookupByLibrary.simpleMessage("Other VPN apps"),
+    "diagnosticsOtherVpnOn": MessageLookupByLibrary.simpleMessage(
+      "Another VPN seems to be on. Turn it off before you connect.",
+    ),
+    "diagnosticsReportCopied": MessageLookupByLibrary.simpleMessage(
+      "Report copied. Paste it into your message to support.",
+    ),
+    "diagnosticsReportNote": MessageLookupByLibrary.simpleMessage(
+      "Your IP address and email are not in the report.",
+    ),
+    "diagnosticsRunAgainBtn": MessageLookupByLibrary.simpleMessage("Run again"),
+    "diagnosticsRunning": MessageLookupByLibrary.simpleMessage("Checking…"),
+    "diagnosticsSignedIn": MessageLookupByLibrary.simpleMessage("Signed in"),
+    "diagnosticsSignedOut": MessageLookupByLibrary.simpleMessage("Not signed in"),
+    "diagnosticsSubscriptionActive": MessageLookupByLibrary.simpleMessage("Active"),
+    "diagnosticsTunnel": MessageLookupByLibrary.simpleMessage("VPN connection"),
+    "diagnosticsTunnelBypassed": MessageLookupByLibrary.simpleMessage(
+      "Some traffic may be going outside the VPN. Disconnect and connect again.",
+    ),
+    "diagnosticsTunnelNoTraffic": MessageLookupByLibrary.simpleMessage(
+      "Connected, but no traffic gets through. Refresh your IP or choose another location.",
+    ),
+    "diagnosticsTunnelOff": MessageLookupByLibrary.simpleMessage("Not connected"),
+    "diagnosticsUdp": MessageLookupByLibrary.simpleMessage("UDP traffic"),
+    "diagnosticsUdpBlocked": MessageLookupByLibrary.simpleMessage(
+      "No reply over UDP. WireGuard needs it, so try another protocol or network.",
+    ),
+    "diagnosticsUdpBlockedUnused": MessageLookupByLibrary.simpleMessage(
+      "No reply over UDP. Your current protocol works without it.",
+    ),
+    "diagnosticsVpnPermission": MessageLookupByLibrary.simpleMessage("VPN permission"),
+    "diagnosticsVpnPermissionMissing": MessageLookupByLibrary.simpleMessage(
+      "Missing. Press Connect and accept the system\'s request.",
+    ),
+    "diagnosticsVpnSection": MessageLookupByLibrary.simpleMessage("VPN"),
+    "diagnosticsWorking": MessageLookupByLibrary.simpleMessage("Working"),
     "disconnect": MessageLookupByLibrary.simpleMessage("Disconnect"),
     "disconnected": MessageLookupByLibrary.simpleMessage("Disconnected"),
     "disconnecting": MessageLookupByLibrary.simpleMessage("Disconnecting"),
@@ -285,15 +369,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailIsNotValid": MessageLookupByLibrary.simpleMessage("Email address is not valid"),
     "emailIsRequired": MessageLookupByLibrary.simpleMessage("Email address is required"),
     "emailNotificationsSetting": MessageLookupByLibrary.simpleMessage("Email Notifications"),
-    "emailSentTo": m15,
+    "emailSentTo": m18,
     "en": MessageLookupByLibrary.simpleMessage("English"),
     "es": MessageLookupByLibrary.simpleMessage("Spanish"),
-    "existingSubscriptionDesc": m16,
+    "existingSubscriptionDesc": m19,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
       "You can logout and try with your email or ignore this warning",
     ),
-    "extendPlanOffer": m17,
-    "failedToConnectError": m18,
+    "extendPlanOffer": m20,
+    "failedToConnectError": m21,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage(
       "Failed to submit feedback. Please try again.",
     ),
@@ -347,8 +431,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage(
       "Secure your connection and enjoy private browsing instantly",
     ),
-    "getSubscriptionModalTitle": m19,
-    "getSubscriptionPlanBtn": m20,
+    "getSubscriptionModalTitle": m22,
+    "getSubscriptionPlanBtn": m23,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("Getting IP address..."),
     "goBackButton": MessageLookupByLibrary.simpleMessage("Go Back"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("Go to log in"),
@@ -370,10 +454,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("IP address"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("IP details"),
     "ipPool": MessageLookupByLibrary.simpleMessage("IP pool"),
-    "ipPoolLabel": m21,
-    "ipRefreshExhaustedCity": m22,
-    "ipRefreshExhaustedCountry": m23,
-    "ipRefreshLimitReached": m24,
+    "ipPoolLabel": m24,
+    "ipRefreshExhaustedCity": m25,
+    "ipRefreshExhaustedCountry": m26,
+    "ipRefreshLimitReached": m27,
     "ipType": MessageLookupByLibrary.simpleMessage("IP type"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("Datacenter IPs"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -404,17 +488,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "The link expires in 30 minutes and can be used only once.",
     ),
     "location": MessageLookupByLibrary.simpleMessage("Location"),
-    "locationItemCityCount": m25,
-    "locationItemNodeCount": m26,
-    "locationItemStatesCount": m27,
+    "locationItemCityCount": m28,
+    "locationItemNodeCount": m29,
+    "locationItemStatesCount": m30,
     "locationLbl": MessageLookupByLibrary.simpleMessage("Location"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("Connect to nearest IP"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "Connect to the nearest IP - or choose it manually",
     ),
-    "locationUnavailableTitle": m28,
-    "locationsUpdateFailed": m29,
-    "locationsUpdated": m30,
+    "locationUnavailableTitle": m31,
+    "locationsUpdateFailed": m32,
+    "locationsUpdated": m33,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage(
       "Your session has expired. Please log in again.",
     ),
@@ -442,7 +526,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("Locations"),
     "navMap": MessageLookupByLibrary.simpleMessage("Map"),
     "navProducts": MessageLookupByLibrary.simpleMessage("Products"),
-    "nextBilling": m31,
+    "nextBilling": m34,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("Next billing date:"),
     "no": MessageLookupByLibrary.simpleMessage("No"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("You have no active subscription"),
@@ -484,7 +568,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage(
       "Please select one of the pause durations.",
     ),
-    "pauseForMonths": m32,
+    "pauseForMonths": m35,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("Pause subscription"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "We could not pause your subscription. Please try again.",
@@ -493,7 +577,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "You can pause your plan once per billing cycle.",
     ),
     "paused": MessageLookupByLibrary.simpleMessage("Paused"),
-    "pausedUntil": m33,
+    "pausedUntil": m36,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "You already have an ongoing payment transaction. Please complete it before starting a new one.",
     ),
@@ -588,9 +672,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("Refresh"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("Refresh IP"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("Refresh IP address"),
-    "refreshIn": m34,
-    "refreshLocationsTooltip": m35,
-    "renewsOn": m36,
+    "refreshIn": m37,
+    "refreshLocationsTooltip": m38,
+    "renewsOn": m39,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("Reset when something isn\'t working"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "If you proceed with resetting the app, you will be disconnected from the Mysterium VPN.",
@@ -648,7 +732,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Your subscription will resume immediately.",
     ),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("Resume Subscription?"),
-    "resumesOn": m37,
+    "resumesOn": m40,
     "retryBtn": MessageLookupByLibrary.simpleMessage("Retry"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("Leave a review"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage(
@@ -661,7 +745,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seePlansBtn": MessageLookupByLibrary.simpleMessage("See plans"),
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("Select Email App to Continue"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("semi-annually"),
-    "sendAgain": m38,
+    "sendAgain": m41,
     "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
       "Unable to connect to the server. Please check your internet connection and try again.",
     ),
@@ -798,8 +882,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Appear as a normal home user, letting you access streaming services and avoid VPN detection.",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Servers"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage(
       "Supported countries",
@@ -815,15 +899,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Your subscription is active again.",
     ),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Upgrade"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "to access 7,500+ residential IPs",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("See all plans"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("Retry Verification"),
     "subscripton": MessageLookupByLibrary.simpleMessage("Subscription"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("Default"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("Take back the internet."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Terms and Conditions"),
@@ -889,7 +973,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Error occurred while setting up tunnel",
     ),
-    "typeDelete": m44,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Type your feedback here..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Switch to OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

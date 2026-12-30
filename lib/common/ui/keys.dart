@@ -49,6 +49,7 @@ class Keys {
   static const settingsAccountCategory = Key('settingsAccountCategory');
   static const settingsConnectionCategory = Key('settingsConnectionCategory');
   static const settingsPreferencesCategory = Key('settingsPreferencesCategory');
+  static const settingsDiagnosticsCategory = Key('settingsDiagnosticsCategory');
 
   // settings — pickers (cards + bottom sheets). Options are keyed per item as
   // `<name>Option_<value>` (e.g. #themeOption_dark) via the picker's itemKeyOf.

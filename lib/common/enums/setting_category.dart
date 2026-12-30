@@ -7,6 +7,7 @@ enum SettingCategory {
   account(icon: UntitledUI.user_03),
   connection(icon: UntitledUI.wifi),
   preferences(icon: UntitledUI.settings_04),
+  diagnostics(icon: UntitledUI.activity_heart),
   qaToolbox(icon: UntitledUI.settings_04);
 
   const SettingCategory({required this.icon});

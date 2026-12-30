@@ -58,73 +58,79 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(couponCode) => "${couponCode} disalin ke papan klip!";
 
-  static String m15(email) => "Kami mengirim email ke ${email}";
+  static String m15(version) => "${version} adalah versi terbaru";
 
-  static String m16(email) => "Kamu mungkin sudah punya langganan berbayar dengan “${email}”";
+  static String m16(version) => "${version} terpasang, versi lebih baru tersedia";
 
-  static String m17(count, price) =>
+  static String m17(ms) => "${ms} ms";
+
+  static String m18(email) => "Kami mengirim email ke ${email}";
+
+  static String m19(email) => "Kamu mungkin sudah punya langganan berbayar dengan “${email}”";
+
+  static String m20(count, price) =>
       "${Intl.plural(count, zero: 'Perpanjang paketmu ${count} hari seharga ${price}', other: 'Perpanjang paketmu ${count} hari seharga ${price}')}";
 
-  static String m18(errorCode) => "Gagal terhubung. Coba lagi [error: ${errorCode}]";
+  static String m21(errorCode) => "Gagal terhubung. Coba lagi [error: ${errorCode}]";
 
-  static String m19(plan) => "Ambil ${plan}";
+  static String m22(plan) => "Ambil ${plan}";
 
-  static String m20(plan) => "Ambil paket ${plan}";
+  static String m23(plan) => "Ambil paket ${plan}";
 
-  static String m21(count) => "Kumpulan IP: ${count}";
+  static String m24(count) => "Kumpulan IP: ${count}";
 
-  static String m22(location) =>
+  static String m25(location) =>
       "Tidak ada IP alternatif tersedia di ${location}. Pilih negara atau kota lain untuk mendapat IP berbeda lain kali.";
 
-  static String m23(location) =>
+  static String m26(location) =>
       "Tidak ada IP alternatif tersedia di ${location}. Pilih negara lain untuk mendapat IP berbeda lain kali.";
 
-  static String m24(time) =>
+  static String m27(time) =>
       "Kamu sudah mencapai batas penyegaran IP. Kamu bisa meminta IP baru lagi dalam ${time}.";
 
-  static String m25(count) =>
+  static String m28(count) =>
       "${Intl.plural(count, zero: '${count} Kota', other: '${count} Kota')}";
 
-  static String m26(count) => "${Intl.plural(count, zero: '${count} IPs', other: '${count} IPs')}";
+  static String m29(count) => "${Intl.plural(count, zero: '${count} IPs', other: '${count} IPs')}";
 
-  static String m27(count) =>
+  static String m30(count) =>
       "${Intl.plural(count, zero: '${count} Negara Bagian', other: '${count} Negara Bagian')}";
 
-  static String m28(location) => "${location} tidak tersedia";
+  static String m31(location) => "${location} tidak tersedia";
 
-  static String m29(location) => "Tidak bisa memperbarui ${location}";
+  static String m32(location) => "Tidak bisa memperbarui ${location}";
 
-  static String m30(location) => "${location} diperbarui";
+  static String m33(location) => "${location} diperbarui";
 
-  static String m31(date) => "Tagihan Berikutnya: ${date}";
+  static String m34(date) => "Tagihan Berikutnya: ${date}";
 
-  static String m32(count) =>
+  static String m35(count) =>
       "${Intl.plural(count, zero: 'Jeda selama ${count} bulan', other: 'Jeda selama ${count} bulan')}";
 
-  static String m33(date) => "Dijeda hingga ${date}";
+  static String m36(date) => "Dijeda hingga ${date}";
 
-  static String m34(time) => "Segarkan dalam ${time}";
+  static String m37(time) => "Segarkan dalam ${time}";
 
-  static String m35(location) => "Segarkan ${location}";
+  static String m38(location) => "Segarkan ${location}";
 
-  static String m36(date) => "Diperpanjang pada ${date}";
+  static String m39(date) => "Diperpanjang pada ${date}";
 
-  static String m37(date) => "Dilanjutkan pada ${date}";
+  static String m40(date) => "Dilanjutkan pada ${date}";
 
-  static String m38(count) =>
+  static String m41(count) =>
       "${Intl.plural(count, zero: 'Kirim lagi', other: 'Kirim lagi (${count})')}";
 
-  static String m39(percent) => "Hemat ${percent}%";
+  static String m42(percent) => "Hemat ${percent}%";
 
-  static String m40(percent, planId) => "Hemat ${percent}% dengan paket ${planId}";
+  static String m43(percent, planId) => "Hemat ${percent}% dengan paket ${planId}";
 
-  static String m41(plan) => "Tingkatkan ke ${plan}";
+  static String m44(plan) => "Tingkatkan ke ${plan}";
 
-  static String m42(plan) => "Tingkatkan ke paket ${plan}";
+  static String m45(plan) => "Tingkatkan ke paket ${plan}";
 
-  static String m43(location) => "Beralih ke ${location}";
+  static String m46(location) => "Beralih ke ${location}";
 
-  static String m44(word) => "Ketik ${word}";
+  static String m47(word) => "Ketik ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -267,6 +273,84 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deviceLimitReachedOpenDashboard": MessageLookupByLibrary.simpleMessage("Buka Dasbor"),
     "deviceLimitReachedTitle": MessageLookupByLibrary.simpleMessage("Batas Perangkat Tercapai"),
+    "diagnosticsAllGood": MessageLookupByLibrary.simpleMessage("Semuanya baik"),
+    "diagnosticsAllowed": MessageLookupByLibrary.simpleMessage("Diizinkan"),
+    "diagnosticsApi": MessageLookupByLibrary.simpleMessage("Layanan Mysterium VPN"),
+    "diagnosticsApiError": MessageLookupByLibrary.simpleMessage(
+      "Membalas dengan kesalahan. Coba lagi nanti.",
+    ),
+    "diagnosticsApiUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Tidak dapat dijangkau. Coba lagi nanti atau di jaringan lain.",
+    ),
+    "diagnosticsAppSection": MessageLookupByLibrary.simpleMessage("Aplikasi dan akun"),
+    "diagnosticsAppVersion": MessageLookupByLibrary.simpleMessage("Versi aplikasi"),
+    "diagnosticsAppVersionLatest": m15,
+    "diagnosticsAppVersionOutdated": m16,
+    "diagnosticsClock": MessageLookupByLibrary.simpleMessage("Tanggal dan waktu"),
+    "diagnosticsClockRight": MessageLookupByLibrary.simpleMessage("Benar"),
+    "diagnosticsClockWrong": MessageLookupByLibrary.simpleMessage(
+      "Jam perangkatmu salah. Aktifkan tanggal dan waktu otomatis.",
+    ),
+    "diagnosticsContactSupportBtn": MessageLookupByLibrary.simpleMessage("Hubungi dukungan"),
+    "diagnosticsCopyReportBtn": MessageLookupByLibrary.simpleMessage("Salin laporan"),
+    "diagnosticsDns": MessageLookupByLibrary.simpleMessage("Pencarian domain (DNS)"),
+    "diagnosticsDnsDown": MessageLookupByLibrary.simpleMessage(
+      "Alamat kami tidak ditemukan. Coba jaringan atau server DNS lain.",
+    ),
+    "diagnosticsInternet": MessageLookupByLibrary.simpleMessage("Koneksi internet"),
+    "diagnosticsInternetDown": MessageLookupByLibrary.simpleMessage(
+      "Tidak ada koneksi. Periksa Wi-Fi atau data selulermu.",
+    ),
+    "diagnosticsIssuesFound": MessageLookupByLibrary.simpleMessage(
+      "Ada yang perlu kamu perhatikan",
+    ),
+    "diagnosticsLatency": m17,
+    "diagnosticsLbl": MessageLookupByLibrary.simpleMessage("Diagnostik"),
+    "diagnosticsLiveUpdates": MessageLookupByLibrary.simpleMessage("Pembaruan langsung"),
+    "diagnosticsLiveUpdatesDown": MessageLookupByLibrary.simpleMessage(
+      "Tidak terhubung. Aplikasi tetap berfungsi, tetapi perubahan mungkin terlambat muncul.",
+    ),
+    "diagnosticsNetworkSection": MessageLookupByLibrary.simpleMessage("Jaringan"),
+    "diagnosticsNotChecked": MessageLookupByLibrary.simpleMessage("Tidak dapat diperiksa"),
+    "diagnosticsNotificationsOff": MessageLookupByLibrary.simpleMessage(
+      "Dimatikan di pengaturan sistem",
+    ),
+    "diagnosticsOtherVpn": MessageLookupByLibrary.simpleMessage("Aplikasi VPN lain"),
+    "diagnosticsOtherVpnOn": MessageLookupByLibrary.simpleMessage(
+      "Sepertinya VPN lain sedang aktif. Matikan sebelum kamu menghubungkan.",
+    ),
+    "diagnosticsReportCopied": MessageLookupByLibrary.simpleMessage(
+      "Laporan disalin. Tempelkan ke pesanmu untuk dukungan.",
+    ),
+    "diagnosticsReportNote": MessageLookupByLibrary.simpleMessage(
+      "Alamat IP dan emailmu tidak ada di laporan.",
+    ),
+    "diagnosticsRunAgainBtn": MessageLookupByLibrary.simpleMessage("Periksa lagi"),
+    "diagnosticsRunning": MessageLookupByLibrary.simpleMessage("Memeriksa…"),
+    "diagnosticsSignedIn": MessageLookupByLibrary.simpleMessage("Sudah masuk"),
+    "diagnosticsSignedOut": MessageLookupByLibrary.simpleMessage("Belum masuk"),
+    "diagnosticsSubscriptionActive": MessageLookupByLibrary.simpleMessage("Aktif"),
+    "diagnosticsTunnel": MessageLookupByLibrary.simpleMessage("Koneksi VPN"),
+    "diagnosticsTunnelBypassed": MessageLookupByLibrary.simpleMessage(
+      "Sebagian lalu lintas mungkin tidak melewati VPN. Putuskan lalu hubungkan lagi.",
+    ),
+    "diagnosticsTunnelNoTraffic": MessageLookupByLibrary.simpleMessage(
+      "Terhubung, tetapi tidak ada data yang lewat. Segarkan IP-mu atau pilih lokasi lain.",
+    ),
+    "diagnosticsTunnelOff": MessageLookupByLibrary.simpleMessage("Tidak terhubung"),
+    "diagnosticsUdp": MessageLookupByLibrary.simpleMessage("Lalu lintas UDP"),
+    "diagnosticsUdpBlocked": MessageLookupByLibrary.simpleMessage(
+      "Tidak ada balasan lewat UDP. WireGuard membutuhkannya, jadi coba protokol atau jaringan lain.",
+    ),
+    "diagnosticsUdpBlockedUnused": MessageLookupByLibrary.simpleMessage(
+      "Tidak ada balasan lewat UDP. Protokolmu saat ini berfungsi tanpanya.",
+    ),
+    "diagnosticsVpnPermission": MessageLookupByLibrary.simpleMessage("Izin VPN"),
+    "diagnosticsVpnPermissionMissing": MessageLookupByLibrary.simpleMessage(
+      "Belum ada. Tekan Hubungkan dan setujui permintaan sistem.",
+    ),
+    "diagnosticsVpnSection": MessageLookupByLibrary.simpleMessage("VPN"),
+    "diagnosticsWorking": MessageLookupByLibrary.simpleMessage("Berfungsi"),
     "disconnect": MessageLookupByLibrary.simpleMessage("Putuskan"),
     "disconnected": MessageLookupByLibrary.simpleMessage("Terputus"),
     "disconnecting": MessageLookupByLibrary.simpleMessage("Memutuskan"),
@@ -280,15 +364,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailIsNotValid": MessageLookupByLibrary.simpleMessage("Alamat email tidak valid"),
     "emailIsRequired": MessageLookupByLibrary.simpleMessage("Alamat email wajib diisi"),
     "emailNotificationsSetting": MessageLookupByLibrary.simpleMessage("Notifikasi Email"),
-    "emailSentTo": m15,
+    "emailSentTo": m18,
     "en": MessageLookupByLibrary.simpleMessage("Inggris"),
     "es": MessageLookupByLibrary.simpleMessage("Spanyol"),
-    "existingSubscriptionDesc": m16,
+    "existingSubscriptionDesc": m19,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
       "Kamu bisa keluar dan coba dengan emailmu atau abaikan peringatan ini",
     ),
-    "extendPlanOffer": m17,
-    "failedToConnectError": m18,
+    "extendPlanOffer": m20,
+    "failedToConnectError": m21,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage(
       "Gagal mengirim masukan. Coba lagi.",
     ),
@@ -344,8 +428,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage(
       "Amankan koneksimu dan nikmati penjelajahan privat seketika",
     ),
-    "getSubscriptionModalTitle": m19,
-    "getSubscriptionPlanBtn": m20,
+    "getSubscriptionModalTitle": m22,
+    "getSubscriptionPlanBtn": m23,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("Mengambil alamat IP..."),
     "goBackButton": MessageLookupByLibrary.simpleMessage("Kembali"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("Ke halaman masuk"),
@@ -365,10 +449,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("Alamat IP"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("Detail IP"),
     "ipPool": MessageLookupByLibrary.simpleMessage("Pool IP"),
-    "ipPoolLabel": m21,
-    "ipRefreshExhaustedCity": m22,
-    "ipRefreshExhaustedCountry": m23,
-    "ipRefreshLimitReached": m24,
+    "ipPoolLabel": m24,
+    "ipRefreshExhaustedCity": m25,
+    "ipRefreshExhaustedCountry": m26,
+    "ipRefreshLimitReached": m27,
     "ipType": MessageLookupByLibrary.simpleMessage("Jenis IP"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("IP datacenter"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -401,17 +485,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "Tautan kedaluwarsa dalam 30 menit dan hanya bisa dipakai sekali.",
     ),
     "location": MessageLookupByLibrary.simpleMessage("Lokasi"),
-    "locationItemCityCount": m25,
-    "locationItemNodeCount": m26,
-    "locationItemStatesCount": m27,
+    "locationItemCityCount": m28,
+    "locationItemNodeCount": m29,
+    "locationItemStatesCount": m30,
     "locationLbl": MessageLookupByLibrary.simpleMessage("Lokasi"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("Hubungkan ke IP terdekat"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "Hubungkan ke IP terdekat - atau pilih manual",
     ),
-    "locationUnavailableTitle": m28,
-    "locationsUpdateFailed": m29,
-    "locationsUpdated": m30,
+    "locationUnavailableTitle": m31,
+    "locationsUpdateFailed": m32,
+    "locationsUpdated": m33,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage(
       "Sesimu sudah kedaluwarsa. Masuk lagi.",
     ),
@@ -437,7 +521,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("Lokasi"),
     "navMap": MessageLookupByLibrary.simpleMessage("Peta"),
     "navProducts": MessageLookupByLibrary.simpleMessage("Produk"),
-    "nextBilling": m31,
+    "nextBilling": m34,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("Tanggal penagihan berikutnya:"),
     "no": MessageLookupByLibrary.simpleMessage("Tidak"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("Kamu tidak punya langganan aktif"),
@@ -479,7 +563,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage(
       "Pilih salah satu durasi jeda.",
     ),
-    "pauseForMonths": m32,
+    "pauseForMonths": m35,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("Jeda langganan"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "Langganan tidak bisa dijeda. Coba lagi.",
@@ -488,7 +572,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Kamu bisa menjeda paketmu sekali per siklus penagihan.",
     ),
     "paused": MessageLookupByLibrary.simpleMessage("Dijeda"),
-    "pausedUntil": m33,
+    "pausedUntil": m36,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "Kamu sudah punya transaksi pembayaran yang berjalan. Selesaikan dulu sebelum memulai yang baru.",
     ),
@@ -587,9 +671,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("Segarkan"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("Segarkan IP"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("Segarkan alamat IP"),
-    "refreshIn": m34,
-    "refreshLocationsTooltip": m35,
-    "renewsOn": m36,
+    "refreshIn": m37,
+    "refreshLocationsTooltip": m38,
+    "renewsOn": m39,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("Reset saat ada yang tidak berfungsi"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "Jika kamu lanjut mereset aplikasi, kamu akan terputus dari Mysterium VPN.",
@@ -645,7 +729,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Langgananmu akan langsung dilanjutkan.",
     ),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("Lanjutkan langganan?"),
-    "resumesOn": m37,
+    "resumesOn": m40,
     "retryBtn": MessageLookupByLibrary.simpleMessage("Coba lagi"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("Beri ulasan"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage(
@@ -658,7 +742,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seePlansBtn": MessageLookupByLibrary.simpleMessage("Lihat paket"),
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("Pilih Aplikasi Email untuk Lanjut"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("per semester"),
-    "sendAgain": m38,
+    "sendAgain": m41,
     "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
       "Tidak dapat terhubung ke server. Periksa koneksi internetmu dan coba lagi.",
     ),
@@ -797,8 +881,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "Tampil sebagai pengguna rumahan biasa, memungkinkanmu mengakses layanan streaming dan menghindari deteksi VPN.",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("Server"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("Negara didukung"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("Protokol VPN"),
@@ -810,15 +894,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("Langgananmu aktif lagi."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("Tingkatkan"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "untuk mengakses 7.500+ IP residensial",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("Lihat semua paket"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("Ulangi Verifikasi"),
     "subscripton": MessageLookupByLibrary.simpleMessage("Langganan"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("Sistem"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("Rebut kembali internet."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("Syarat dan Ketentuan"),
@@ -880,7 +964,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage(
       "Terjadi kesalahan saat menyiapkan tunnel",
     ),
-    "typeDelete": m44,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("Ketik masukanmu di sini..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("Ganti ke OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(

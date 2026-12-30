@@ -43,6 +43,7 @@ class _SettingsMainList extends HookConsumerWidget {
     final tabsStore = ref.read(homeTabsStorePOD);
     final remoteConfig = ref.watch(remoteConfigStorePOD);
     final enableQaHelpers = useComputedValue(() => remoteConfig.enableQaHelpers);
+    final diagnosticsEnabled = useComputedValue(() => remoteConfig.diagnosticsEnabled);
     final analyticsStore = ref.read(analyticsStorePOD);
     final theme = Theme.of(context);
 
@@ -51,6 +52,7 @@ class _SettingsMainList extends HookConsumerWidget {
         SettingCategory.account => K.settingsAccountCategory,
         SettingCategory.connection => K.settingsConnectionCategory,
         SettingCategory.preferences => K.settingsPreferencesCategory,
+        SettingCategory.diagnostics => K.settingsDiagnosticsCategory,
         _ => null,
       },
       position: position,
@@ -75,6 +77,8 @@ class _SettingsMainList extends HookConsumerWidget {
                     category,
                     index == 0 ? SettingsCardPosition.top : SettingsCardPosition.middle,
                   ),
+                if (diagnosticsEnabled)
+                  categoryCard(SettingCategory.diagnostics, SettingsCardPosition.middle),
                 SettingsCard(
                   icon: const Icon(UntitledUI.message_question_square, size: 20),
                   title: S.current.helpSupportLbl,

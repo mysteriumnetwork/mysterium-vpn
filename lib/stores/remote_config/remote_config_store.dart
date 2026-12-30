@@ -69,6 +69,7 @@ enum _FeatureToggleKey {
   pushNotificationsEnabled,
   domainDiscoveryConfig,
   switchThroughTunnelEnabled,
+  diagnosticsEnabled,
 }
 
 class RemoteConfigStore = RemoteConfigStoreBase with _$RemoteConfigStore;
@@ -238,6 +239,10 @@ abstract class RemoteConfigStoreBase extends ConfigCatStore with Store {
   /// Kill switch: off, a switch tears the tunnel down before it asks for the next config.
   @computed
   bool get switchThroughTunnelEnabled => _bool(_FeatureToggleKey.switchThroughTunnelEnabled, true);
+
+  /// Shows the diagnostics page in the settings.
+  @computed
+  bool get diagnosticsEnabled => _bool(_FeatureToggleKey.diagnosticsEnabled, false);
 
   /// How long the app must stay backgrounded before the News Center feed is
   /// auto-refreshed on resume, in minutes. `0` disables the auto-refresh.

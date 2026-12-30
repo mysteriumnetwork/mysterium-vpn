@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/env.dart';
 import 'package:mysterium_vpn/providers/connect_haptic.dart';
 import 'package:mysterium_vpn/providers/repository_providers.dart';
@@ -485,6 +486,26 @@ final tunnelHealthStorePOD = Provider<TunnelHealthStore>((ref) {
 
   return store;
 });
+
+final diagnosticsStorePOD = Provider.autoDispose<DiagnosticsStore>(
+  (ref) => DiagnosticsStore(
+    probe: ref.watch(diagnosticsProbePOD),
+    tunnelProbe: ref.watch(tunnelHealthProbePOD),
+    mqtt: ref.watch(vpnApiMQTTPOD),
+    vpnStore: ref.watch(vpnStorePOD),
+    protocolStore: ref.watch(vpnProtocolStorePOD),
+    authSessionStore: ref.watch(authSessionStorePOD),
+    subscriptionStore: ref.watch(subscriptionStorePOD),
+    pushNotificationsStore: ref.watch(pushNotificationsStorePOD),
+    updateAvailableStore: ref.watch(updateAvailableStorePOD),
+    remoteConfigStore: ref.watch(remoteConfigStorePOD),
+    realIPInfoStore: ref.watch(realIPInfoStorePOD),
+    analyticsStore: ref.watch(analyticsStorePOD),
+    logger: ref.watch(loggerPOD),
+    buildInfo: Env.buildInfo,
+    device: deviceSummary(),
+  ),
+);
 
 final subscriptionUpgradeStorePOD = Provider<SubscriptionUpgradeStore>(
   (ref) => SubscriptionUpgradeStore(
