@@ -39,22 +39,31 @@ A tunnel tells programs apart by their files, but an app is seldom one file: bro
 start helpers, and updates move everything to a new folder. So the programs of an app are the
 folder that belongs to it alone, as in `C:\Program Files\Mozilla Firefox\*`. Apps that share a
 folder each have all of it but the programs of the others, and in a folder of unrelated things, such
-as Downloads, an app is only its own file. Steam takes its games along, except those with an entry of
-their own. Versions side by side are one app with the names of all of them, whether they are started
-directly, through a link such as Scoop's `current`, or by the `Update.exe` of Squirrel.
+as Downloads, an app is only its own file. Versions side by side are one app with the names of all
+of them, whether they are started directly, through a link such as Scoop's `current`, or by the
+`Update.exe` of Squirrel. Steam, GOG GALAXY and the client of Riot take their games along, wherever
+those are, except the ones with an entry of their own.
 
 A program that was picked by hand is only its own file, in the folder of every version that is
 there now. So of two in one folder each can be picked without the other. The other side of it:
-a helper that such a program starts has to be picked too, and so does a new version that comes
-while a tunnel is up, which happens by itself on the next connect.
+a helper that such a program starts has to be picked too.
 
 `pickProgram` returns an app of the list for that app's own program, and for any other only where the
 folder tells that it is that app's alone. The rest, such as a helper in its `resources` folder, get an
 entry of their own, even though the app covers them.
 
-Two things cannot be told apart. Apps that show web pages with WebView2 use a browser engine that
-all of them share, and services that Windows runs in `svchost.exe` share that one. `companions`
-has what must go along with apps that alone use a VPN: this app and the shared engine.
+The limits of this:
+
+- Apps that show web pages with WebView2 use a browser engine that all of them share, and services
+  that Windows runs in `svchost.exe` share that one. Neither can be told apart. `companions` has
+  what must go along with apps that alone use a VPN: this app and the shared engine.
+- What an app keeps far from its own folder is not found, such as the Java that a launcher of
+  Minecraft loads or the engine of an Android emulator. It can be picked by hand.
+- A new version that comes while a tunnel is up is known from the next connect on, if its folder is
+  new and the app shares the one around it with others, or was picked by hand.
+- Folders are judged by their names. An app right in `D:\Programme` has all of it, as only English
+  names for unrelated things are known, and a program picked by hand in `jdk-17` is lost once that
+  is `jdk-21`, which does not look like the folder of a version.
 
 The package needs no native code there; it calls Windows through `package:win32`. The rules are in
 `lib/src/windows_apps.dart`, which knows nothing of Windows, so its tests run on every system.

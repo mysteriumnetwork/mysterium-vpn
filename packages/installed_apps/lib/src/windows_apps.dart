@@ -29,6 +29,7 @@ class WindowsFolders {
     required this.windows,
     required this.containers,
     required this.localData,
+    required this.programData,
     required this.shared,
   });
 
@@ -39,6 +40,9 @@ class WindowsFolders {
 
   /// `AppData\Local`.
   final String localData;
+
+  /// `C:\ProgramData`.
+  final String programData;
 
   /// Those that hold what has nothing to do with each other, such as Downloads.
   final List<String> shared;
@@ -66,26 +70,34 @@ abstract interface class Disk {
 
 // Folders within the one of an app. The first are named after a version and change with it.
 final _versionFolder = RegExp(
-  r'^((app-|v)?\d+(\.\d+)+|(version-)?[0-9a-f]{16,}|\*)$',
+  r'^((app-|v)?\d+(\.\d+)+([-+_]\w[\w.+-]*)?|agent\.\d+|(version-)?[0-9a-f]{16,}|\*)$',
   caseSensitive: false,
 );
 final _innerFolder = RegExp(
   '^(bin(32|64)?|binaries|win(32|64)|x(64|86)|a(rm|md)64|(32|64)bit|current|'
-  r'boot|cmd|launcher|runtime|tools|riot client)$',
+  'boot|cmd|launcher|runtime|tools|ui|common7|ide|'
+  r'riot client|mtgalauncher|bsglauncher|selfserviceplugin)$',
   caseSensitive: false,
 );
 
 /// What people call a folder with programs of all kinds.
 final _collection = RegExp(
   '^(portable ?(apps)?|(my ?)?(apps|games|programs|tools)|program files.*|soft(ware)?|'
-  r'util(itie)?s|bin)$',
+  r'util(itie)?s|downloads?|bin)$',
   caseSensitive: false,
 );
 
 final _steamGame = RegExp(r'^(.+\\steamapps\\common\\[^\\]+)\\', caseSensitive: false);
 final _steamLibrary = RegExp(r'"path"\s+"([^"]+)"');
 
-final _uninstaller = RegExp(r'^unins|uninstall|^(setup|installer)\.exe$', caseSensitive: false);
+/// The games in what Riot's client keeps about them, and the one that a shortcut of GOG's starts.
+final _riotGame = RegExp(r'"([A-Za-z]:/[^"]+?)/?"\s*:');
+final _gogGame = RegExp(r'/command=runGame .*/path="([^"]+?)\\?"');
+
+final _uninstaller = RegExp('^unins|uninstall', caseSensitive: false);
+
+/// Sets an app up, and with arguments removes it too.
+final _setup = RegExp(r'^(setup|installer)\.exe$');
 
 /// How the `Update.exe` of Squirrel starts an app, whatever version is there.
 final _squirrelStart = RegExp(
@@ -101,6 +113,9 @@ final _placeholder = RegExp(r'\\Installer\\\{[0-9A-F-]{36}\}\\', caseSensitive: 
 
 /// Run what their arguments say, which is not theirs.
 const _runtimes = {'java.exe', 'javaw.exe', 'python.exe', 'pythonw.exe', 'node.exe', 'pwsh.exe'};
+
+/// Belong to an app that is in the list itself.
+const _parts = {'private_browsing.exe', 'eaupdater.exe', 'errorreporter.exe'};
 
 /// Tells which programs belong to an app, as a tunnel knows no apps.
 ///
@@ -186,7 +201,7 @@ class WindowsApps {
 
   _App? _fromStartMenu(StartMenuEntry entry) {
     if (entry.packageFolder case final folder?) {
-      return _isBelow(folders.windows, folder) || _isBelow(folder, _ownProgram)
+      return _isBelow(folders.windows, folder) || _isBelow(disk.resolve(folder), _ownProgram)
           ? null
           : _fromPackage(entry, folder);
     }
@@ -201,7 +216,7 @@ class WindowsApps {
         ? null
         : _versions('${_folderOf(target)}\\*\\${start[2]}').lastOrNull;
     final arguments = started == null
-        ? entry.arguments
+        ? (entry.arguments ?? '').trim()
         : entry.arguments!.replaceFirst(start![0]!, '').trim();
     final program = started ?? target;
     final file = disk.resolve(program);
@@ -209,12 +224,14 @@ class WindowsApps {
     if ((_isBelow(folders.windows, file) && name != 'mstsc.exe') ||
         _same(file, _ownProgram) ||
         _uninstaller.hasMatch(name) ||
+        // The arguments tell it in every language.
+        '${entry.name} $arguments'.toLowerCase().contains('uninstall') ||
+        (_setup.hasMatch(name) && arguments.isNotEmpty) ||
         _placeholder.hasMatch(program) ||
-        entry.name.toLowerCase().contains('uninstall') ||
-        // Start a browser that is in the list itself.
         name.endsWith('_proxy.exe') ||
-        name == 'private_browsing.exe' ||
-        (_runtimes.contains(name) && arguments != null) ||
+        _parts.contains(name) ||
+        // The entry of PowerShell itself only says where to start.
+        (_runtimes.contains(name) && !const {'', '-WorkingDirectory ~'}.contains(arguments)) ||
         !_isProgram(file) ||
         !disk.isFile(file)) {
       return null;
@@ -223,7 +240,7 @@ class WindowsApps {
       // Has the links in the path of the entry, which stay when versions change.
       _idOf(program),
       program,
-      _Entry(entry.name, entry.shellName, starts: file, arguments: arguments ?? ''),
+      _Entry(entry.name, entry.shellName, starts: file, arguments: arguments),
     );
   }
 
@@ -235,10 +252,17 @@ class WindowsApps {
     if (!_isInStoreFolder(folder)) {
       final home = disk.resolve(folder);
       final here = disk.list(home).files.where(_isProgram).toSet();
-      final registered = {for (final it in programs) ..._versions('$home\\${it[1]}')};
+      final registered = {
+        for (final it in programs) ..._versions('$home\\${it[1]}').map(disk.resolve),
+      };
       return here.isEmpty
           ? null
-          : _App([family], entries, files: registered.isEmpty ? here : registered, homes: {home});
+          : _App(
+              [family],
+              entries,
+              files: registered.isEmpty ? here : registered,
+              homes: {if (!_isShared(home)) home},
+            );
     }
     // Web apps have none, they run in the browser.
     return programs.isEmpty
@@ -257,9 +281,24 @@ class WindowsApps {
     final files = {..._files(id), ..._files(_idOf(disk.resolve(program)))};
     final homes = {
       for (final path in [program, ...files]) ?_realHomeOf(path),
+      for (final folder in _elsewhere(entry).map(disk.resolve).where(disk.isFolder))
+        if (!_isShared(folder)) folder,
     };
     return _App([id], [entry], files: files, homes: homes);
   }
+
+  /// Where else a launcher has something of its own: its games, or what loads them.
+  Iterable<String> _elsewhere(_Entry entry) => switch (_nameOf(entry.starts).toLowerCase()) {
+    'battle.net launcher.exe' => ['${folders.programData}\\Battle.net\\Agent'],
+    'galaxyclient.exe' => [?_gogGame.firstMatch(entry.arguments)?[1]],
+    'riotclientservices.exe' =>
+      _riotGame
+          .allMatches(
+            disk.read('${folders.programData}\\Riot Games\\RiotClientInstalls.json') ?? '',
+          )
+          .map((match) => match[1]!.replaceAll('/', r'\')),
+    _ => const [],
+  };
 
   String? _realHomeOf(String program) {
     final home = _homeOf(program, listed: true);
@@ -313,9 +352,11 @@ class WindowsApps {
     }
     // One beside the versions starts the one of the same name in them.
     final (folder, name) = (_folderOf(id), _nameOf(id));
-    final root = _nameOf(folder) == '*' ? _folderOf(folder) : folder;
+    final isVersion = const {'*', 'current'}.contains(_nameOf(folder).toLowerCase());
+    final root = isVersion ? _folderOf(folder) : folder;
     return {
-      if (!_isShared(root)) ...[..._versions('$root\\$name'), ..._versions('$root\\*\\$name')],
+      if (!_isShared(root))
+        for (final it in const ['', r'*\', r'current\']) ..._versions('$root\\$it$name'),
       ..._versions(id),
     }.map(disk.resolve).toSet();
   }
@@ -344,12 +385,13 @@ class WindowsApps {
     return [...rules, ...app.files.where((file) => !_covers(rules, file))];
   }
 
-  /// Where Steam, if this is its [home], has games on other drives.
+  /// Where Steam, if this is its [home], has games: on other drives too, and in its own folder,
+  /// where one can be a link to where it was moved.
   Iterable<String> _steamLibraries(String home) => _steamLibrary
       .allMatches(disk.read('$home\\steamapps\\libraryfolders.vdf') ?? '')
       .map((match) => '${match[1]}\\steamapps\\common'.replaceAll(RegExp(r'\\+'), r'\'))
       .map(disk.resolve)
-      .where((folder) => !_isBelow(home, folder) && disk.isFolder(folder));
+      .where(disk.isFolder);
 
   /// All there is in [folder] but [others], in as few entries as possible.
   List<String> _within(String folder, List<_App> others, Set<String> seen) {
@@ -392,7 +434,9 @@ class WindowsApps {
     var hasVersions = false;
     for (var parent = _folderOf(home); !_isShared(parent); parent = _folderOf(home)) {
       final isVersion = _versionFolder.hasMatch(_nameOf(home));
-      if (!isVersion && !_innerFolder.hasMatch(_nameOf(home))) {
+      // What is in the folder of a version is a part of the app around it, whatever it is called.
+      final isInVersion = _versionFolder.hasMatch(_nameOf(parent)) && !_isShared(_folderOf(parent));
+      if (!isVersion && !isInVersion && !_innerFolder.hasMatch(_nameOf(home))) {
         // The Unreal Engine keeps a game in a folder beside its own.
         if (!disk.isFolder('$home\\Engine') && disk.isFolder('$parent\\Engine')) {
           return parent;
@@ -501,15 +545,23 @@ class _App {
     for (final entry in entries) {
       (byProgram[_key(entry.starts)] ??= []).add(entry);
     }
-    final names = {
+    final own = {
       for (final entries in byProgram.values)
         if (entries.first.arguments.isEmpty)
           entries.first.name
         else
           ...entries.map((it) => it.name),
     };
-    return (names.toList()..sort((a, b) => _key(a).compareTo(_key(b)))).join(', ');
+    // Such as the games of a launcher, but not the safe mode of an app.
+    final started = {
+      for (final entry in entries)
+        if (!own.any((it) => _key(entry.name).contains(_key(it)))) entry.name,
+    };
+    return [..._byName(own), ..._byName(started)].join(', ');
   }
+
+  static List<String> _byName(Set<String> names) =>
+      names.toList()..sort((a, b) => _key(a).compareTo(_key(b)));
 
   bool goesBy(String id) => ids.any((it) => _same(it, id));
   bool has(String file) => _files.contains(_key(file));

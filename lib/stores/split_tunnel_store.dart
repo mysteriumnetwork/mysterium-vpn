@@ -258,11 +258,15 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
       return null;
     }
     final id = app.id;
+    final listed = _appsFuture?.value ?? const [];
+    // An older pick that is shown instead of the app is that app, and ticked already.
+    if (listed.any(
+      (it) => it.file == null && selected.contains(it.id) && it.insteadOf.contains(id),
+    )) {
+      return true;
+    }
     _programs = {...?_programs, id: app.programs};
-    _appsFuture = ObservableFuture.value([
-      app,
-      ...?_appsFuture?.value?.whereNot((it) => it.id == id),
-    ]);
+    _appsFuture = ObservableFuture.value([app, ...listed.whereNot((it) => it.id == id)]);
     if (!selected.contains(id)) {
       await toggleApp(id);
     }

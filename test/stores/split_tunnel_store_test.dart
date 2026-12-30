@@ -747,6 +747,31 @@ void main() {
       verify(installedApps.pickProgram(picked: {'com.b'})).called(1);
     });
 
+    for (final (what, file, picked) in [
+      ('nothing for an app that an older pick stands for', null, {'old'}),
+      ('an app that only a file of was picked', 'b.exe', {'old', 'com.b'}),
+    ]) {
+      test('adds $what', () async {
+        stubApps([
+          for (final id in ['com.a', 'com.b']) InstalledApp(id: id, name: id),
+          InstalledApp(
+            id: 'old',
+            name: 'com.b',
+            file: file,
+            isOnlyPicked: true,
+            insteadOf: const {'com.b'},
+          ),
+        ]);
+        await store.toggleApp('old');
+        await store.loadApps();
+        stubDialog(() async => const InstalledApp(id: 'com.b', name: 'com.b'));
+
+        expect(await store.addApp(), isTrue);
+        expect(store.selected, picked);
+        expect(ids().toSet(), {...picked, 'com.a'});
+      });
+    }
+
     test('changes nothing when the user picks none', () async {
       stubDialog(() async => null);
 

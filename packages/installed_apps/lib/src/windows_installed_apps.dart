@@ -72,12 +72,14 @@ WindowsFolders _folders(Disk disk) {
   // One can have been moved to another drive, with a link in its place.
   List<String> andReal(List<String> paths) => {...paths, ...paths.map(disk.resolve)}.toList();
   final localData = folder('LOCALAPPDATA') ?? '';
+  final programData = folder('ProgramData') ?? r'C:\ProgramData';
   final programs = [?folder('ProgramFiles'), ?folder('ProgramFiles(x86)')];
   final home = folder('USERPROFILE');
   return WindowsFolders(
     windows: folder('SystemRoot') ?? r'C:\Windows',
     containers: andReal([...programs, localData, ?folder('APPDATA')]),
     localData: localData,
+    programData: programData,
     shared: andReal([
       ...programs,
       for (final path in programs) '$path\\Common Files',
@@ -85,8 +87,10 @@ WindowsFolders _folders(Disk disk) {
       '$localData\\Programs',
       ?folder('TEMP'),
       ?folder('APPDATA'),
-      ?folder('ProgramData'),
+      programData,
       ?folder('PUBLIC'),
+      ?folder('OneDrive'),
+      ?folder('OneDriveCommercial'),
       if (home != null) ...[home, File(home).parent.path, '$home\\AppData'],
       // Often moved, to OneDrive for one.
       ...userFolders(),
