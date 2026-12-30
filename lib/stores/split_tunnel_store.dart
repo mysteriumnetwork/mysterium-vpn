@@ -132,10 +132,11 @@ abstract class _SplitTunnelStore with Store implements SplitTunnel {
 
   Set<String> get _allPicks => {for (final picks in _picks.values) ...picks};
 
-  /// Whether the next tunnel is for the picks and no other app.
-  @computed
-  bool get isForPicksOnly =>
-      isOn && _mode == SplitTunnelMode.include && selectedInstalled.isNotEmpty;
+  /// Whether the next tunnel, and the running one if [connected], has WireGuard's kill switch. On
+  /// Windows one that tells apps apart has none.
+  bool keepsKillSwitch({required bool connected}) =>
+      platform != SplitTunnelPlatform.windows ||
+      !((isOn && selectedInstalled.isNotEmpty) || (connected && _applied.apps.isNotEmpty));
 
   /// Sorted, as a tunnel is told apart by the list.
   @computed

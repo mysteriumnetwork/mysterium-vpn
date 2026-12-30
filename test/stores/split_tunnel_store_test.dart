@@ -391,22 +391,44 @@ void main() {
     });
   });
 
-  test('the VPN is for the picks only once there is one to use it', () async {
-    final store = await build(platform: SplitTunnelPlatform.windows);
-    await store.loadApps();
-    await store.toggleApp('com.a');
-    await store.setEnabled(value: true);
-    expect(store.isForPicksOnly, isFalse);
+  group('the kill switch', () {
+    test('is off on Windows for a tunnel that tells apps apart, in both modes', () async {
+      final store = await build(platform: SplitTunnelPlatform.windows);
+      await store.loadApps();
+      await store.setEnabled(value: true);
 
-    await store.setMode(SplitTunnelMode.include);
-    expect(store.isForPicksOnly, isFalse);
-    await store.toggleApp('com.gone');
-    expect(store.isForPicksOnly, isFalse);
-    await store.toggleApp('com.b');
-    expect(store.isForPicksOnly, isTrue);
+      for (final mode in SplitTunnelMode.values) {
+        await store.setMode(mode);
+        await store.toggleApp('com.gone');
+        expect(store.keepsKillSwitch(connected: false), isTrue, reason: 'all use the VPN');
+        await store.toggleApp('com.a');
+        expect(store.keepsKillSwitch(connected: false), isFalse, reason: '$mode');
+      }
+      await store.setEnabled(value: false);
+      expect(store.keepsKillSwitch(connected: false), isTrue);
+    });
 
-    await store.setEnabled(value: false);
-    expect(store.isForPicksOnly, isFalse);
+    test('is back with the first tunnel for all apps', () async {
+      final store = await build(platform: SplitTunnelPlatform.windows);
+      await store.toggleApp('com.a');
+      await store.setEnabled(value: true);
+      store.onTunnelStart(await store.split(ProtocolType.wireguard));
+      await store.setEnabled(value: false);
+
+      expect(store.keepsKillSwitch(connected: true), isFalse);
+      expect(store.keepsKillSwitch(connected: false), isTrue);
+      store.onTunnelStart(await store.split(ProtocolType.wireguard));
+      expect(store.keepsKillSwitch(connected: true), isTrue);
+    });
+
+    test('stays on Android for the apps that use the VPN', () async {
+      final store = await build();
+      await store.toggleApp('com.a');
+      await store.setEnabled(value: true);
+      store.onTunnelStart(await store.split(ProtocolType.wireguard));
+
+      expect(store.keepsKillSwitch(connected: true), isTrue);
+    });
   });
 
   group('needsReconnect', () {

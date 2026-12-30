@@ -504,14 +504,26 @@ void main() {
       expect(find.text(S.current.splitTunnelingIncludeNone), findsOneWidget);
     });
 
-    testWidgets('a kill switch is no matter of a VPN for the picked apps only', (tester) async {
-      await pump(tester, const ConnectionSettings(), size: desktop);
-      expect(find.text(S.current.killSwitch), findsOneWidget);
+    testWidgets('there is no kill switch while the VPN tells apps apart', (tester) async {
+      Future<void> expectKillSwitch(Matcher matcher) async {
+        await tester.pumpAndSettle();
+        expect(find.text(S.current.killSwitch), matcher);
+      }
 
-      await store.setMode(SplitTunnelMode.include);
-      await store.toggleApp(firefox.id);
-      await tester.pumpAndSettle();
-      expect(find.text(S.current.killSwitch), findsNothing);
+      await pump(tester, const ConnectionSettings(), size: desktop);
+      for (final mode in SplitTunnelMode.values) {
+        await store.setMode(mode);
+        await expectKillSwitch(findsOneWidget);
+        await store.toggleApp(firefox.id);
+        await expectKillSwitch(findsNothing);
+      }
+
+      store.onTunnelStart(await store.split(ProtocolType.wireguard));
+      runInAction(() => connected.value = true);
+      await store.setEnabled(value: false);
+      await expectKillSwitch(findsNothing);
+      runInAction(() => connected.value = false);
+      await expectKillSwitch(findsOneWidget);
     });
 
     testWidgets('a narrow window has a sheet for that', (tester) async {

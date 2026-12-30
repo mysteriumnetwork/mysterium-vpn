@@ -49,13 +49,6 @@ mixin _$SplitTunnelStore on _SplitTunnelStore, Store {
     () => super.selectedInstalled,
     name: '_SplitTunnelStore.selectedInstalled',
   )).value;
-  Computed<bool>? _$isForPicksOnlyComputed;
-
-  @override
-  bool get isForPicksOnly => (_$isForPicksOnlyComputed ??= Computed<bool>(
-    () => super.isForPicksOnly,
-    name: '_SplitTunnelStore.isForPicksOnly',
-  )).value;
   Computed<AppSplit>? _$_wantedComputed;
 
   @override
@@ -299,7 +292,6 @@ isProtocolSupported: ${isProtocolSupported},
 isOn: ${isOn},
 selected: ${selected},
 selectedInstalled: ${selectedInstalled},
-isForPicksOnly: ${isForPicksOnly},
 needsReconnect: ${needsReconnect}
     ''';
   }
