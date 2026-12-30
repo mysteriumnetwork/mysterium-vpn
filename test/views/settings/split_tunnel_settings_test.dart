@@ -106,6 +106,9 @@ void main() {
     when(installedApps.icon(any, size: anyNamed('size'))).thenAnswer((_) async => null);
     when(protocolStore.protocol).thenReturn(ProtocolType.wireguard);
     when(vpnStore.isConnected).thenAnswer((_) => connected.value);
+    when(vpnStore.vpnStatus).thenAnswer(
+      (_) => connected.value ? VpnConnectionStatus.connected : VpnConnectionStatus.disconnected,
+    );
     when(vpnStore.isLoading).thenReturn(false);
     when(authSessionStore.isAuthenticated).thenReturn(true);
     when(dnsStore.hideMalwareContentBlocker).thenReturn(true);
@@ -526,6 +529,10 @@ void main() {
       store.onTunnelStart(await store.split(ProtocolType.wireguard));
       runInAction(() => connected.value = true);
       await store.setEnabled(value: false);
+      await expectKillSwitch(findsNothing);
+      // As while the next config is fetched, with the tunnel still up.
+      when(vpnStore.isConnected).thenReturn(false);
+      await pump(tester, const ConnectionSettings(), size: desktop);
       await expectKillSwitch(findsNothing);
       runInAction(() => connected.value = false);
       await expectKillSwitch(findsOneWidget);
