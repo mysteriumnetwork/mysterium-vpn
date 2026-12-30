@@ -4376,6 +4376,37 @@ void main() {
           verifyNever(mockUserIntents.userIntent = null);
         });
 
+        test('a stop while a switch looks at its tunnel is the only one', () async {
+          final store = await connectedOverWireguard();
+          final status = Completer<VpnConnectionStatus>();
+          final looks = Completer<void>();
+          when(wireguardFetch()).thenAnswer((_) async {
+            when(mockWireguardRepo.currentStatus()).thenAnswer((_) {
+              if (!looks.isCompleted) {
+                looks.complete();
+              }
+              return status.future;
+            });
+            return const VpnConfig(id: 'config2', config: 'cfg2', hash: 'hash', country: 'fr');
+          });
+          clearInteractions(mockWireguardRepo);
+          final attempt = store.manageConnection(location: paris);
+          await looks.future;
+
+          await store.disconnectTunnel(reason: VpnDisconnectReason.logout);
+          status.complete(VpnConnectionStatus.connected);
+          await attempt;
+
+          verify(mockWireguardRepo.disconnect()).called(1);
+          verifyNever(
+            mockWireguardRepo.connect(
+              config: anyNamed('config'),
+              dnsAddress: anyNamed('dnsAddress'),
+            ),
+          );
+          await store.disposeStore();
+        });
+
         group('a stop still under way', () {
           late VpnConnectionStatus tunnel;
           late int notices;
