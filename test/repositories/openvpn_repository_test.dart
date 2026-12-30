@@ -82,10 +82,50 @@ void main() {
     });
 
     test('disconnect stops a tunnel that is still connecting', () async {
-      when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.connecting);
+      var status = ConnectionStatus.connecting;
+      when(service.getVPNStatus()).thenAnswer((_) async => status);
+      when(service.disconnect()).thenAnswer((_) async => status = ConnectionStatus.disconnected);
 
       expect(await repo.disconnect(), isTrue);
       verify(service.disconnect()).called(1);
+    });
+
+    test('disconnect asks again when a tunnel goes on connecting', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.connecting;
+        var listens = false;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        // As Android's plugin: it says `disconnecting`, and OpenVPN goes on until it listens.
+        when(service.disconnect()).thenAnswer((_) async {
+          status = ConnectionStatus.disconnecting;
+          Timer(const Duration(milliseconds: 250), () {
+            status = listens ? ConnectionStatus.disconnected : ConnectionStatus.connecting;
+            listens = true;
+          });
+        });
+
+        bool? stopped;
+        repo.disconnect().then((value) => stopped = value);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(stopped, isNull);
+        async.elapse(const Duration(milliseconds: 400));
+
+        expect(stopped, isTrue);
+        expect(status, ConnectionStatus.disconnected);
+        verify(service.disconnect()).called(2);
+      });
+    });
+
+    test('disconnect does not wait forever for a tunnel that goes on connecting', () {
+      FakeAsync().run((async) {
+        when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.connecting);
+
+        bool? stopped;
+        repo.disconnect().then((value) => stopped = value);
+        async.elapse(const Duration(seconds: 11));
+
+        expect(stopped, isTrue);
+      });
     });
 
     test('disconnect calls service.disconnect when connected', () async {

@@ -34,7 +34,7 @@ const String tunnelSetupTriggerPermissionFlow = 'permission_flow';
 const _teardownPollInterval = Duration(milliseconds: 50);
 const _teardownDeadline = Duration(seconds: 10);
 
-/// How often a tunnel that was just started is looked for, at [_teardownPollInterval].
+/// How often a stop looks for a tunnel that was just started, at [_teardownPollInterval].
 const _startPolls = 20;
 
 /// The limit on each step of an engine's start, and on a connect's wait for a check of the tunnel.
@@ -200,6 +200,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// One per connect handed to the platform; its next `connected` is the outcome.
   Object? _pendingConnect;
 
+  /// Whether the platform is still to answer the start that the connect in flight asked for.
+  bool _startUnanswered = false;
+
   @readonly
   VPNLocation? _connectingLocation;
 
@@ -347,6 +350,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
     // The status knows nothing of a connect that has no tunnel yet.
     if (_inFlightAction == null &&
+        _pendingConnect == null &&
         _connectionStatus != VpnConnectionStatus.connected &&
         _connectionStatus != VpnConnectionStatus.connecting) {
       return;
@@ -427,8 +431,12 @@ abstract class _VpnStore extends VpnGuard with Store {
       final tunnelUp = beforeConnect
           ? vpnStatus != VpnConnectionStatus.disconnected
           : isConnected || isLoading;
-      if (tunnelUp) {
+      if (tunnelUp || _pendingConnect != null) {
         _logger.info('Disconnecting before protocol switch');
+        if (_startUnanswered) {
+          // It would count the tunnel that goes down here as its own.
+          _connectCalledOff = true;
+        }
         try {
           await _tearDown(reason: reason);
         } catch (e, stackTrace) {
@@ -973,7 +981,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         // An end reported during the switch was ignored.
         _connectionUpdates.check().ignore();
       }
-    } else if (!succeeded) {
+    } else if (!succeeded && !_connectCalledOff) {
       // That session is gone, so a tunnel still up serves nothing the app can show.
       _connectionUpdates.cancel();
       await _ensureDisconnected().catchError(
@@ -1085,6 +1093,10 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   Future<void> _ensureDisconnected() async {
+    if (_connectCalledOff) {
+      // After a new sign-in the tunnel is that session's.
+      throw OperationCancelledException();
+    }
     // Down already or taken down here, the session the tunnel had ends either way.
     _switch?.sessionIntact = false;
     final status = await checkTunnelStatus();
@@ -1501,42 +1513,27 @@ abstract class _VpnStore extends VpnGuard with Store {
     _tunnelWasUp = false;
     Future<void> connect() => _vpnRepository.connect(config: config.config, dnsAddress: dnsAddress);
     _pendingConnect = Object();
-    // Only a switch that began on a live tunnel can be faulted.
-    await (_switch == null
-        ? connect()
-        : _switchFaults.connect(
-            connect,
-            isDown: () async => await checkTunnelStatus() == VpnConnectionStatus.disconnected,
-          ));
+    _startUnanswered = true;
+    try {
+      // Only a switch that began on a live tunnel can be faulted.
+      await (_switch == null
+          ? connect()
+          : _switchFaults.connect(
+              connect,
+              isDown: () async => await checkTunnelStatus() == VpnConnectionStatus.disconnected,
+            ));
+    } finally {
+      _startUnanswered = false;
+    }
     if (_engine != _configEngine || _connectCalledOff) {
-      await _stopUnwanted(repository);
+      _pendingConnect = null;
+      final stopped = await _stopTunnel(repository, starting: true);
+      if (stopped && repository == _vpnRepository) {
+        _connectionStatus = VpnConnectionStatus.disconnected;
+      }
       throw OperationCancelledException();
     }
     _rememberTunnel(_fingerprint(config, dnsAddress));
-  }
-
-  /// Takes down what [repository] has started for a connect that was called off meanwhile: the
-  /// teardown for that found no tunnel yet.
-  @action
-  Future<void> _stopUnwanted(VpnRepository repository) async {
-    try {
-      // Apple answers on start requested, so the tunnel gets a moment to show.
-      for (var polls = 0; polls < _startPolls; polls++) {
-        final stopped = await repository.disconnect().timeout(
-          _teardownDeadline,
-          onTimeout: () => true,
-        );
-        if (stopped) {
-          if (repository == _vpnRepository) {
-            _connectionStatus = VpnConnectionStatus.disconnected;
-          }
-          return;
-        }
-        await Future<void>.delayed(_teardownPollInterval);
-      }
-    } catch (e, stackTrace) {
-      _logger.warning('Teardown of a cancelled connect failed', e, stackTrace);
-    }
   }
 
   Future<void> _finalizeConnection(
@@ -1624,6 +1621,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   @action
   Future<void> _tearDown({required VpnDisconnectReason reason}) async {
+    final starting = _pendingConnect != null;
     // Cleared first: Android can report `connected` while the teardown runs.
     _pendingConnect = null;
     _disconnectReason = reason;
@@ -1632,16 +1630,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       ?..sessionIntact = false
       ..exposed.start();
     final teardown = Stopwatch()..start();
-    // The last unbounded await on this path: a platform channel that never
-    // answers used to hold _inFlightAction, which drops every later tap.
-    // Counted as succeeded, since the user asked for the session to end.
-    final disconnectSucceeded = await _vpnRepository.disconnect().timeout(
-      _teardownDeadline,
-      onTimeout: () {
-        _logger.warning('Tunnel teardown did not return in ${_teardownDeadline.inSeconds}s');
-        return true;
-      },
-    );
+    final disconnectSucceeded = await _stopTunnel(_vpnRepository, starting: starting);
     _logger.info('Tunnel teardown took ${teardown.elapsedMilliseconds}ms');
     _connectionUpdates.cancel();
     if (disconnectSucceeded) {
@@ -1659,6 +1648,47 @@ abstract class _VpnStore extends VpnGuard with Store {
       // Best-effort: awaiting it held the UI on "Disconnecting" for its retries.
       _disconnectNotice = _vpnRepository.notifyApiVpnDisconnected().catchError((Object _) {});
     }
+  }
+
+  /// Stops the tunnel of [repository]; false if there is none. For one that is still [starting] it
+  /// asks until the stop is taken: Apple does not show it at once, and Windows refuses at first.
+  Future<bool> _stopTunnel(VpnRepository repository, {required bool starting}) {
+    // `timeout` abandons the wait but cannot cancel it; the loop reads this.
+    var waiting = true;
+    Object? refusal;
+
+    Future<bool> stopStarting() async {
+      var looks = 0;
+      while (waiting && looks < _startPolls) {
+        try {
+          if (await repository.disconnect()) {
+            return true;
+          }
+          looks++;
+        } catch (e) {
+          refusal = e;
+        }
+        await Future<void>.delayed(_teardownPollInterval);
+        // The next connect does its own teardown.
+        waiting = waiting && _pendingConnect == null;
+      }
+      return false;
+    }
+
+    // The last unbounded await on this path: a platform channel that never
+    // answers used to hold _inFlightAction, which drops every later tap.
+    return (starting ? stopStarting() : repository.disconnect()).timeout(
+      _teardownDeadline,
+      onTimeout: () {
+        waiting = false;
+        _logger.warning(
+          'Tunnel teardown did not return in ${_teardownDeadline.inSeconds}s',
+          refusal,
+        );
+        // No answer counts as success, since the user asked for the session to end.
+        return refusal == null;
+      },
+    );
   }
 
   // ==================== MQTT & Monitoring ====================

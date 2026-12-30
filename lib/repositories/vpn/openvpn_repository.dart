@@ -10,6 +10,10 @@ import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
 import 'package:openvpn_dart/openvpn_dart.dart';
 import 'package:vpn_api/vpn_api.dart';
 
+/// How a stop is followed up on until a tunnel that was still starting is down.
+const _stopPollInterval = Duration(milliseconds: 100);
+const _stopPolls = 100;
+
 class OpenVpnRepository extends BaseVpnRepository {
   OpenVpnRepository({
     required OpenVPNDart service,
@@ -75,12 +79,23 @@ class OpenVpnRepository extends BaseVpnRepository {
 
   @override
   Future<bool> disconnect() async {
-    final status = await currentStatus();
-    if (stoppable(status)) {
-      await _service.disconnect();
-      return true;
+    var status = await currentStatus();
+    if (!stoppable(status)) {
+      return false;
     }
-    return false;
+    final starting = status == VpnConnectionStatus.connecting;
+    await _service.disconnect();
+    // Android drops a stop that comes before the OpenVPN process listens, and goes on connecting.
+    for (var polls = 0; starting && polls < _stopPolls; polls++) {
+      status = await currentStatus();
+      if (stoppable(status)) {
+        await _service.disconnect();
+      } else if (status != VpnConnectionStatus.disconnecting) {
+        break;
+      }
+      await Future<void>.delayed(_stopPollInterval);
+    }
+    return true;
   }
 
   @override

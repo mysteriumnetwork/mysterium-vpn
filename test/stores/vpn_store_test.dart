@@ -3121,7 +3121,7 @@ void main() {
           await store.disposeStore();
         });
 
-        test('reports a reconnect that landed after a later pick as superseded', () async {
+        test('reports a reconnect that a later pick called off as superseded', () async {
           final store = await connectedOverWireguard();
           final connecting = Completer<void>();
           when(mockOpenVpnRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
@@ -3133,7 +3133,7 @@ void main() {
           connecting.complete();
 
           expect(await switched, ProtocolSwitchOutcome.superseded);
-          expect(successLabels(), contains(ProtocolType.openvpn));
+          expect(successLabels(), isNot(contains(ProtocolType.openvpn)));
           await store.disposeStore();
         });
 
@@ -3408,10 +3408,50 @@ void main() {
 
         group('a connect is called off by', () {
           late Observable<ObservableFuture<Subscription>> subscription;
+          late VpnConnectionStatus tunnel;
+
+          void report(VpnConnectionStatus status) {
+            tunnel = status;
+            wgStatus.add(status);
+          }
+
+          /// Starts a tunnel once [start] is through. It shows [shows] later and is up 200 ms after
+          /// that, unless it is stopped. [early] is what the platform makes of a stop in the first
+          /// 100 ms of them, if it does not just take it.
+          void stubStart(
+            Future<void> start, {
+            Duration shows = Duration.zero,
+            Future<bool> Function()? early,
+          }) {
+            var takesStops = early == null;
+            when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                .thenAnswer((_) async {
+                  await start;
+                  Timer(shows, () => report(VpnConnectionStatus.connecting));
+                  Timer(shows + const Duration(milliseconds: 100), () => takesStops = true);
+                  Timer(shows + const Duration(milliseconds: 200), () {
+                    if (tunnel == VpnConnectionStatus.connecting) {
+                      report(VpnConnectionStatus.connected);
+                    }
+                  });
+                });
+            when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+              if (tunnel == VpnConnectionStatus.disconnected) {
+                return false;
+              }
+              if (!takesStops) {
+                return early!();
+              }
+              report(VpnConnectionStatus.disconnected);
+              return true;
+            });
+          }
 
           setUp(() {
             subscription = Observable(ObservableFuture.value(Subscription(active: true)));
             when(mockSubscriptionStore.subscriptionFuture).thenAnswer((_) => subscription.value);
+            tunnel = VpnConnectionStatus.disconnected;
+            when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => tunnel);
           });
 
           for (final (name, callOff) in <(String, FutureOr<void> Function(VpnStore))>[
@@ -3446,44 +3486,30 @@ void main() {
               await store.disposeStore();
             });
 
-            for (final (platform, shows) in [
-              ('is up when the start returns', Duration.zero),
-              ('shows after the start returned', const Duration(milliseconds: 60)),
+            for (final (platform, shows, early) in <(String, Duration, Future<bool> Function()?)>[
+              ('shows at once', Duration.zero, null),
+              // iOS and macOS.
+              ('shows after the start returned', const Duration(milliseconds: 60), null),
+              // WireGuard on Windows.
+              (
+                'cannot be stopped yet',
+                Duration.zero,
+                () async => throw PlatformException(code: 'SERVICE_EXCEPTION'),
+              ),
             ]) {
               test('$name while a tunnel starts that $platform', () async {
-                var tunnel = VpnConnectionStatus.disconnected;
-                void report(VpnConnectionStatus status) {
-                  tunnel = status;
-                  wgStatus.add(status);
-                }
-
                 final start = Completer<void>();
-                when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => tunnel);
-                when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
-                    .thenAnswer((_) async {
-                      await start.future;
-                      shows == Duration.zero
-                          ? report(VpnConnectionStatus.connected)
-                          : Timer(shows, () => report(VpnConnectionStatus.connecting));
-                    });
-                // As the plugins have it: nothing to stop until the tunnel shows.
-                when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
-                  if (tunnel == VpnConnectionStatus.disconnected) {
-                    return false;
-                  }
-                  report(VpnConnectionStatus.disconnected);
-                  return true;
-                });
+                stubStart(start.future, shows: shows, early: early);
                 final store = buildStore();
                 await pumpEventQueue();
 
                 final attempt = store.manageConnection(location: paris);
                 await pumpEventQueue();
-                await callOff(store);
+                final calledOff = Future.value(callOff(store));
                 await pumpEventQueue();
                 start.complete();
-                await attempt;
-                await Future<void>.delayed(shows * 2);
+                await (attempt, calledOff).wait;
+                await Future<void>.delayed(const Duration(milliseconds: 300));
 
                 expect(tunnel, VpnConnectionStatus.disconnected);
                 expect(store.vpnStatus, VpnConnectionStatus.disconnected);
@@ -3492,7 +3518,161 @@ void main() {
                 expect(store.connectionError, isNull);
                 await store.disposeStore();
               });
+
+              // Nothing takes down a tunnel at the end of the session alone.
+              if (name != 'the end of the session') {
+                test('$name right after the connect, with a tunnel that $platform', () async {
+                  stubStart(Future<void>.value(), shows: shows, early: early);
+                  final store = buildStore();
+                  await pumpEventQueue();
+
+                  await store.manageConnection(location: paris);
+                  await callOff(store);
+                  await Future<void>.delayed(const Duration(milliseconds: 400));
+
+                  expect(tunnel, VpnConnectionStatus.disconnected);
+                  expect(store.vpnStatus, VpnConnectionStatus.disconnected);
+                  await store.disposeStore();
+                });
+              }
             }
+          }
+
+          test('a disconnect, which returns only when the starting tunnel is down', () async {
+            // The app may be gone by the time the start returns.
+            final start = Completer<void>();
+            stubStart(Future<void>.value(), shows: const Duration(milliseconds: 60));
+            when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1')).thenAnswer((_) {
+              Timer(const Duration(milliseconds: 60), () => report(VpnConnectionStatus.connecting));
+              return start.future;
+            });
+            final store = buildStore();
+            await pumpEventQueue();
+
+            final attempt = store.manageConnection(location: paris);
+            await untilCalled(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'));
+            await store.disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
+
+            verify(mockWireguardRepo.disconnect()).called(greaterThan(1));
+            verify(mockWireguardRepo.notifyApiVpnDisconnected()).called(1);
+            expect(tunnel, VpnConnectionStatus.disconnected);
+            start.complete();
+            await attempt;
+            await store.disposeStore();
+          });
+        });
+
+        test('a disconnect that still looks for a tunnel leaves the next connect alone', () async {
+          var tunnel = VpnConnectionStatus.disconnected;
+          when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => tunnel);
+          when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+            final up = tunnel == VpnConnectionStatus.connected;
+            tunnel = VpnConnectionStatus.disconnected;
+            return up;
+          });
+          final store = buildStore();
+          await pumpEventQueue();
+          await store.manageConnection(location: paris);
+          final disconnected = store.disconnectTunnel(reason: VpnDisconnectReason.appInitiated);
+          await pumpEventQueue();
+
+          when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+              .thenAnswer((_) async => tunnel = VpnConnectionStatus.connected);
+          await store.manageConnection(location: paris);
+          await disconnected;
+
+          expect(tunnel, VpnConnectionStatus.connected);
+          await store.disposeStore();
+        });
+
+        for (final (platform, status, stop, seconds)
+            in <(String, VpnConnectionStatus, Future<bool> Function(), int)>[
+              (
+                'refuses every stop',
+                VpnConnectionStatus.connecting,
+                () async => throw PlatformException(code: 'SERVICE_EXCEPTION'),
+                10,
+              ),
+              // OpenVPN on Windows, once it has failed.
+              ('has given up on its tunnel', VpnConnectionStatus.unknown, () async => false, 1),
+            ]) {
+          test('a disconnect takes $seconds s at most with a platform that $platform', () {
+            FakeAsync().run((async) {
+              stubFakeAsyncStatus();
+              final store = buildStore();
+              async.flushMicrotasks();
+              unawaited(store.manageConnection(location: paris));
+              async.flushMicrotasks();
+              when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => status);
+              when(mockWireguardRepo.disconnect()).thenAnswer((_) => stop());
+
+              var ended = false;
+              unawaited(
+                store.disconnectTunnel(reason: VpnDisconnectReason.user).then((_) => ended = true),
+              );
+              async.elapse(Duration(seconds: seconds, milliseconds: -100));
+              expect(ended, false);
+              async.elapse(const Duration(milliseconds: 200));
+              expect(ended, true);
+              verifyNever(mockWireguardRepo.notifyApiVpnDisconnected());
+              unawaited(store.disposeStore());
+              async.flushMicrotasks();
+            });
+          });
+        }
+
+        group('a config that comes after the user signed in again', () {
+          for (final (name, live, answers) in [
+            ('for a connect', false, true),
+            ('for a switch', true, true),
+            ('for a switch, or fails to come,', true, false),
+          ]) {
+            test('$name leaves the tunnel of the new session alone', () async {
+              var tunnel = VpnConnectionStatus.disconnected;
+              when(mockRemoteConfig.switchThroughTunnelEnabled).thenReturn(true);
+              when(mockWireguardRepo.currentStatus()).thenAnswer((_) async => tunnel);
+              when(mockWireguardRepo.connect(config: 'cfg', dnsAddress: '1.1.1.1'))
+                  .thenAnswer((_) async => tunnel = VpnConnectionStatus.connected);
+              when(mockWireguardRepo.disconnect()).thenAnswer((_) async {
+                final up = tunnel == VpnConnectionStatus.connected;
+                tunnel = VpnConnectionStatus.disconnected;
+                return up;
+              });
+              final former = buildStore();
+              await pumpEventQueue();
+              if (live) {
+                await former.manageConnection(location: paris);
+              }
+              final fetch = Completer<VpnConfig>();
+              when(wireguardFetch()).thenAnswer((_) => fetch.future);
+              final attempt = former.manageConnection(location: paris);
+              await pumpEventQueue();
+              await former.disconnectTunnel(reason: VpnDisconnectReason.logout);
+              await former.disposeStore();
+
+              const config = VpnConfig(id: 'config1', config: 'cfg', hash: 'hash', country: 'fr');
+              when(wireguardFetch()).thenAnswer((_) async => config);
+              final store = buildStore();
+              await pumpEventQueue();
+              await store.manageConnection(location: paris);
+              clearInteractions(mockWireguardRepo);
+              expect(successLabels(), isNotEmpty);
+              answers ? fetch.complete(config) : fetch.completeError(noAnswer(1));
+              await attempt;
+
+              expect(tunnel, VpnConnectionStatus.connected);
+              verifyNever(mockWireguardRepo.disconnect());
+              verifyNever(wireguardFetch());
+              verifyNever(
+                mockAnalytics.logConnectSuccess(
+                  location: anyNamed('location'),
+                  time: anyNamed('time'),
+                  isRefresh: anyNamed('isRefresh'),
+                  protocol: anyNamed('protocol'),
+                ),
+              );
+              await store.disposeStore();
+            });
           }
         });
 
