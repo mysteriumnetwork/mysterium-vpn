@@ -119,6 +119,70 @@ void main() {
       verify(mockService.disconnect()).called(1);
     });
 
+    // The stores of two sessions share the repository, and each answer can be late.
+    group('an older start or stop leaves a newer start alone', () {
+      late Completer<KeyPair> firstKey;
+
+      setUp(() {
+        firstKey = Completer();
+        var loads = 0;
+        when(mockKeyService.getWireguardKey())
+            .thenAnswer((_) => ++loads == 1 ? firstKey.future : Future.value(testKeyPair));
+        when(mockService.connect(cfg: anyNamed('cfg'))).thenAnswer((_) async {});
+        when(mockService.disconnect()).thenAnswer((_) async {});
+      });
+
+      test('a start whose key is late', () async {
+        final old = expectLater(
+          repository.connect(config: 'old'),
+          throwsA(isA<OperationCancelledException>()),
+        );
+        await repository.connect(config: 'new');
+        firstKey.complete(testKeyPair);
+        await old;
+
+        expect(verify(mockService.connect(cfg: captureAnyNamed('cfg'))).captured, ['new']);
+      });
+
+      test('a stop whose lookup of the status is late', () async {
+        firstKey.complete(testKeyPair);
+        final lookup = Completer<ConnectionStatus>();
+        when(mockService.status()).thenAnswer((_) => lookup.future);
+        final stop = repository.disconnect();
+        await repository.connect(config: 'new');
+        lookup.complete(ConnectionStatus.connected);
+
+        expect(await stop, false);
+        verifyNever(mockService.disconnect());
+      });
+
+      test('but a stop calls off a start that waits for the key', () async {
+        when(mockService.status()).thenAnswer((_) async => ConnectionStatus.disconnected);
+        final start = expectLater(
+          repository.connect(config: 'cfg'),
+          throwsA(isA<OperationCancelledException>()),
+        );
+
+        expect(await repository.disconnect(), true);
+        firstKey.complete(testKeyPair);
+        await start;
+        verifyNever(mockService.connect(cfg: anyNamed('cfg')));
+        expect(await repository.disconnect(), false);
+      });
+
+      test('and a start that failed before it began is none to call off', () async {
+        when(mockService.status()).thenAnswer((_) async => ConnectionStatus.disconnected);
+        final start = expectLater(
+          repository.connect(config: 'cfg'),
+          throwsA(isA<VpnConnectException>()),
+        );
+        firstKey.completeError(StateError('keychain locked'));
+        await start;
+
+        expect(await repository.disconnect(), false);
+      });
+    });
+
     test('disconnect returns false if not connected', () async {
       when(mockService.status()).thenAnswer((_) async => ConnectionStatus.disconnected);
 

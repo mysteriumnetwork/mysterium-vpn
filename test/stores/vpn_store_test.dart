@@ -3504,6 +3504,26 @@ void main() {
               expect(store.connectingLocation, isNull);
             }
 
+            test('$name while a start is under way that fails before the stop gives up', () {
+              FakeAsync().run((time) {
+                final start = Completer<void>();
+                stubStart(start.future);
+                final store = buildStore();
+                time.flushMicrotasks();
+                store.manageConnection(location: paris).ignore();
+                time.flushMicrotasks();
+                Future.value(callOff(store)).ignore();
+                time.elapse(const Duration(milliseconds: 300));
+                start.completeError(VpnConnectException('x'));
+                time.elapse(const Duration(seconds: 5));
+
+                expectCancelled(store);
+                expectSessionForgotten(store);
+                store.disposeStore().ignore();
+                time.elapse(const Duration(seconds: 1));
+              });
+            });
+
             test('$name while the config is fetched', () async {
               final store = buildStore();
               await pumpEventQueue();

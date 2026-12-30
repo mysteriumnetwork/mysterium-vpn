@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
+import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/repositories/vpn/vpn_repository.dart';
 import 'package:mysterium_vpn/services/api/api_service.dart';
 import 'package:talker/talker.dart';
@@ -34,6 +37,56 @@ abstract class BaseVpnRepository implements VpnRepository {
   @protected
   bool stoppable(VpnConnectionStatus status) =>
       status == VpnConnectionStatus.connected || status == VpnConnectionStatus.connecting;
+
+  /// The starts that reached the platform. The stores of two sessions share a repository, so what
+  /// an older start or stop waits for can answer when the next session has its own tunnel.
+  int _starts = 0;
+
+  /// The start that still waits for something, completed to call it off.
+  Completer<void>? _waitingStart;
+
+  /// The latest start. A stop compares it after each wait, as a later tunnel is not its to stop.
+  @protected
+  int get latestStart => _starts;
+
+  /// To be called in the same step as the platform.
+  @protected
+  int countStart() => ++_starts;
+
+  /// Calls [start] with what [ready] gives, unless a stop or a newer start came in the meantime.
+  @protected
+  Future<void> startWhenReady<T>(
+    Future<T> Function() ready,
+    Future<void> Function(T result) start,
+  ) async {
+    callOffWaitingStart();
+    final calledOff = _waitingStart = Completer<void>();
+    final T result;
+    try {
+      result = await Future.any([
+        ready(),
+        calledOff.future.then((_) => throw OperationCancelledException()),
+      ]);
+      if (calledOff.isCompleted) {
+        throw OperationCancelledException();
+      }
+    } finally {
+      if (_waitingStart == calledOff) {
+        _waitingStart = null;
+      }
+    }
+    countStart();
+    await start(result);
+  }
+
+  /// Whether there was one.
+  @protected
+  bool callOffWaitingStart() {
+    final waiting = _waitingStart;
+    _waitingStart = null;
+    waiting?.complete();
+    return waiting != null;
+  }
 
   /// Notify the API that the user has disconnected from the VPN tunnel.
   ///

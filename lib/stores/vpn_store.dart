@@ -183,6 +183,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   /// Whether the backend gave out a config since it last heard that the session is over.
   bool _backendHoldsSession = false;
 
+  /// Whether a cancelled connect left the end of its session to the stop under way.
+  bool _endLeftToStop = false;
+
   /// How many stops of a tunnel are under way.
   int _stopping = 0;
 
@@ -942,6 +945,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     String? targetIp,
   }) async {
     _connectCalledOff = _disposed;
+    _endLeftToStop = false;
     // Restoring a live session is never gated: the tunnel is proof enough, and
     // blocking it would strand a user whose plan changed mid-session.
     final gatePlan = !refreshIP && !isSessionRestore;
@@ -1236,9 +1240,13 @@ abstract class _VpnStore extends VpnGuard with Store {
   void consumeConnectionError() => _connectionError = null;
 
   void _handleOperationCancelled() {
-    // A tunnel that stays up keeps its session, and a stop under way ends it itself.
-    if (_backendHoldsSession && _stopping == 0 && vpnStatus == VpnConnectionStatus.disconnected) {
-      _endSession();
+    // A tunnel that stays up keeps its session.
+    if (_backendHoldsSession && vpnStatus == VpnConnectionStatus.disconnected) {
+      if (_stopping == 0) {
+        _endSession();
+      } else {
+        _endLeftToStop = true;
+      }
     }
     if (!_disposed) {
       _userIntentsStore.userIntent = null;
@@ -1703,7 +1711,7 @@ abstract class _VpnStore extends VpnGuard with Store {
       _connectionStatus = VpnConnectionStatus.disconnected;
     }
 
-    if (disconnectSucceeded && reason != VpnDisconnectReason.reconnect) {
+    if ((disconnectSucceeded || _endLeftToStop) && reason != VpnDisconnectReason.reconnect) {
       _endSession();
     }
   }
@@ -1713,6 +1721,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     _connectingLocation = null;
     _requestedLocation = null;
     _requestedTargetIp = null;
+    _endLeftToStop = false;
     if (_disposed) {
       // The rest would hit the next session, if the user has signed in again.
       return;

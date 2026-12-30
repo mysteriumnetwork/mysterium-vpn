@@ -60,6 +60,7 @@ class VlessRepository extends BaseVpnRepository {
 
   @override
   Future<void> connect({required String config, String? dnsAddress}) async {
+    final start = countStart();
     _connectPending = true;
     _connectCancelled = false;
     try {
@@ -70,7 +71,7 @@ class VlessRepository extends BaseVpnRepository {
     } on TimeoutException {
       rethrow;
     } catch (e, stackTrace) {
-      if (_connectCancelled) {
+      if (_connectCancelled || start != latestStart) {
         logger.info('VLESS connect cancelled by a teardown');
         throw OperationCancelledException();
       }
@@ -80,12 +81,16 @@ class VlessRepository extends BaseVpnRepository {
       logger.warning('VLESS connect failed', e, stackTrace);
       throw VpnConnectException(e.toString());
     } finally {
-      _connectPending = false;
+      if (start == latestStart) {
+        _connectPending = false;
+      }
     }
   }
 
   /// The plugin answers on start requested; the outcome is on the status stream.
   Future<void> _startTunnel(String config, String? dnsAddress) async {
+    // An older wait would stop the new tunnel when its time is up.
+    _cancelStart();
     final outcome = _outcome = Completer<void>();
     // A failure can land before anything awaits it.
     outcome.future.ignore();
@@ -127,7 +132,16 @@ class VlessRepository extends BaseVpnRepository {
       );
     } finally {
       unawaited(statuses.cancel());
-      _outcome = null;
+      if (_outcome == outcome) {
+        _outcome = null;
+      }
+    }
+  }
+
+  void _cancelStart() {
+    final outcome = _outcome;
+    if (outcome != null && !outcome.isCompleted) {
+      outcome.completeError(OperationCancelledException());
     }
   }
 
@@ -137,16 +151,14 @@ class VlessRepository extends BaseVpnRepository {
     // leaving a stale `disconnected` to decide against a tunnel that is by
     // then already coming up.
     final cancellingConnect = _connectPending;
-    if (!cancellingConnect && !stoppable(await currentStatus())) {
+    final start = latestStart;
+    if (!cancellingConnect && (!stoppable(await currentStatus()) || start != latestStart)) {
       return false;
     }
     _connectCancelled = cancellingConnect;
     if (cancellingConnect) {
       // Not left to the stream: Android reports `connected` before it stops.
-      final outcome = _outcome;
-      if (outcome != null && !outcome.isCompleted) {
-        outcome.completeError(OperationCancelledException());
-      }
+      _cancelStart();
     }
     await _service.disconnect();
     return true;

@@ -319,6 +319,61 @@ void main() {
       verify(service.disconnect()).called(1);
     });
 
+    // The stores of two sessions share the repository, and each answer can be late.
+    group('an older start or stop leaves a newer start alone', () {
+      setUp(() {
+        when(service.connect(any, dnsAddress: anyNamed('dnsAddress'))).thenAnswer((_) async {});
+        when(service.disconnect()).thenAnswer((_) async {});
+        when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.disconnected);
+      });
+
+      test('a stop whose lookup of the status is late', () async {
+        final lookup = Completer<ConnectionStatus>();
+        when(service.getVPNStatus()).thenAnswer((_) => lookup.future);
+        tunnelReports([ConnectionStatus.connecting, ConnectionStatus.connected]);
+        final stop = repo.disconnect();
+        await repo.connect(config: 'new');
+        lookup.complete(ConnectionStatus.connected);
+
+        expect(await stop, false);
+        verifyNever(service.disconnect());
+      });
+
+      test('a start whose time is up', () {
+        fakeAsync((async) {
+          Object? ended;
+          repo.connect(config: 'old').catchError((Object e) {
+            ended = e;
+          }).ignore();
+          async.elapse(const Duration(seconds: vpnConnectionTimeoutSeconds - 5));
+          repo.connect(config: 'new').ignore();
+          async.elapse(const Duration(seconds: 6));
+
+          verifyNever(service.disconnect());
+          expect(ended, isA<OperationCancelledException>());
+        });
+      });
+
+      test('a start that ends, so that a stop still finds the newer one', () async {
+        final answer = Completer<void>();
+        when(service.connect('old', dnsAddress: anyNamed('dnsAddress')))
+            .thenAnswer((_) => answer.future);
+        final old = expectLater(
+          repo.connect(config: 'old'),
+          throwsA(isA<OperationCancelledException>()),
+        );
+        final next = expectLater(
+          repo.connect(config: 'new'),
+          throwsA(isA<OperationCancelledException>()),
+        );
+        answer.completeError(PlatformException(code: 'x'));
+        await old;
+
+        expect(await repo.disconnect(), true);
+        await next;
+      });
+    });
+
     test('disconnect stops a connect the platform has not acknowledged yet', () async {
       // The plugin spends the start of every connect saving preferences, and
       // reports `disconnected` throughout; only it can cancel that.

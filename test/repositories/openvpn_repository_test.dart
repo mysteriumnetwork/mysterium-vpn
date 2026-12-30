@@ -108,6 +108,94 @@ void main() {
     }
   });
 
+  // The stores of two sessions share the repository, and each answer can be late.
+  group('an older start or stop leaves a newer start alone', () {
+    late Completer<ConnectionStatus> firstLookup;
+
+    setUp(() {
+      firstLookup = Completer();
+      var lookups = 0;
+      when(service.getVPNStatus()).thenAnswer(
+        (_) => ++lookups == 1 ? firstLookup.future : Future.value(ConnectionStatus.disconnected),
+      );
+      when(service.connect(any)).thenAnswer((_) async {});
+      when(service.disconnect()).thenAnswer((_) async {});
+    });
+
+    test('while both wait for the tunnel before them to be down', () {
+      fakeAsync((async) {
+        var status = ConnectionStatus.disconnecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        when(service.connect(any)).thenAnswer((_) async => status = ConnectionStatus.connecting);
+        Object? ended;
+        repo.connect(config: 'old').catchError((Object e) {
+          ended = e;
+        }).ignore();
+        async.elapse(const Duration(milliseconds: 50));
+        repo.connect(config: 'new').ignore();
+        async.elapse(const Duration(milliseconds: 200));
+        expect(ended, isA<OperationCancelledException>());
+        verifyNever(service.connect(any));
+
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(seconds: 6));
+
+        expect(verify(service.connect(captureAny)).captured, ['new']);
+      });
+    });
+
+    test('a start whose lookup of the status is late', () async {
+      final old = expectLater(
+        repo.connect(config: 'old'),
+        throwsA(isA<OperationCancelledException>()),
+      );
+      await repo.connect(config: 'new');
+      firstLookup.complete(ConnectionStatus.disconnected);
+      await old;
+
+      expect(verify(service.connect(captureAny)).captured, ['new']);
+    });
+
+    test('a stop whose lookup of the status is late', () async {
+      final stop = repo.disconnect();
+      await repo.connect(config: 'new');
+      firstLookup.complete(ConnectionStatus.connected);
+
+      expect(await stop, false);
+      verifyNever(service.disconnect());
+    });
+  });
+
+  for (final status in [ConnectionStatus.disconnecting, ConnectionStatus.connected]) {
+    test(
+      'a stop calls off a start that still waits, while the tunnel before is ${status.name}',
+      () {
+        fakeAsync((async) {
+          final lookup = Completer<ConnectionStatus>();
+          when(service.getVPNStatus()).thenAnswer((_) => lookup.future);
+          when(service.disconnect()).thenAnswer((_) async {});
+          Object? ended;
+          repo.connect(config: 'cfg').catchError((Object e) {
+            ended = e;
+          }).ignore();
+          bool? stopped;
+          repo.disconnect().then((it) => stopped = it).ignore();
+          lookup.complete(status);
+          async.elapse(const Duration(seconds: 6));
+
+          expect(stopped, true);
+          expect(ended, isA<OperationCancelledException>());
+          verifyNever(service.connect(any));
+          if (status == ConnectionStatus.connected) {
+            verify(service.disconnect()).called(1);
+          } else {
+            verifyNever(service.disconnect());
+          }
+        });
+      },
+    );
+  }
+
   group('disconnect / status', () {
     test('disconnect short-circuits when not connected', () async {
       when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.disconnected);

@@ -30,9 +30,6 @@ class OpenVpnRepository extends BaseVpnRepository {
 
   final OpenVPNDart _service;
 
-  /// How many tunnels were started. A stop leaves the later ones alone.
-  int _starts = 0;
-
   @override
   Future<void> init() async {
     await _service.initialize(
@@ -67,19 +64,22 @@ class OpenVpnRepository extends BaseVpnRepository {
           'data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305',
         );
       }
-      await _waitForEarlierStop();
-      _starts++;
-      await _service
-          .connect(finalConfig)
-          .timeout(
-            const Duration(seconds: vpnConnectionTimeoutSeconds),
-            onTimeout: () {
-              throw TimeoutException(
-                'OpenVPN connection timed out after $vpnConnectionTimeoutSeconds seconds',
-              );
-            },
-          );
+      await startWhenReady(
+        _waitForEarlierStop,
+        (_) => _service
+            .connect(finalConfig)
+            .timeout(
+              const Duration(seconds: vpnConnectionTimeoutSeconds),
+              onTimeout: () {
+                throw TimeoutException(
+                  'OpenVPN connection timed out after $vpnConnectionTimeoutSeconds seconds',
+                );
+              },
+            ),
+      );
     } on TimeoutException {
+      rethrow;
+    } on OperationCancelledException {
       rethrow;
     } catch (e, stackTrace) {
       // Wrapped below, which drops the stack — so this is the only place it
@@ -103,10 +103,11 @@ class OpenVpnRepository extends BaseVpnRepository {
 
   @override
   Future<bool> disconnect() async {
-    final start = _starts;
+    final calledOff = callOffWaitingStart();
+    final start = latestStart;
     var status = await currentStatus();
-    if (!stoppable(status)) {
-      return false;
+    if (start != latestStart || !stoppable(status)) {
+      return calledOff;
     }
     final starting = status == VpnConnectionStatus.connecting;
     await _service.disconnect();
@@ -114,7 +115,7 @@ class OpenVpnRepository extends BaseVpnRepository {
     var down = 0;
     for (var polls = 0; starting && down < _downPolls && polls < _stopPolls; polls++) {
       status = await currentStatus();
-      if (start != _starts) {
+      if (start != latestStart) {
         break;
       }
       if (stoppable(status)) {
