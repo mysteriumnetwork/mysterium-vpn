@@ -7,6 +7,7 @@ import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/hooks/connection_tile_state_hook.dart';
+import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
@@ -355,6 +356,102 @@ void main() {
         expect(capturedState!.onToggle, isNotNull);
       },
     );
+
+    group('an unavailable city', () {
+      const berlin = VPNLocation(
+        id: 'berlin',
+        ipType: IPType.datacenter,
+        translations: {'en': 'berlin'},
+        countryCode: 'DE',
+      );
+      const hamburg = VPNLocation(
+        id: 'hamburg',
+        ipType: IPType.datacenter,
+        translations: {'en': 'hamburg'},
+        countryCode: 'DE',
+      );
+
+      setUp(() {
+        when(mockSubscriptionStore.cityLevelAllowed).thenReturn(true);
+        when(mockUnavailableLocationsStore.unavailableLocations).thenReturn({berlin});
+        when(mockConnectionDisplayStore.displayLocation).thenReturn(berlin);
+        when(mockConnectionDisplayStore.parentLocation).thenReturn(testLocation);
+        when(mockConnectionDisplayStore.isLocationAvailable).thenReturn(false);
+      });
+
+      Future<ConnectionTileState> pumpState(WidgetTester tester) async {
+        await tester.pumpWidget(buildHarness());
+        await tester.pump();
+        return capturedState!;
+      }
+
+      void offer(VPNLocation location) {
+        when(mockConnectionDisplayStore.offeredLocation).thenReturn(location);
+        when(mockConnectionDisplayStore.targetLocation).thenReturn(location);
+      }
+
+      testWidgets('names it and the city it offers, and connects to that one', (tester) async {
+        offer(hamburg);
+        final state = await pumpState(tester);
+
+        expect(state.status, isA<MainIpCardNotConnected>());
+        expect(state.noConnectionTitle, 'Berlin is not available');
+        expect(state.noConnectionDescription, S.current.cityUnavailableSubtitle);
+        expect(state.connectLabel, 'Connect to Hamburg');
+
+        state.onToggle!();
+        await tester.pump();
+        verify(mockVpnStore.manageConnection(location: hamburg)).called(1);
+      });
+
+      for (final picked in [berlin, null]) {
+        testWidgets('picks the offered city on tap, in place of ${picked?.id}', (tester) async {
+          when(mockSelectedLocationStore.value).thenReturn(picked);
+          offer(hamburg);
+          final state = await pumpState(tester);
+          verifyNever(mockSelectedLocationStore.value = any);
+
+          state.onToggle!();
+          await tester.pump();
+          verify(mockSelectedLocationStore.value = hamburg).called(1);
+        });
+      }
+
+      testWidgets('without an offer reads as before', (tester) async {
+        when(mockConnectionDisplayStore.targetLocation).thenReturn(testLocation);
+        final state = await pumpState(tester);
+
+        expect(state.noConnectionTitle, 'Berlin is not available');
+        expect(state.noConnectionDescription, S.current.locationUnavailableSubtitle);
+        expect(state.connectLabel, 'Connect to nearest IP');
+      });
+
+      for (final (offered, label) in [
+        (hamburg, 'Switch to Hamburg'),
+        (null, 'Connect to nearest IP'),
+      ]) {
+        testWidgets('picked while connected elsewhere shows "$label"', (tester) async {
+          const france = VPNLocation(
+            id: 'FR',
+            ipType: IPType.datacenter,
+            translations: {'en': 'france'},
+            countryCode: 'FR',
+          );
+          when(mockVpnStore.isConnected).thenReturn(true);
+          when(mockVpnStore.location).thenReturn(france);
+          when(mockSelectedLocationStore.value).thenReturn(berlin);
+          when(mockConnectionDisplayStore.hasDifferentSelection).thenReturn(true);
+          if (offered != null) {
+            offer(offered);
+          }
+          final status = (await pumpState(tester)).status as MainIpCardNewIpPreview;
+
+          expect(status.country, 'France');
+          expect(status.previewCountry, 'Berlin');
+          expect(status.switchLabel, label);
+        });
+      }
+    });
   });
 }
 

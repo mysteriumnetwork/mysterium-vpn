@@ -540,6 +540,34 @@ void main() {
       verify(vpnStore.manageConnection()).called(1);
     });
 
+    testWidgets('Connect names where it goes when the location is unavailable', (tester) async {
+      const hamburg = VPNLocation(
+        id: 'hamburg',
+        ipType: IPType.datacenter,
+        translations: {'en': 'hamburg'},
+        countryCode: 'DE',
+      );
+      when(connectionDisplayStore.displayLocation).thenReturn(germany);
+      when(connectionDisplayStore.isLocationAvailable).thenReturn(false);
+      when(connectionDisplayStore.offeredLocation).thenReturn(hamburg);
+      when(connectionDisplayStore.targetLocation).thenReturn(hamburg);
+      await openDialog(tester);
+
+      expect(find.text('Connect'), findsNothing);
+      await tester.tap(find.text('Connect to Hamburg'));
+      await tester.pump();
+
+      verify(vpnStore.manageConnection(location: hamburg)).called(1);
+    });
+
+    testWidgets('Connect says nearest IP when nothing is offered by name', (tester) async {
+      when(connectionDisplayStore.displayLocation).thenReturn(germany);
+      when(connectionDisplayStore.isLocationAvailable).thenReturn(false);
+      await openDialog(tester);
+
+      expect(find.text('Connect to nearest IP'), findsOneWidget);
+    });
+
     testWidgets('pool count falls back to the rejoin location when nothing is requested', (
       tester,
     ) async {

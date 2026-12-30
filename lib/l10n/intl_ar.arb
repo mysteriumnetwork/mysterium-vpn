@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "عناوين IP على مستوى المدينة غير متاحة في خطتك الحالية.",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "اتصل بموقع آخر في البلد نفسه — أو اختره يدويًا",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "الاستجابة اللمسية",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "اهتزاز عند الاتصال وقطع الاتصال والتحديد",

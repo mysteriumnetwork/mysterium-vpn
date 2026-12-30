@@ -46,6 +46,11 @@ class ApiErrorsInterceptor extends Interceptor {
       _ => null,
     };
 
+    final reason = switch (body?['error']) {
+      {'reason': final String reason} => reason,
+      _ => null,
+    };
+
     return handler.next(
       ApiException(
         err.requestOptions,
@@ -57,6 +62,7 @@ class ApiErrorsInterceptor extends Interceptor {
         endpoint: endpoint,
         severity: body == null || code >= 500 ? ExceptionSeverity.high : ExceptionSeverity.medium,
         errorCode: errorBodyCode,
+        reason: reason,
         // Lets callers tell a rejection from a transport failure.
         response: err.response,
       ),

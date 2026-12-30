@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "当前套餐不支持城市级 IP。",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "连接到同一国家/地区的其他地点，或手动选择",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "触感反馈",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "连接、断开连接和选择时振动",

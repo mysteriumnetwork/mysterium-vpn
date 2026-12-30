@@ -52,6 +52,7 @@ final Map<String, String Function(S)> kTrBridge = {
   'checkSubsStatusTitle': (s) => s.checkSubsStatusTitle,
   'checkYourEmail': (s) => s.checkYourEmail,
   'cityIpsNotAvailableOnPlan': (s) => s.cityIpsNotAvailableOnPlan,
+  'cityUnavailableSubtitle': (s) => s.cityUnavailableSubtitle,
   'clearSearchBtn': (s) => s.clearSearchBtn,
   'closeBtn': (s) => s.closeBtn,
   'communicationLbl': (s) => s.communicationLbl,

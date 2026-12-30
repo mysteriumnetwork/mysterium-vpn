@@ -46,6 +46,13 @@ mixin _$ConnectionDisplayStore on _ConnectionDisplayStore, Store {
     () => super.targetLocation,
     name: '_ConnectionDisplayStore.targetLocation',
   )).value;
+  Computed<VPNLocation?>? _$offeredLocationComputed;
+
+  @override
+  VPNLocation? get offeredLocation => (_$offeredLocationComputed ??= Computed<VPNLocation?>(
+    () => super.offeredLocation,
+    name: '_ConnectionDisplayStore.offeredLocation',
+  )).value;
   Computed<bool>? _$isLocationAvailableComputed;
 
   @override
@@ -90,6 +97,7 @@ parentLocation: ${parentLocation},
 connectedOrDisplayLocation: ${connectedOrDisplayLocation},
 connectedParentLocation: ${connectedParentLocation},
 targetLocation: ${targetLocation},
+offeredLocation: ${offeredLocation},
 isLocationAvailable: ${isLocationAvailable},
 connectionIP: ${connectionIP},
 isLoading: ${isLoading},

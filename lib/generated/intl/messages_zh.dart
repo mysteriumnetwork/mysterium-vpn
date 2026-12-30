@@ -182,6 +182,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkSubsStatusTitle": MessageLookupByLibrary.simpleMessage("正在获取套餐信息…"),
     "checkYourEmail": MessageLookupByLibrary.simpleMessage("查看你的电子邮件"),
     "cityIpsNotAvailableOnPlan": MessageLookupByLibrary.simpleMessage("当前套餐不支持城市级 IP。"),
+    "cityUnavailableSubtitle": MessageLookupByLibrary.simpleMessage("连接到同一国家/地区的其他地点，或手动选择"),
     "clearSearchBtn": MessageLookupByLibrary.simpleMessage("清除搜索"),
     "closeBtn": MessageLookupByLibrary.simpleMessage("关闭"),
     "communicationLbl": MessageLookupByLibrary.simpleMessage("通讯"),

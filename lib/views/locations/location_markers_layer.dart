@@ -49,6 +49,7 @@ List<Marker> _useLocationMarkers({
 }) {
   final remoteConfigStore = useProvider(remoteConfigStorePOD);
   final latLngStore = useProvider(latLngStorePOD);
+  final unavailableLocationsStore = useProvider(unavailableLocationsStorePOD);
   final onLocationPressedRef = useRef(onLocationPressed)..value = onLocationPressed;
   final onLocationDoubleTappedRef = useRef(onLocationDoubleTapped)..value = onLocationDoubleTapped;
 
@@ -130,6 +131,7 @@ List<Marker> _useLocationMarkers({
         );
 
         if (hasLabel) {
+          final isUnavailable = unavailableLocationsStore.unavailableLocations.contains(it);
           labelMarker = Marker(
             point: point,
             width: 400,
@@ -143,7 +145,9 @@ List<Marker> _useLocationMarkers({
                   children: [
                     IntrinsicWidth(
                       child: MapLocationTooltip(
-                        text: S.current.connectToLocationBtn(it.getName(context)),
+                        text: isUnavailable
+                            ? S.current.locationUnavailableTitle(it.getName(context))
+                            : S.current.connectToLocationBtn(it.getName(context)),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -165,6 +169,7 @@ List<Marker> _useLocationMarkers({
     [
       onLocationPressedRef,
       latLngStore,
+      unavailableLocationsStore,
       data,
       selectedLocation?.id,
       connectedLocation?.id,

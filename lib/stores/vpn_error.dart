@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
+import 'package:mysterium_vpn/models/models.dart';
 
 /// A user-facing VPN connection failure surfaced by `VpnStore`.
 ///
@@ -15,11 +17,12 @@ enum VpnErrorType {
   tunnelPermissionRequired,
   apiError,
   favoriteIpUnavailable,
+  locationUnavailable,
 }
 
 /// Not const: an equal instance would not notify, so a repeated error would go unseen.
 class VpnError {
-  VpnError(this.type, {this.errorCode, this.apiError});
+  VpnError(this.type, {this.errorCode, this.apiError, this.location});
 
   final VpnErrorType type;
 
@@ -28,6 +31,9 @@ class VpnError {
 
   /// Present for [VpnErrorType.apiError].
   final ApiException? apiError;
+
+  /// Present for [VpnErrorType.locationUnavailable].
+  final VPNLocation? location;
 }
 
 /// What a failed connect logs and shows; `error` is null when it is shown elsewhere.
@@ -52,7 +58,9 @@ ConnectFailure connectFailureOf(Object e) {
     detail: e is TimeoutException ? e.message ?? e.toString() : e.toString(),
     error: switch (e) {
       TimeoutException() => VpnError(VpnErrorType.connectionTimeout),
-      UnavailableLocationException(targetIp: _?) => VpnError(VpnErrorType.favoriteIpUnavailable),
+      UnavailableLocationException(reason: UnavailableReason.favoriteIp) => VpnError(
+        VpnErrorType.favoriteIpUnavailable,
+      ),
       UnavailableLocationException() ||
       DeviceLimitReachedException() ||
       TunnelCheckFailedException() => null,

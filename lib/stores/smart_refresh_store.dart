@@ -66,12 +66,16 @@ abstract class _SmartRefreshStore
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// No minimum: any return to the foreground re-checks. Cold start is
+  /// No minimum: any return to the foreground re-checks; [LocationsStore] keeps
+  /// its own, being the larger answer. Cold start is
   /// deliberately excluded — SubscriptionStore and TermsConditionsStore both
   /// fetch from their own `fireImmediately` auth reactions, so firing here too
   /// would just duplicate both calls on every launch.
   @override
-  void onReturnedToForeground(Duration backgroundedFor) => _onResume();
+  void onReturnedToForeground(Duration backgroundedFor) {
+    _locationsStore.refreshStale().ignore();
+    _onResume();
+  }
 
   @override
   Future<void> dispose() async {

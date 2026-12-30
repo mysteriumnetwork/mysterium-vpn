@@ -216,6 +216,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "cityIpsNotAvailableOnPlan": MessageLookupByLibrary.simpleMessage(
       "शहर-स्तरीय IPs आपके मौजूदा प्लान में उपलब्ध नहीं हैं।",
     ),
+    "cityUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
+      "उसी देश की किसी दूसरी लोकेशन से कनेक्ट करें - या इसे मैन्युअल रूप से चुनें",
+    ),
     "clearSearchBtn": MessageLookupByLibrary.simpleMessage("सर्च साफ़ करें"),
     "closeBtn": MessageLookupByLibrary.simpleMessage("बंद करें"),
     "communicationLbl": MessageLookupByLibrary.simpleMessage("संचार"),

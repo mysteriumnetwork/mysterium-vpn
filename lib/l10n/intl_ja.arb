@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "都市単位の IP は現在のプランではご利用いただけません。",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "同じ国の別のロケーションに接続するか、手動で選択してください",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "触覚フィードバック",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "接続、切断、選択時に振動します",

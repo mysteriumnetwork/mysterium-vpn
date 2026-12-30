@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "IP tingkat kota tidak tersedia di paketmu saat ini.",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "Hubungkan ke lokasi lain di negara yang sama - atau pilih manual",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "Umpan balik haptik",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "Getar saat menghubungkan, memutuskan, dan memilih",

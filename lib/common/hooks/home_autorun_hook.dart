@@ -8,6 +8,7 @@ import 'package:mobx/mobx.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/common/extensions/navigation_extensions.dart';
+import 'package:mysterium_vpn/common/extensions/vpn_location.dart';
 import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/components/components.dart';
@@ -47,6 +48,8 @@ void useHomeAutorun() {
             return it();
           })
           .listen((_) {});
+      ReactionDisposer? showRefusedPick;
+      ReactionDisposer? dropRefusedPick;
       final disposers = <ReactionDisposer>[
         autorun((_) {
           if (!authSessionStore.isAuthenticated) {
@@ -103,7 +106,25 @@ void useHomeAutorun() {
         reaction((_) => vpnStore.connectionError, (error) {
           if (error != null) {
             HapticLevel.error.fire();
-            showSnackbar(vpnErrorMessage(error));
+            showSnackbar(vpnErrorMessage(context, error));
+            // Puts the refused pick on the card of the live session, which offers another one.
+            // Not before the connect is over, as the map drops the pick while one runs, and
+            // only until the next one, whose progress the card has to show.
+            if (error.location case final refused?) {
+              showRefusedPick?.call();
+              dropRefusedPick?.call();
+              showRefusedPick = when((_) => !vpnStore.isLoading, () {
+                if (refused.covers(vpnStore.vpnConnection?.location)) {
+                  return;
+                }
+                selectedLocationStore.value ??= refused;
+                dropRefusedPick = when((_) => vpnStore.isLoading, () {
+                  if (selectedLocationStore.value == refused) {
+                    selectedLocationStore.value = null;
+                  }
+                });
+              });
+            }
             vpnStore.consumeConnectionError();
           }
         }),
@@ -246,6 +267,8 @@ void useHomeAutorun() {
         for (final dispose in disposers) {
           dispose();
         }
+        showRefusedPick?.call();
+        dropRefusedPick?.call();
         await subscription.cancel();
         await controller.close();
       };

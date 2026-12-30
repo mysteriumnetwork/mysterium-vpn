@@ -42,12 +42,24 @@ mixin _$UnavailableLocationsStore on _UnavailableLocationsStore, Store {
   );
 
   @override
-  void toggleAvailability(VPNLocation location, {bool? availability}) {
+  void _clearListed(Set<VPNLocation> listed) {
+    final _$actionInfo = _$_UnavailableLocationsStoreActionController.startAction(
+      name: '_UnavailableLocationsStore._clearListed',
+    );
+    try {
+      return super._clearListed(listed);
+    } finally {
+      _$_UnavailableLocationsStoreActionController.endAction(_$actionInfo);
+    }
+  }
+
+  @override
+  void toggleAvailability(VPNLocation location, {bool? availability, bool onlyCity = false}) {
     final _$actionInfo = _$_UnavailableLocationsStoreActionController.startAction(
       name: '_UnavailableLocationsStore.toggleAvailability',
     );
     try {
-      return super.toggleAvailability(location, availability: availability);
+      return super.toggleAvailability(location, availability: availability, onlyCity: onlyCity);
     } finally {
       _$_UnavailableLocationsStoreActionController.endAction(_$actionInfo);
     }
