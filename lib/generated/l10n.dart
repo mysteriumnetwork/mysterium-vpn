@@ -546,6 +546,9 @@ class S {
     'typeFeedback': [],
     'udpBlockedConfirm': [],
     'udpBlockedDesc': [],
+    'udpBlockedFallbackConfirm': ['protocol'],
+    'udpBlockedFallbackDesc': ['protocol'],
+    'udpBlockedFallbackSwitched': ['protocol'],
     'udpBlockedSwitched': [],
     'udpBlockedTitle': [],
     'ukraine': [],
@@ -4221,6 +4224,36 @@ class S {
       name: 'udpBlockedDesc',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Switch to {protocol}`
+  String udpBlockedFallbackConfirm(Object protocol) {
+    return Intl.message(
+      'Switch to $protocol',
+      name: 'udpBlockedFallbackConfirm',
+      desc: '',
+      args: [protocol],
+    );
+  }
+
+  /// `WireGuard appears to be blocked on this network. {protocol} connects in a different way and usually works here. Switch now?`
+  String udpBlockedFallbackDesc(Object protocol) {
+    return Intl.message(
+      'WireGuard appears to be blocked on this network. $protocol connects in a different way and usually works here. Switch now?',
+      name: 'udpBlockedFallbackDesc',
+      desc: '',
+      args: [protocol],
+    );
+  }
+
+  /// `Switched to {protocol}. You can change this any time in Settings.`
+  String udpBlockedFallbackSwitched(Object protocol) {
+    return Intl.message(
+      'Switched to $protocol. You can change this any time in Settings.',
+      name: 'udpBlockedFallbackSwitched',
+      desc: '',
+      args: [protocol],
     );
   }
 

@@ -615,10 +615,10 @@ class QAToolbox extends ConsumerWidget {
             label: 'UDP Blocked',
             onPressed: () {
               final store = ref.read(udpBlockedSuggestionStorePOD);
-              if (!store.isOpenVpnAvailable) {
+              if (store.fallbackProtocol == null) {
                 showSnackbar(
                   'Suppressed: isProtocolPickerAvailable is off or the session is '
-                  'unauthenticated, so OpenVPN is not offered.',
+                  'unauthenticated, so no other protocol is offered.',
                   type: SnackbarType.info,
                 );
                 return;

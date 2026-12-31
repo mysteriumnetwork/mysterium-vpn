@@ -126,6 +126,14 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m44(word) => "Ketik ${word}";
 
+  static String m45(protocol) => "Ganti ke ${protocol}";
+
+  static String m46(protocol) =>
+      "WireGuard tampaknya diblokir di jaringan ini. ${protocol} terhubung dengan cara berbeda dan biasanya berfungsi di sini. Ganti sekarang?";
+
+  static String m47(protocol) =>
+      "Diganti ke ${protocol}. Kamu bisa mengubahnya kapan saja di Pengaturan.";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "LoggingYouIn": MessageLookupByLibrary.simpleMessage("Sedang masuk..."),
@@ -886,6 +894,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(
       "WireGuard tampaknya diblokir di jaringan ini. OpenVPN terhubung dengan cara berbeda dan biasanya berfungsi di sini. Ganti sekarang?",
     ),
+    "udpBlockedFallbackConfirm": m45,
+    "udpBlockedFallbackDesc": m46,
+    "udpBlockedFallbackSwitched": m47,
     "udpBlockedSwitched": MessageLookupByLibrary.simpleMessage(
       "Diganti ke OpenVPN. Kamu bisa mengubahnya kapan saja di Pengaturan.",
     ),

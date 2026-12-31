@@ -26,6 +26,7 @@ void main() {
 
     when(remoteConfig.shouldCheckUdp).thenReturn(true);
     when(protocolStore.isProtocolPickerAvailable).thenReturn(true);
+    when(protocolStore.availableProtocols).thenReturn(ProtocolType.values);
     when(protocolStore.protocol).thenReturn(ProtocolType.wireguard);
     when(authSession.isAuthenticated).thenReturn(true);
 
@@ -37,10 +38,12 @@ void main() {
       expect(store.shouldRunCheck, true);
     });
 
-    test('is false on OpenVPN — already TCP, so the result is not actionable', () {
-      when(protocolStore.protocol).thenReturn(ProtocolType.openvpn);
+    test('is false off WireGuard, where the result is not actionable', () {
+      for (final protocol in [ProtocolType.openvpn, ProtocolType.vless]) {
+        when(protocolStore.protocol).thenReturn(protocol);
 
-      expect(store.shouldRunCheck, false);
+        expect(store.shouldRunCheck, false, reason: protocol.name);
+      }
     });
 
     test('is false when shouldCheckUdp is off', () {
@@ -50,21 +53,32 @@ void main() {
     });
   });
 
-  group('isOpenVpnAvailable', () {
-    test('is true when the picker flag is on and the session is authenticated', () {
-      expect(store.isOpenVpnAvailable, true);
+  /// The picker with VLESS turned off by its flag.
+  void turnVlessOff() =>
+      when(protocolStore.availableProtocols)
+          .thenReturn([ProtocolType.wireguard, ProtocolType.openvpn]);
+
+  group('fallbackProtocol', () {
+    test('is VLESS when the picker offers it and the session is authenticated', () {
+      expect(store.fallbackProtocol, ProtocolType.vless);
     });
 
-    test('is false when the protocol picker is not available', () {
+    test('is OpenVPN when VLESS is turned off', () {
+      turnVlessOff();
+
+      expect(store.fallbackProtocol, ProtocolType.openvpn);
+    });
+
+    test('is null when the protocol picker is not available', () {
       when(protocolStore.isProtocolPickerAvailable).thenReturn(false);
 
-      expect(store.isOpenVpnAvailable, false);
+      expect(store.fallbackProtocol, isNull);
     });
 
-    test('is false when unauthenticated', () {
+    test('is null when unauthenticated', () {
       when(authSession.isAuthenticated).thenReturn(false);
 
-      expect(store.isOpenVpnAvailable, false);
+      expect(store.fallbackProtocol, isNull);
     });
   });
 
@@ -87,7 +101,7 @@ void main() {
       ).called(1);
     });
 
-    test('logs detection but never the trigger when OpenVPN is unavailable', () {
+    test('logs detection but never the trigger when there is nothing to offer', () {
       when(protocolStore.isProtocolPickerAvailable).thenReturn(false);
 
       store.onUdpBlocked('timeout');
@@ -121,11 +135,12 @@ void main() {
       fail('initialize did not throw');
     }
 
-    test('stops offering once OpenVPN has no TAP driver to run on', () async {
+    test('stops offering OpenVPN once it has no TAP driver to run on', () async {
+      turnVlessOff();
       final error = await openVpnInitError('TAP_DRIVER_REQUIRED');
 
       store
-        ..onFallbackError(error)
+        ..onFallbackError(error, protocol: ProtocolType.openvpn)
         ..onUdpBlocked('timeout');
 
       expect(store.suggestionEpoch, 0);
@@ -137,9 +152,18 @@ void main() {
       ).called(1);
     });
 
+    test('keeps offering VLESS when OpenVPN has no TAP driver', () async {
+      store
+        ..onOpenVpnError(await openVpnInitError('TAP_DRIVER_REQUIRED'))
+        ..onUdpBlocked('timeout');
+
+      expect(store.fallbackProtocol, ProtocolType.vless);
+      expect(store.suggestionEpoch, 1);
+    });
+
     test('keeps offering after a switch that ran but did not reconnect', () {
       store
-        ..onFallbackOutcome(ProtocolSwitchOutcome.notReconnected)
+        ..onFallbackOutcome(ProtocolSwitchOutcome.notReconnected, protocol: ProtocolType.vless)
         ..onUdpBlocked('timeout');
 
       expect(store.suggestionEpoch, 1);
@@ -152,9 +176,10 @@ void main() {
         Exception('db write failed'),
         await openVpnInitError('OPENVPN_NOT_FOUND'),
       ];
+      turnVlessOff();
       for (final (index, error) in errors.indexed) {
         store
-          ..onFallbackError(error)
+          ..onFallbackError(error, protocol: ProtocolType.openvpn)
           ..onUdpBlocked('timeout');
 
         expect(store.suggestionEpoch, index + 1, reason: '$error');
@@ -178,35 +203,35 @@ void main() {
     });
 
     test('onFallbackOutcome logs success only when the reconnect landed', () {
-      store.onFallbackOutcome(ProtocolSwitchOutcome.switched);
+      store.onFallbackOutcome(ProtocolSwitchOutcome.switched, protocol: ProtocolType.vless);
 
       verify(
         analytics.logEvent(
           AnalyticsEvent.dpiProtocolFallbackSucceeded,
-          parameters: {'protocol': 'openvpn', 'reconnected': true},
+          parameters: {'protocol': 'vless', 'reconnected': true},
         ),
       ).called(1);
     });
 
     test('onFallbackOutcome logs a failure when the reconnect did not land', () {
-      store.onFallbackOutcome(ProtocolSwitchOutcome.notReconnected);
+      store.onFallbackOutcome(ProtocolSwitchOutcome.notReconnected, protocol: ProtocolType.vless);
 
       verify(
         analytics.logEvent(
           AnalyticsEvent.dpiProtocolFallbackFailed,
-          parameters: {'protocol': 'openvpn', 'reconnected': false},
+          parameters: {'protocol': 'vless', 'reconnected': false},
         ),
       ).called(1);
     });
 
     test('onFallbackOutcome logs nothing for a switch that ended on another protocol', () {
-      store.onFallbackOutcome(ProtocolSwitchOutcome.superseded);
+      store.onFallbackOutcome(ProtocolSwitchOutcome.superseded, protocol: ProtocolType.vless);
 
       verifyNever(analytics.logEvent(any, parameters: anyNamed('parameters')));
     });
 
-    test('onFallbackError logs a failure carrying the error', () {
-      store.onFallbackError(Exception('boom'));
+    test('onFallbackError logs a failure carrying the error and the protocol tried', () {
+      store.onFallbackError(Exception('boom'), protocol: ProtocolType.openvpn);
 
       verify(
         analytics.logEvent(

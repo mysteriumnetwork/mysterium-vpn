@@ -13,7 +13,7 @@ const _tapDriverMissing = 'TAP_DRIVER_REQUIRED';
 class UdpBlockedSuggestionStore = _UdpBlockedSuggestionStore with _$UdpBlockedSuggestionStore;
 
 /// Decides whether a blocked-UDP result is worth acting on, raises a one-shot
-/// notice asking the user to move to OpenVPN (TCP), and owns the whole
+/// notice asking the user to move off WireGuard, and owns the whole
 /// `dpi_protocol_fallback_*` funnel so it is defined in one place.
 abstract class _UdpBlockedSuggestionStore with Store {
   _UdpBlockedSuggestionStore(
@@ -28,17 +28,24 @@ abstract class _UdpBlockedSuggestionStore with Store {
   final AuthSessionStore _authSessionStore;
   final AnalyticsStore _analyticsStore;
 
-  /// Whether the STUN probe is worth running. False on OpenVPN — that already
-  /// runs over TCP, so a blocked-UDP result would carry no action.
+  /// Whether the STUN probe is worth running. Only on WireGuard — the
+  /// suggestion moves users off it, so elsewhere a result would carry no action.
   @computed
   bool get shouldRunCheck =>
       _remoteConfigStore.shouldCheckUdp && _protocolStore.protocol == ProtocolType.wireguard;
 
-  /// Mirrors when the settings protocol picker is offered, so the suggestion
+  /// What to offer in place of WireGuard: VLESS, or OpenVPN where VLESS is off.
+  /// Null when the settings protocol picker offers neither, so the suggestion
   /// can never propose something the user couldn't also do by hand.
-  @computed
-  bool get isOpenVpnAvailable =>
-      _protocolStore.isProtocolPickerAvailable && _authSessionStore.isAuthenticated;
+  ProtocolType? get fallbackProtocol {
+    if (!_protocolStore.isProtocolPickerAvailable || !_authSessionStore.isAuthenticated) {
+      return null;
+    }
+    if (_protocolStore.availableProtocols.contains(ProtocolType.vless)) {
+      return ProtocolType.vless;
+    }
+    return _openVpnUnusable ? null : ProtocolType.openvpn;
+  }
 
   /// Bumped once per blocked-UDP detection worth acting on. A counter, not a
   /// flag: a bool set while Home is unmounted stays true, and because the
@@ -53,7 +60,7 @@ abstract class _UdpBlockedSuggestionStore with Store {
 
   @action
   void onUdpBlocked(String error) {
-    final suggest = isOpenVpnAvailable && !_openVpnUnusable;
+    final suggest = fallbackProtocol != null;
     // Raw detection — logged even when the fallback is unavailable, so the
     // blocked-network rate stays measurable independently of the remote flag.
     _analyticsStore.logEvent(
@@ -78,17 +85,17 @@ abstract class _UdpBlockedSuggestionStore with Store {
         : AnalyticsEvent.dpiProtocolFallbackDeclined,
   );
 
-  void onFallbackOutcome(ProtocolSwitchOutcome outcome) {
+  void onFallbackOutcome(ProtocolSwitchOutcome outcome, {required ProtocolType protocol}) {
     // The user or a flag took it elsewhere, which says nothing about the fallback.
     if (outcome == ProtocolSwitchOutcome.superseded) {
       return;
     }
-    _logOutcome(reconnected: outcome == ProtocolSwitchOutcome.switched);
+    _logOutcome(protocol, reconnected: outcome == ProtocolSwitchOutcome.switched);
   }
 
-  void onFallbackError(Object error) {
+  void onFallbackError(Object error, {required ProtocolType protocol}) {
     onOpenVpnError(error);
-    _logOutcome(reconnected: false, error: error);
+    _logOutcome(protocol, reconnected: false, error: error);
   }
 
   /// Enough on its own for a fallback that a later pick overtook, which has no outcome to log.
@@ -98,14 +105,15 @@ abstract class _UdpBlockedSuggestionStore with Store {
     }
   }
 
-  void _logOutcome({required bool reconnected, Object? error}) => _analyticsStore.logEvent(
-    reconnected
-        ? AnalyticsEvent.dpiProtocolFallbackSucceeded
-        : AnalyticsEvent.dpiProtocolFallbackFailed,
-    parameters: {
-      'protocol': ProtocolType.openvpn.name,
-      'reconnected': reconnected,
-      if (error != null) 'error': error.toString(),
-    },
-  );
+  void _logOutcome(ProtocolType protocol, {required bool reconnected, Object? error}) =>
+      _analyticsStore.logEvent(
+        reconnected
+            ? AnalyticsEvent.dpiProtocolFallbackSucceeded
+            : AnalyticsEvent.dpiProtocolFallbackFailed,
+        parameters: {
+          'protocol': protocol.name,
+          'reconnected': reconnected,
+          if (error != null) 'error': error.toString(),
+        },
+      );
 }

@@ -145,30 +145,35 @@ void useHomeAutorun() {
             return null;
           });
         }),
-        // UDP found blocked on a WireGuard session: offer OpenVPN. A reaction on
-        // a counter, so a detection that happened while Home was unmounted is
-        // not replayed out of context, yet every later detection still fires.
+        // UDP found blocked on a WireGuard session: offer another protocol. A
+        // reaction on a counter, so a detection that happened while Home was
+        // unmounted is not replayed out of context, yet every later one still fires.
         reaction((_) => udpBlockedSuggestionStore.suggestionEpoch, (int _) {
           controller.add(() async {
-            if (!context.mounted) {
+            // Read as the dialog opens, so it names what the switch will use.
+            final protocol = udpBlockedSuggestionStore.fallbackProtocol;
+            if (!context.mounted || protocol == null) {
               return null;
             }
             udpBlockedSuggestionStore.onDialogShown();
-            final switched = await showUdpBlockedDialog(context);
+            final switched = await showUdpBlockedDialog(context, protocol: protocol);
             udpBlockedSuggestionStore.onDecision(accepted: switched);
             if (!switched) {
               return null;
             }
             try {
-              final outcome = await vpnStore.switchProtocolAndReconnect(ProtocolType.openvpn);
-              udpBlockedSuggestionStore.onFallbackOutcome(outcome);
+              final outcome = await vpnStore.switchProtocolAndReconnect(protocol);
+              udpBlockedSuggestionStore.onFallbackOutcome(outcome, protocol: protocol);
               if (outcome == ProtocolSwitchOutcome.switched) {
-                showSnackbar(S.current.udpBlockedSwitched, type: SnackbarType.success);
+                showSnackbar(
+                  S.current.udpBlockedFallbackSwitched(protocol.label),
+                  type: SnackbarType.success,
+                );
               }
             } catch (e) {
               // A connect failure already surfaces via connectionError; this
               // covers the switch itself failing, which otherwise says nothing.
-              udpBlockedSuggestionStore.onFallbackError(e);
+              udpBlockedSuggestionStore.onFallbackError(e, protocol: protocol);
               showSnackbar(S.current.somethingWentWrong);
             }
             return null;
