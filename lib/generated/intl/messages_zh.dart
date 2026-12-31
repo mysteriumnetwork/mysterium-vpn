@@ -116,6 +116,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m44(word) => "输入 ${word}";
 
+  static String m45(protocol) => "切换到 ${protocol}";
+
+  static String m46(protocol) => "此网络似乎阻止了 WireGuard。${protocol} 采用不同的连接方式，通常可以在此使用。立即切换？";
+
+  static String m47(protocol) => "已切换到 ${protocol}。你可以随时在设置中更改。";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "LoggingYouIn": MessageLookupByLibrary.simpleMessage("正在为你登录…"),
@@ -698,6 +704,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(
       "此网络似乎阻止了 WireGuard。OpenVPN 采用不同的连接方式，通常可以在此使用。立即切换？",
     ),
+    "udpBlockedFallbackConfirm": m45,
+    "udpBlockedFallbackDesc": m46,
+    "udpBlockedFallbackSwitched": m47,
     "udpBlockedSwitched": MessageLookupByLibrary.simpleMessage("已切换到 OpenVPN。你可以随时在设置中更改。"),
     "udpBlockedTitle": MessageLookupByLibrary.simpleMessage("WireGuard 连接被阻止"),
     "ukraine": MessageLookupByLibrary.simpleMessage("乌克兰"),

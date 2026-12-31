@@ -16,13 +16,6 @@ mixin _$UdpBlockedSuggestionStore on _UdpBlockedSuggestionStore, Store {
     () => super.shouldRunCheck,
     name: '_UdpBlockedSuggestionStore.shouldRunCheck',
   )).value;
-  Computed<bool>? _$isOpenVpnAvailableComputed;
-
-  @override
-  bool get isOpenVpnAvailable => (_$isOpenVpnAvailableComputed ??= Computed<bool>(
-    () => super.isOpenVpnAvailable,
-    name: '_UdpBlockedSuggestionStore.isOpenVpnAvailable',
-  )).value;
 
   late final _$suggestionEpochAtom = Atom(
     name: '_UdpBlockedSuggestionStore.suggestionEpoch',
@@ -63,8 +56,7 @@ mixin _$UdpBlockedSuggestionStore on _UdpBlockedSuggestionStore, Store {
   String toString() {
     return '''
 suggestionEpoch: ${suggestionEpoch},
-shouldRunCheck: ${shouldRunCheck},
-isOpenVpnAvailable: ${isOpenVpnAvailable}
+shouldRunCheck: ${shouldRunCheck}
     ''';
   }
 }

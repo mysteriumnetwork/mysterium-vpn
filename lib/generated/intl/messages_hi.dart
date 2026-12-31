@@ -128,6 +128,14 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m44(word) => "${word} टाइप करें";
 
+  static String m45(protocol) => "${protocol} पर स्विच करें";
+
+  static String m46(protocol) =>
+      "इस नेटवर्क पर WireGuard अवरुद्ध लगता है। ${protocol} अलग तरीके से कनेक्ट होता है और यहाँ आमतौर पर काम करता है। अभी बदलें?";
+
+  static String m47(protocol) =>
+      "${protocol} पर स्विच किया गया। आप इसे कभी भी सेटिंग्स में बदल सकते हैं।";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "LoggingYouIn": MessageLookupByLibrary.simpleMessage("आपको लॉग इन किया जा रहा है…"),
@@ -904,6 +912,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(
       "इस नेटवर्क पर WireGuard अवरुद्ध लगता है। OpenVPN अलग तरीके से कनेक्ट होता है और यहाँ आमतौर पर काम करता है। अभी बदलें?",
     ),
+    "udpBlockedFallbackConfirm": m45,
+    "udpBlockedFallbackDesc": m46,
+    "udpBlockedFallbackSwitched": m47,
     "udpBlockedSwitched": MessageLookupByLibrary.simpleMessage(
       "OpenVPN पर स्विच किया गया। आप इसे कभी भी सेटिंग्स में बदल सकते हैं।",
     ),

@@ -127,6 +127,14 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m44(word) => "Digite ${word}";
 
+  static String m45(protocol) => "Trocar para ${protocol}";
+
+  static String m46(protocol) =>
+      "O WireGuard parece estar bloqueado nesta rede. O ${protocol} se conecta de outra forma e costuma funcionar aqui. Trocar agora?";
+
+  static String m47(protocol) =>
+      "Trocado para ${protocol}. Você pode alterar isso quando quiser em Configurações.";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "LoggingYouIn": MessageLookupByLibrary.simpleMessage("Entrando..."),
@@ -925,6 +933,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(
       "O WireGuard parece estar bloqueado nesta rede. O OpenVPN se conecta de outra forma e costuma funcionar aqui. Trocar agora?",
     ),
+    "udpBlockedFallbackConfirm": m45,
+    "udpBlockedFallbackDesc": m46,
+    "udpBlockedFallbackSwitched": m47,
     "udpBlockedSwitched": MessageLookupByLibrary.simpleMessage(
       "Trocado para OpenVPN. Você pode alterar isso quando quiser em Configurações.",
     ),
