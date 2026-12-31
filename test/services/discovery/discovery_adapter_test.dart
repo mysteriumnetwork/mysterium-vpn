@@ -334,6 +334,42 @@ void main() {
     expect(discovery.degraded, isFalse);
   });
 
+  // Asked for JSON, Cloudflare describes its own errors in JSON, as our backend does.
+  for (final (status, isBlock) in [(403, true), (522, false)]) {
+    test('a JSON $status of Cloudflare fails over like an HTML one', () async {
+      final source = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
+      final discovery = testDiscovery(source);
+      final body = '{"status":$status,"cloudflare_error":true}';
+      final transport = DiscoveryTestAdapter(
+        (request, _) async =>
+            request.uri.host == apiHost ? jsonResponse(body, status) : jsonResponse('{"ok":true}'),
+      );
+      final dio = Dio()..httpClientAdapter = DiscoveryAdapter(transport, discovery);
+
+      expect((await dio.get<Object?>('https://$apiHost/api/v1/test')).statusCode, 200);
+
+      expect(transport.calls.map((it) => it.uri.host), [apiHost, alternativeApiHost]);
+      expect(discovery.degraded, isBlock);
+    });
+  }
+
+  test('a JSON 500 of the backend reaches the caller from the first domain', () async {
+    final source = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
+    final discovery = testDiscovery(source);
+    const body = '{"status":500,"error":{"code":"2332","message":"No server"}}';
+    final transport = DiscoveryTestAdapter((_, _) async => jsonResponse(body, 500));
+    final dio = Dio()..httpClientAdapter = DiscoveryAdapter(transport, discovery);
+
+    final response = await dio.get<Object?>(
+      'https://$apiHost/api/v1/test',
+      options: Options(validateStatus: (_) => true),
+    );
+
+    expect(response.data, jsonDecode(body));
+    expect(transport.calls.length, 1);
+    expect(source.calls, isEmpty);
+  });
+
   test('when every domain fails the error still describes the original request', () async {
     final source = DiscoveryTestAdapter((_, _) async => jsonResponse(await discoveryJson()));
     final discovery = testDiscovery(source);

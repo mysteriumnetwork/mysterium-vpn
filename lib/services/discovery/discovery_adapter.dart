@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -74,10 +75,11 @@ class DiscoveryAdapter implements HttpClientAdapter {
           await response.stream.listen(null).cancel();
           throw DioException.requestCancelled(requestOptions: options, reason: 'Cancelled');
         }
-        await _bufferResponse(response, attempt);
+        final chunks = await _bufferResponse(response, attempt);
         final headers = Headers.fromMap(response.headers);
-        isBlock = blockedByResponse(response.statusCode, headers);
-        if (!isBlock && !unavailableResponse(response.statusCode, headers)) {
+        final errorBody = response.statusCode >= 400 ? _decodeJson(chunks) : null;
+        isBlock = blockedByResponse(response.statusCode, headers, errorBody);
+        if (!isBlock && !unavailableResponse(response.statusCode, headers, errorBody)) {
           if (isFallback) {
             _logger?.info(
               '[discovery] API ${options.method} fallback response: '
@@ -166,9 +168,10 @@ class DiscoveryAdapter implements HttpClientAdapter {
     }
   }
 
-  Future<void> _bufferResponse(ResponseBody response, RequestOptions options) async {
+  // What it read, which is nothing when the caller wants the stream itself.
+  Future<List<Uint8List>> _bufferResponse(ResponseBody response, RequestOptions options) async {
     if (options.responseType == ResponseType.stream) {
-      return;
+      return const [];
     }
     final timeout = options.receiveTimeout;
     final stream = timeout != null && timeout > Duration.zero
@@ -177,8 +180,17 @@ class DiscoveryAdapter implements HttpClientAdapter {
     try {
       final chunks = await stream.toList();
       response.stream = Stream.fromIterable(chunks);
+      return chunks;
     } on TimeoutException {
       throw DioException.receiveTimeout(requestOptions: options, timeout: timeout!);
+    }
+  }
+
+  Object? _decodeJson(List<Uint8List> chunks) {
+    try {
+      return jsonDecode(utf8.decode(chunks.expand((chunk) => chunk).toList()));
+    } on FormatException {
+      return null;
     }
   }
 

@@ -21,12 +21,17 @@ bool _json(Headers headers) =>
     headers[Headers.contentTypeHeader]?.join(',').toLowerCase().contains(Headers.jsonContentType) ??
     false;
 
+// Cloudflare sends its own errors as JSON too when asked for JSON, as we do.
+bool _fromBackend(Headers headers, Object? body) =>
+    _json(headers) && !(body is Map<String, dynamic> && body['cloudflare_error'] == true);
+
 /// A censor, not our backend: `451`, or a `403` that is not our JSON.
-bool blockedByResponse(int status, Headers headers) =>
-    status == 451 || (status == 403 && !_json(headers));
+bool blockedByResponse(int status, Headers headers, Object? body) =>
+    status == 451 || (status == 403 && !_fromBackend(headers, body));
 
 /// Our own edge failing: worth another domain, but not evidence of a block.
-bool unavailableResponse(int status, Headers headers) => status >= 500 && !_json(headers);
+bool unavailableResponse(int status, Headers headers, Object? body) =>
+    status >= 500 && !_fromBackend(headers, body);
 
 String responseLabel(int status) => switch (status) {
   451 => 'http_451',

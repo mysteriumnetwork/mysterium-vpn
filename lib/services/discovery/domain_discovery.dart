@@ -704,7 +704,7 @@ class DomainDiscovery {
       if (status == 200 && data is Map<String, dynamic> && data['status'] == 'OK') {
         return (kind: _Probe.healthy, reason: responseLabel(status));
       }
-      final blocked = blockedByResponse(status, response.headers);
+      final blocked = blockedByResponse(status, response.headers, data);
       return (kind: blocked ? _Probe.blocked : _Probe.unhealthy, reason: responseLabel(status));
     } on DioException catch (error) {
       final blocked = blockedByTransport(error);

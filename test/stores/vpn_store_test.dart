@@ -6002,6 +6002,7 @@ void main() {
       ApiException answered(
         int status, {
         bool json = false,
+        Object? data,
         ApiErrorKind kind = ApiErrorKind.server,
       }) {
         final options = RequestOptions(path: '/connect');
@@ -6015,6 +6016,7 @@ void main() {
           severity: ExceptionSeverity.medium,
           response: Response<dynamic>(
             requestOptions: options,
+            data: data,
             statusCode: status,
             headers: Headers.fromMap({
               if (json) Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -6233,6 +6235,15 @@ void main() {
           expect(calls, ['fetch', 'disconnect', 'fetch', 'connect cfg-another-gateway']);
         });
       }
+
+      test("retries without the tunnel when Cloudflare's 403 is JSON", () async {
+        failures = [
+          answered(403, json: true, data: {'status': 403, 'cloudflare_error': true}),
+        ];
+        fetchedConfig = 'cfg-another-gateway';
+        await vpnStore.manageConnection(location: germany);
+        expect(calls, ['fetch', 'disconnect', 'fetch', 'connect cfg-another-gateway']);
+      });
 
       test('stays connected when the backend itself forbids the switch', () async {
         failures = [answered(403, json: true)];
