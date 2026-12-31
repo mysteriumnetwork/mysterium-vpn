@@ -1064,6 +1064,7 @@ void main() {
     void expectDefaults(DiscoveryTuning tuning) {
       expect(tuning.enabled, isTrue);
       expect(tuning.checkInterval, const Duration(minutes: 30));
+      expect(tuning.checkTimeout, const Duration(seconds: 8));
       expect(tuning.cooldown, const Duration(minutes: 30));
       expect(tuning.refreshInterval, const Duration(hours: 1));
     }
@@ -1081,13 +1082,14 @@ void main() {
         (_) async => {
           'domainDiscoveryConfig':
               '{"enabled":false,"checkIntervalMinutes":5,"cooldownMinutes":10,'
-              '"refreshIntervalMinutes":15}',
+              '"refreshIntervalMinutes":15,"checkTimeoutSeconds":12}',
         },
       );
       await store.configFuture;
       final tuning = store.domainDiscoveryConfig;
       expect(tuning.enabled, isFalse);
       expect(tuning.checkInterval, const Duration(minutes: 5));
+      expect(tuning.checkTimeout, const Duration(seconds: 12));
       expect(tuning.cooldown, const Duration(minutes: 10));
       expect(tuning.refreshInterval, const Duration(minutes: 15));
     });
@@ -1098,7 +1100,7 @@ void main() {
         (_) async => {
           'domainDiscoveryConfig':
               '{"enabled":"no","checkIntervalMinutes":"5","cooldownMinutes":true,'
-              '"refreshIntervalMinutes":1.5}',
+              '"refreshIntervalMinutes":1.5,"checkTimeoutSeconds":"12"}',
         },
       );
       await store.configFuture;
@@ -1110,12 +1112,14 @@ void main() {
       when(client.getAllValues()).thenAnswer(
         (_) async => {
           'domainDiscoveryConfig':
-              '{"checkIntervalMinutes":0,"cooldownMinutes":-5,"refreshIntervalMinutes":2000}',
+              '{"checkIntervalMinutes":0,"cooldownMinutes":-5,"refreshIntervalMinutes":2000,'
+              '"checkTimeoutSeconds":8000}',
         },
       );
       await store.configFuture;
       final tuning = store.domainDiscoveryConfig;
       expect(tuning.checkInterval, Duration.zero);
+      expect(tuning.checkTimeout, const Duration(seconds: 8));
       expect(tuning.cooldown, const Duration(minutes: 30));
       expect(tuning.refreshInterval, const Duration(hours: 1));
     });

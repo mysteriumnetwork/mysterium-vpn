@@ -514,6 +514,30 @@ void main() {
     expect((await service.resolveBrowserUrl(Uri.https(appHost))).host, alternativeAppHost);
   });
 
+  test('a web host that only missed the first check is not blocked', () async {
+    final events = <AnalyticsEvent>[];
+    var checks = 0;
+    final adapter = DiscoveryTestAdapter((options, _) async {
+      if (options.uri.path.endsWith('config.json')) {
+        return jsonResponse(await discoveryJson());
+      }
+      if (options.uri.host == appHost && ++checks == 1) {
+        throw DioException.receiveTimeout(
+          timeout: const Duration(seconds: 1),
+          requestOptions: options,
+        );
+      }
+      return jsonResponse('{"status":"OK"}');
+    });
+    final service = testDiscovery(adapter, report: (event, _) => events.add(event));
+
+    await service.warmBrowserHosts();
+
+    expect(checks, 2);
+    expect(service.degraded, isFalse);
+    expect(events, isEmpty);
+  });
+
   test('a link tap re-checks the primary once the interval has passed', () async {
     var now = DateTime.utc(2026, 11, 16);
     var primaryUp = false;
