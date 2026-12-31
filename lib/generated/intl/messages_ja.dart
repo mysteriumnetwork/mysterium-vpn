@@ -188,6 +188,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "cityIpsNotAvailableOnPlan": MessageLookupByLibrary.simpleMessage(
       "都市単位の IP は現在のプランではご利用いただけません。",
     ),
+    "cityUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
+      "同じ国の別のロケーションに接続するか、手動で選択してください",
+    ),
     "clearSearchBtn": MessageLookupByLibrary.simpleMessage("検索をクリア"),
     "closeBtn": MessageLookupByLibrary.simpleMessage("閉じる"),
     "communicationLbl": MessageLookupByLibrary.simpleMessage("お知らせ"),

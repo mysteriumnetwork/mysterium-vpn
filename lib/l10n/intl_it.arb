@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "Le IP per città non sono disponibili nel tuo piano attuale.",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "Connetti a un'altra posizione nello stesso Paese - o scegli manualmente",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "Feedback aptico",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "Vibra alla connessione, disconnessione e selezione",

@@ -114,18 +114,11 @@ mixin _$LocationsStore on _LocationsStore, Store {
     );
   }
 
-  late final _$_fetchAsyncAction = AsyncAction('_LocationsStore._fetch', context: context);
+  late final _$_refreshAsyncAction = AsyncAction('_LocationsStore._refresh', context: context);
 
   @override
-  Future<VPNLocations> _fetch(IPType ipType) {
-    return _$_fetchAsyncAction.run(() => super._fetch(ipType));
-  }
-
-  late final _$refreshAsyncAction = AsyncAction('_LocationsStore.refresh', context: context);
-
-  @override
-  Future<bool> refresh([IPType? ipType]) {
-    return _$refreshAsyncAction.run(() => super.refresh(ipType));
+  Future<bool> _refresh(IPType ipType) {
+    return _$_refreshAsyncAction.run(() => super._refresh(ipType));
   }
 
   late final _$refreshAllAsyncAction = AsyncAction('_LocationsStore.refreshAll', context: context);
@@ -139,6 +132,18 @@ mixin _$LocationsStore on _LocationsStore, Store {
     name: '_LocationsStore',
     context: context,
   );
+
+  @override
+  void _commit(IPType ipType, VPNLocations list) {
+    final _$actionInfo = _$_LocationsStoreActionController.startAction(
+      name: '_LocationsStore._commit',
+    );
+    try {
+      return super._commit(ipType, list);
+    } finally {
+      _$_LocationsStoreActionController.endAction(_$actionInfo);
+    }
+  }
 
   @override
   void insertInvalidLocations() {

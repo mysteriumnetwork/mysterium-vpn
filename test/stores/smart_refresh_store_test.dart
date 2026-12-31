@@ -198,6 +198,25 @@ void main() {
     verify(subscriptions.refreshSubscription(force: true)).called(1);
   });
 
+  testWidgets('resume refreshes stale locations at once', (tester) async {
+    final store = buildStore();
+    verifyNever(locations.refreshStale());
+
+    store
+      ..didChangeAppLifecycleState(AppLifecycleState.paused)
+      ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+
+    verify(locations.refreshStale()).called(1);
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
+  testWidgets('a cold start leaves locations to their launch fetch', (tester) async {
+    buildStore().didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    verifyNever(locations.refreshStale());
+  });
+
   testWidgets('resume asks again for a real-IP lookup that found nothing', (tester) async {
     buildStore()
       ..didChangeAppLifecycleState(AppLifecycleState.paused)

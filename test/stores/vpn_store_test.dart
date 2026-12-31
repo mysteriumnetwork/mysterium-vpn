@@ -839,13 +839,153 @@ void main() {
             targetIp: '5.5.5.5',
           ),
           throwsA(
-            isA<UnavailableLocationException>().having((e) => e.targetIp, 'targetIp', '5.5.5.5'),
+            isA<UnavailableLocationException>().having(
+              (e) => e.reason,
+              'reason',
+              UnavailableReason.favoriteIp,
+            ),
           ),
         );
 
         verifyNever(
           mockUnavailableLocations.toggleAvailability(any, availability: anyNamed('availability')),
         );
+      });
+
+      group('what 2332 says is unavailable', () {
+        const berlin = VPNLocation(
+          id: 'berlin',
+          ipType: IPType.residential,
+          translations: {},
+          countryCode: 'DE',
+        );
+
+        Future<Object?> failWith(
+          String? reason, {
+          VPNLocation? location = berlin,
+          String? targetIp,
+          int code = 2332,
+        }) async {
+          when(mockRealIPInfo.infoFuture).thenAnswer(
+            (_) => ObservableFuture.value(const IPInfo(country: 'US', city: 'NY', ip: '1.1.1.1')),
+          );
+          when(
+            mockWireguardRepo.fetchVpnConfig(
+              countryOriginate: anyNamed('countryOriginate'),
+              country: anyNamed('country'),
+              city: anyNamed('city'),
+              ipType: anyNamed('ipType'),
+              resetConnection: anyNamed('resetConnection'),
+              userIntent: anyNamed('userIntent'),
+              cluster: anyNamed('cluster'),
+              dnsAddress: anyNamed('dnsAddress'),
+              targetIp: anyNamed('targetIp'),
+            ),
+          ).thenAnswer(
+            (_) async => throw ApiException(
+              RequestOptions(),
+              'Unavailable',
+              code: code,
+              kind: ApiErrorKind.server,
+              identifier: 'x',
+              endpoint: '/config',
+              severity: ExceptionSeverity.low,
+              reason: reason,
+            ),
+          );
+          try {
+            await vpnStore.fetchVpnConfiguration(
+              location: location,
+              intent: null,
+              refreshIP: false,
+              targetIp: targetIp,
+            );
+          } catch (e) {
+            return e;
+          }
+          return null;
+        }
+
+        for (final (reason, onlyCity) in [
+          ('city_unavailable', true),
+          ('no_instance', false),
+          (null, false),
+          ('a_reason_from_the_future', false),
+        ]) {
+          test('$reason marks the city, ${onlyCity ? 'and only it' : 'as before'}', () async {
+            final error = await failWith(reason);
+
+            expect(
+              error,
+              isA<UnavailableLocationException>()
+                  .having((e) => e.location, 'location', berlin)
+                  .having(
+                    (e) => e.reason,
+                    'reason',
+                    onlyCity ? UnavailableReason.city : UnavailableReason.location,
+                  ),
+            );
+            final marked = verify(
+              mockUnavailableLocations.toggleAvailability(
+                captureAny,
+                availability: false,
+                onlyCity: onlyCity,
+              ),
+            ).captured.single;
+            expect(marked, berlin);
+            verifyNoMoreInteractions(mockUnavailableLocations);
+          });
+        }
+
+        for (final reason in [
+          'target_ip_unavailable',
+          'target_ip_instance',
+          'no_instance',
+          'city_unavailable',
+          null,
+        ]) {
+          test('$reason for a favorite IP is about the IP alone', () async {
+            expect(
+              connectFailureOf((await failWith(reason, targetIp: '5.5.5.5'))!).error?.type,
+              VpnErrorType.favoriteIpUnavailable,
+            );
+            verifyZeroInteractions(mockUnavailableLocations);
+          });
+        }
+
+        test('the list of that IP type is refreshed at once', () async {
+          await failWith('city_unavailable');
+
+          verify(mockLocationsStore.refresh(IPType.residential)).called(1);
+          verifyNever(mockLocationsStore.refreshAll());
+        });
+
+        test('a favorite IP refreshes it as well', () async {
+          await failWith('target_ip_unavailable', targetIp: '5.5.5.5');
+
+          verify(mockLocationsStore.refresh(IPType.residential)).called(1);
+        });
+
+        test('both lists are refreshed when no location was asked for', () async {
+          expect(await failWith('no_instance', location: null), isA<ApiException>());
+
+          verify(mockLocationsStore.refreshAll()).called(1);
+          verifyZeroInteractions(mockUnavailableLocations);
+        });
+
+        test('the failure does not wait for the refresh', () async {
+          when(mockLocationsStore.refresh(any)).thenAnswer((_) => Completer<bool>().future);
+
+          expect(await failWith('city_unavailable'), isA<UnavailableLocationException>());
+        });
+
+        test('another code refreshes and marks nothing', () async {
+          expect(await failWith('city_unavailable', code: 1337), isA<ApiException>());
+
+          verifyNever(mockLocationsStore.refresh(any));
+          verifyNever(mockLocationsStore.refreshAll());
+          verifyZeroInteractions(mockUnavailableLocations);
+        });
       });
 
       test('rethrows other ApiException', () async {
@@ -6211,6 +6351,42 @@ void main() {
         expect(calls, ['fetch']);
         expect(vpnStore.connectionError, isNotNull);
         expect(vpnStore.location?.countryCode, 'fr');
+      });
+
+      group('to a place that is gone', () {
+        final gone = ApiException(
+          RequestOptions(path: '/connect'),
+          'gone',
+          code: 2332,
+          kind: ApiErrorKind.server,
+          identifier: 'gone',
+          endpoint: '/connect',
+          severity: ExceptionSeverity.medium,
+          reason: 'no_instance',
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(path: '/connect'),
+            statusCode: 500,
+          ),
+        );
+
+        test('says so, as the card stays with the live session', () async {
+          failures = [gone];
+          await vpnStore.manageConnection(location: germany);
+
+          expect(calls, ['fetch']);
+          expect(vpnStore.connectionError?.type, VpnErrorType.locationUnavailable);
+          expect(vpnStore.connectionError?.location, germany);
+          expect(vpnStore.location, france);
+        });
+
+        test('leaves it to the card once the tunnel is down', () async {
+          when(mockRemoteConfig.switchThroughTunnelEnabled).thenReturn(false);
+          failures = [gone];
+          await vpnStore.manageConnection(location: germany);
+
+          expect(calls, ['disconnect', 'fetch']);
+          expect(vpnStore.connectionError, isNull);
+        });
       });
 
       test('reports too many requests when the backend rate-limits the switch', () async {

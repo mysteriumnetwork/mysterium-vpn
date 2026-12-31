@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/extensions/vpn_location.dart';
+import 'package:mysterium_vpn/common/hooks/connection_tile_state_hook.dart';
 import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
@@ -71,6 +72,15 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
           ? connectedPool
           : connectionDisplayStore.connectedOrDisplayLocation?.nodeCount ?? 0;
     }, [vpnStore, connectionDisplayStore]);
+    final offersAnotherLocation = useComputedValue(
+      () =>
+          connectionDisplayStore.displayLocation != null &&
+          !connectionDisplayStore.isLocationAvailable,
+      [connectionDisplayStore],
+    );
+    final offeredLocation = useComputedValue(() => connectionDisplayStore.offeredLocation, [
+      connectionDisplayStore,
+    ]);
     final connectedAt = useComputedValue(() => vpnStore.connectedAt, [vpnStore]);
     final protocol = useComputedValue(() => protocolStore.protocol);
     final handleToggleConnection = useHandleToggleConnection();
@@ -215,7 +225,9 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
                           ? _PoolAction(
                               onPressed: onConnect,
                               color: palette.textBrandPrimary,
-                              label: S.current.connect,
+                              label: offersAnotherLocation
+                                  ? unavailableLocationAction(context, offeredLocation)
+                                  : S.current.connect,
                             )
                           : _RefreshAction(
                               store: ipRefreshCooldownStore,

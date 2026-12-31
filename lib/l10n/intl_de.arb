@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "IPs auf Stadtebene sind in deinem aktuellen Plan nicht verfügbar.",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "Verbinde dich mit einem anderen Standort im selben Land – oder wähle ihn manuell aus",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "Haptisches Feedback",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "Vibration beim Verbinden, Trennen und Auswählen",

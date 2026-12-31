@@ -178,6 +178,27 @@ void main() {
       expect(error.errorCode, '4001');
     });
 
+    test('the reason of a shared code is kept', () async {
+      final error = await answered(
+        jsonResponse('{"error":{"code":"2332","reason":"city_unavailable","message":"Gone"}}', 500),
+      );
+
+      expect(error.code, 2332);
+      expect(error.reason, 'city_unavailable');
+    });
+
+    for (final body in [
+      '{"error":{"code":"2332","message":"Gone"}}',
+      '{"error":{"code":"2332","reason":null}}',
+      '{"error":{"code":"2332","reason":7}}',
+      '{"error":"2332"}',
+      '{}',
+    ]) {
+      test('$body carries no reason', () async {
+        expect((await answered(jsonResponse(body, 500))).reason, isNull);
+      });
+    }
+
     test('a server message that is not text is ignored', () async {
       final error = await answered(jsonResponse('{"error":{"message":42}}', 400));
 

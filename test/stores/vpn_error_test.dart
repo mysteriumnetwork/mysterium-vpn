@@ -78,9 +78,18 @@ void main() {
     );
   });
 
+  test('an unavailable city shows no error of its own', () {
+    expectFailure(
+      const UnavailableLocationException(_france, reason: UnavailableReason.city),
+      code: 1113,
+      label: 'locationUnavailable',
+      type: null,
+    );
+  });
+
   test('an unavailable favorite IP shows its own error and logs as an unavailable location', () {
     expectFailure(
-      const UnavailableLocationException(_france, targetIp: '5.5.5.5'),
+      const UnavailableLocationException(_france, reason: UnavailableReason.favoriteIp),
       code: 1113,
       label: 'locationUnavailable',
       type: VpnErrorType.favoriteIpUnavailable,

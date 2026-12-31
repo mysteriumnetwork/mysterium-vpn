@@ -15,6 +15,7 @@ class ApiException extends DioException {
     required this.severity,
     this.serverMessage,
     this.errorCode,
+    this.reason,
     super.response,
   }) : super(requestOptions: requestOptions, message: message);
 
@@ -30,6 +31,9 @@ class ApiException extends DioException {
   /// The backend's own explanation, shown as is.
   final String? serverMessage;
   final String? errorCode;
+
+  /// Tells apart the cases that share a [code].
+  final String? reason;
 
   @override
   String toString() => '$message [code: $code]';

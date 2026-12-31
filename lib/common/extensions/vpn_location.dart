@@ -1,4 +1,6 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/l10n/arb_locale.dart';
 import 'package:mysterium_vpn/l10n/tr_bridge.dart';
@@ -13,6 +15,20 @@ extension VPNLocationExtensions on VPNLocation {
     }
     return this == other ||
         (isCountry && ipType == other.ipType && countryCode == other.countryCode);
+  }
+
+  /// The nearest of [others], or the one with the most servers when this
+  /// location has no coordinates to measure from.
+  VPNLocation? closestOf(Iterable<VPNLocation> others) {
+    final from = coordinates;
+    if (from != null) {
+      const distance = Distance(calculator: Haversine());
+      final placed = others.where((it) => it.coordinates != null);
+      if (placed.isNotEmpty) {
+        return minBy(placed, (it) => distance(from, it.coordinates!));
+      }
+    }
+    return maxBy(others, (it) => it.nodeCount ?? 0);
   }
 
   String _getName(BuildContext context) {

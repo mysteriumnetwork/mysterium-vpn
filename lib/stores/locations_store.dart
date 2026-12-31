@@ -30,8 +30,17 @@ abstract class _LocationsStore with Store {
     this._config,
     this._query,
     this._locale,
-    this._authSessionStore,
-  ) {
+    this._authSessionStore, {
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now {
+    // Started here, not on first read, which can come later.
+    final dcFetch = _fetch(IPType.datacenter);
+    final residentialFetch = _fetch(IPType.residential);
+    _dcLocationsFuture = ObservableFuture(dcFetch);
+    _residentialLocationsFuture = ObservableFuture(residentialFetch);
+    _commitLaunchFetch(IPType.datacenter, dcFetch).ignore();
+    _commitLaunchFetch(IPType.residential, residentialFetch).ignore();
+
     // Attach watchers to listen for database changes and update observable futures.
     // These watchers are all disposed of in the dispose method to avoid memory leaks.
     _streamSubscriptions = [
@@ -45,7 +54,12 @@ abstract class _LocationsStore with Store {
           .listen((it) => _dcLocationsFuture = ObservableFuture.value(it)),
       // Sets up periodic auto-refresh of location data based on the configured interval.
       // This ensures the app maintains up-to-date location information without user intervention.
-      Stream.periodic(_config.locationsRefreshInterval).listen((_) => refresh()),
+      // Coming back to the app may just have refreshed the list, so a fresh one is left alone.
+      Stream.periodic(_config.locationsRefreshInterval).listen((_) {
+        if (_isStale(_query.ipType)) {
+          refresh();
+        }
+      }),
     ];
   }
 
@@ -59,19 +73,26 @@ abstract class _LocationsStore with Store {
   final LocaleStore _locale;
   final AuthSessionStore _authSessionStore;
 
+  /// How old a list has to be for [refreshStale] to fetch it again.
+  static const _minRefreshAge = Duration(minutes: 1);
+
+  final DateTime Function() _clock;
+
+  /// The last fetch started for each IP type; its result is the only one still wanted.
+  final _lastFetch = <IPType, ({Future<VPNLocations> result, DateTime startedAt})>{};
+
+  /// The refresh that waits for the fetch in flight to end.
+  final _waiting = <IPType, Future<bool>>{};
+
   late final List<StreamSubscription<Object?>> _streamSubscriptions;
 
-  /// Observable future for datacenter locations. By default, it fetches locations from remote API.
+  /// Observable future for datacenter locations.
   @readonly
-  late ObservableFuture<VPNLocations> _dcLocationsFuture = ObservableFuture(
-    _fetch(IPType.datacenter),
-  );
+  late ObservableFuture<VPNLocations> _dcLocationsFuture;
 
-  /// Observable future for residential locations. By default, it fetches locations from remote API.
+  /// Observable future for residential locations.
   @readonly
-  late ObservableFuture<VPNLocations> _residentialLocationsFuture = ObservableFuture(
-    _fetch(IPType.residential),
-  );
+  late ObservableFuture<VPNLocations> _residentialLocationsFuture;
 
   /// Computed observable for the active locations future based on the selected IP type.
   @computed
@@ -153,8 +174,17 @@ abstract class _LocationsStore with Store {
   /// It maps the raw API response to the internal `VPNLocations` model, persists it to the local database, and returns the data.
   /// If an error occurs during the fetch or mapping process, it logs the error and rethrows it.
   /// Even if error occurs, previously cached locations remain available for use. Database is only updated on successful fetch.
-  @action
-  Future<VPNLocations> _fetch(IPType ipType) async {
+  Future<VPNLocations> _fetch(IPType ipType) {
+    final result = _load(ipType);
+    _lastFetch[ipType] = (result: result, startedAt: _clock());
+    return result;
+  }
+
+  /// Whether a newer fetch replaced [result], e.g. one started by a sign-in while it ran.
+  bool _isSuperseded(IPType ipType, Future<VPNLocations> result) =>
+      !identical(_lastFetch[ipType]?.result, result);
+
+  Future<VPNLocations> _load(IPType ipType) async {
     // Wait for AuthSessionStore.initStore() to finish reading the persisted
     // token from secure storage. Without this, the very first locations
     // request after launch races the storage read and goes out without an
@@ -164,44 +194,66 @@ abstract class _LocationsStore with Store {
     return _repository.fetch(ipType);
   }
 
+  /// Shows the result of a launch fetch that the cached list replaced while it ran.
+  /// When it fails, the cached list stays.
+  Future<void> _commitLaunchFetch(IPType ipType, Future<VPNLocations> fetch) async {
+    final result = await fetch;
+    if (!_isSuperseded(ipType, fetch)) {
+      _commit(ipType, result);
+    }
+  }
+
+  @action
+  void _commit(IPType ipType, VPNLocations list) {
+    switch (ipType) {
+      case IPType.datacenter:
+        _dcLocationsFuture = ObservableFuture.value(list);
+        break;
+      case IPType.residential:
+        _residentialLocationsFuture = ObservableFuture.value(list);
+        break;
+      default:
+        break;
+    }
+  }
+
   /// Refreshes location data from the backend for the specified IP type.
   /// If no IP type is provided, it refreshes the currently selected type.
   /// A fetch already in flight is awaited first so the two cannot interleave,
   /// and a new one is then issued — this never joins the in-flight request.
+  /// Calls made while one waits share the new request.
   /// This method is useful for ensuring the app has the latest location data, either on-demand or via auto-refresh.
   ///
   /// Returns `true` when fresh data was fetched and committed, `false` when the
   /// fetch failed (cached locations are kept) — used to drive user feedback.
-  @action
   Future<bool> refresh([IPType? ipType]) async {
-    try {
-      ipType ??= _query.ipType;
-      if (ipType == IPType.closest) {
-        return false;
-      }
+    final type = ipType ?? _query.ipType;
+    if (type == IPType.closest) {
+      return false;
+    }
+    return _waiting[type] ??= _refresh(type);
+  }
 
-      final inFlight = switch (ipType) {
-        IPType.datacenter => _dcLocationsFuture,
-        IPType.residential => _residentialLocationsFuture,
-        _ => throw Exception('Invalid IP type for refresh'),
-      };
+  @action
+  Future<bool> _refresh(IPType ipType) async {
+    Future<VPNLocations>? inFlight;
+    do {
+      inFlight = _lastFetch[ipType]?.result;
       try {
         await inFlight;
       } catch (_) {
         // Awaited only to keep fetches apart; a failed load is what this retries.
       }
+    } while (!identical(inFlight, _lastFetch[ipType]?.result));
+    unawaited(_waiting.remove(ipType));
 
-      final result = await _fetch(ipType);
-      switch (ipType) {
-        case IPType.datacenter:
-          _dcLocationsFuture = ObservableFuture.value(result);
-          break;
-        case IPType.residential:
-          _residentialLocationsFuture = ObservableFuture.value(result);
-          break;
-        default:
-          break;
+    try {
+      final fetch = _fetch(ipType);
+      final result = await fetch;
+      if (_isSuperseded(ipType, fetch)) {
+        return true;
       }
+      _commit(ipType, result);
       return true;
     } on ApiException catch (_) {
       // do nothing. previously cached locations remain available for use
@@ -210,6 +262,20 @@ abstract class _LocationsStore with Store {
       _logger.handle(e, stackTrace);
       return false;
     }
+  }
+
+  /// Refreshes the lists last asked for over a minute ago, for an app that comes
+  /// back to the foreground. A failed refresh counts too, so that switching
+  /// between apps cannot flood a backend in trouble.
+  Future<void> refreshStale() => Future.wait([
+    for (final ipType in const [IPType.datacenter, IPType.residential])
+      if (_isStale(ipType)) refresh(ipType),
+  ]);
+
+  bool _isStale(IPType ipType) {
+    final startedAt = _lastFetch[ipType]?.startedAt;
+    // `abs`, as the device's clock may have been set back.
+    return startedAt == null || _clock().difference(startedAt).abs() >= _minRefreshAge;
   }
 
   /// Refreshes all location data (both datacenter and residential) from the
@@ -238,8 +304,14 @@ abstract class _LocationsStore with Store {
     _residentialLocationsFuture = ObservableFuture(residentialFetch);
 
     await Future.wait([
-      _settleInvalidatedFetch(dcFetch, previousDc, (f) => _dcLocationsFuture = f),
       _settleInvalidatedFetch(
+        IPType.datacenter,
+        dcFetch,
+        previousDc,
+        (f) => _dcLocationsFuture = f,
+      ),
+      _settleInvalidatedFetch(
+        IPType.residential,
         residentialFetch,
         previousResidential,
         (f) => _residentialLocationsFuture = f,
@@ -248,18 +320,21 @@ abstract class _LocationsStore with Store {
   }
 
   Future<void> _settleInvalidatedFetch(
+    IPType ipType,
     Future<VPNLocations> fetch,
     ObservableFuture<VPNLocations> previous,
     void Function(ObservableFuture<VPNLocations>) assign,
   ) async {
+    var settled = previous;
     try {
-      final result = await fetch;
-      assign(ObservableFuture.value(result));
+      settled = ObservableFuture.value(await fetch);
     } on ApiException catch (_) {
-      assign(previous);
+      // The previous list stays.
     } catch (e, stackTrace) {
       _logger.handle(e, stackTrace);
-      assign(previous);
+    }
+    if (!_isSuperseded(ipType, fetch)) {
+      assign(settled);
     }
   }
 

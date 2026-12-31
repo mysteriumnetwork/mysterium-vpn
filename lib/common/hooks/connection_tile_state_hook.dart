@@ -7,6 +7,7 @@ import 'package:mysterium_vpn/common/extensions/extensions.dart';
 import 'package:mysterium_vpn/common/extensions/vpn_location.dart';
 import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
+import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
@@ -20,6 +21,11 @@ typedef ConnectionTileState = ({
   VoidCallback? onToggle,
   VoidCallback onDismissPreview,
 });
+
+/// Names where a connect goes when the chosen location is unavailable.
+String unavailableLocationAction(BuildContext context, VPNLocation? offered) => offered == null
+    ? S.current.locationUnavailableAction
+    : S.current.connectToLocationBtn(offered.getName(context));
 
 ConnectionTileState useConnectionTileState(WidgetRef ref) {
   final context = useContext();
@@ -65,6 +71,9 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
     connectionDisplayStore,
   ]);
   final isLocationAvailable = useComputedValue(() => connectionDisplayStore.isLocationAvailable, [
+    connectionDisplayStore,
+  ]);
+  final offeredLocation = useComputedValue(() => connectionDisplayStore.offeredLocation, [
     connectionDisplayStore,
   ]);
   final isDisconnecting = useComputedValue(() => vpnStore.isDisconnecting, [vpnStore]);
@@ -118,9 +127,10 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
     final isSelectedUnavailable = unavailableLocationsStore.unavailableLocations.contains(
       selectedLocation,
     );
-    final switchLabel = isSelectedUnavailable
+    final switchTo = isSelectedUnavailable ? offeredLocation : selectedLocation;
+    final switchLabel = switchTo == null
         ? S.current.locationUnavailableAction
-        : S.current.switchToLocationBtn(selectedLocation!.getName(context));
+        : S.current.switchToLocationBtn(switchTo.getName(context));
 
     status = MainIpCardNewIpPreview(
       country: connectedCountry,
@@ -168,8 +178,10 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
 
     if (displayLocation != null && !isLocationAvailable) {
       noConnectionTitle = S.current.locationUnavailableTitle(displayLocation.getName(context));
-      noConnectionDescription = S.current.locationUnavailableSubtitle;
-      connectLabel = S.current.locationUnavailableAction;
+      noConnectionDescription = offeredLocation == null
+          ? S.current.locationUnavailableSubtitle
+          : S.current.cityUnavailableSubtitle;
+      connectLabel = unavailableLocationAction(context, offeredLocation);
     }
   }
 
@@ -182,7 +194,20 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
       ? null
       : needsUpgrade
       ? handleUpgradePlan
-      : () => handleToggleConnection(location: targetLocation, intent: intent);
+      : () {
+          // Already on the best server: asking for it again would disconnect.
+          if (hasDifferentSelection &&
+              intent != null &&
+              intent == ref.read(userIntentsStorePOD).userIntent) {
+            selectedLocationStore.value = null;
+            return;
+          }
+          // The tap picks what the button names, so the card follows that connect.
+          if (offeredLocation != null) {
+            selectedLocationStore.value = offeredLocation;
+          }
+          handleToggleConnection(location: targetLocation, intent: intent);
+        };
 
   final onDismissPreview = useCallback(() {
     selectedLocationStore.value = null;

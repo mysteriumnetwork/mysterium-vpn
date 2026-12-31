@@ -72,6 +72,7 @@ class S {
     'and': [],
     'appearanceSettingLbl': [],
     'cityIpsNotAvailableOnPlan': [],
+    'cityUnavailableSubtitle': [],
     'hapticFeedbackSettingLbl': [],
     'hapticFeedbackSettingDesc': [],
     'appUpdateAvailableDesc': [],
@@ -681,6 +682,16 @@ class S {
     return Intl.message(
       'City-level IPs are not available on your current plan.',
       name: 'cityIpsNotAvailableOnPlan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect to another location in the same country - or choose it manually`
+  String get cityUnavailableSubtitle {
+    return Intl.message(
+      'Connect to another location in the same country - or choose it manually',
+      name: 'cityUnavailableSubtitle',
       desc: '',
       args: [],
     );

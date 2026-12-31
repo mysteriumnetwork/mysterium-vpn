@@ -28,6 +28,8 @@
   "@appearanceSettingLbl": {},
   "cityIpsNotAvailableOnPlan": "Şehir bazlı IP'ler mevcut planında kullanılamıyor.",
   "@cityIpsNotAvailableOnPlan": {},
+  "cityUnavailableSubtitle": "Aynı ülkede başka bir konuma bağlan - ya da manuel olarak seç",
+  "@cityUnavailableSubtitle": {},
   "hapticFeedbackSettingLbl": "Dokunsal geri bildirim",
   "@hapticFeedbackSettingLbl": {},
   "hapticFeedbackSettingDesc": "Bağlanırken, bağlantı kesilirken ve seçim yaparken titreşim",

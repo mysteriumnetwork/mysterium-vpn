@@ -221,6 +221,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "cityIpsNotAvailableOnPlan": MessageLookupByLibrary.simpleMessage(
       "IPs auf Stadtebene sind in deinem aktuellen Plan nicht verfügbar.",
     ),
+    "cityUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Verbinde dich mit einem anderen Standort im selben Land – oder wähle ihn manuell aus",
+    ),
     "clearSearchBtn": MessageLookupByLibrary.simpleMessage("Suche löschen"),
     "closeBtn": MessageLookupByLibrary.simpleMessage("Schließen"),
     "communicationLbl": MessageLookupByLibrary.simpleMessage("Kommunikation"),

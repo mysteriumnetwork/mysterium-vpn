@@ -1279,6 +1279,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     final (:code, :label, :detail, :error) = connectFailureOf(e);
     if (error != null) {
       _emitConnectionError(error);
+    } else if (e is UnavailableLocationException && (_switch?.sessionIntact ?? false)) {
+      // The card goes back to the session still up, so it cannot say this.
+      _emitConnectionError(VpnError(VpnErrorType.locationUnavailable, location: e.location));
     }
     _analyticsStore.logConnectFailure(
       time: _stopwatch.elapsed,
@@ -1516,10 +1519,17 @@ abstract class _VpnStore extends VpnGuard with Store {
       );
       return config;
     } on ApiException catch (e) {
+      if (e.code == 2332) {
+        // The list offered something the backend no longer has.
+        _refreshLocations(location?.ipType);
+      }
       if (e.code == 2332 && location != null) {
+        final reason = targetIp != null
+            ? UnavailableReason.favoriteIp
+            : UnavailableReason.from(e.reason);
         // A targeted (favorite IP) failure means that IP is gone, not the
         // whole country — leave the country lists untouched.
-        if (targetIp == null) {
+        if (reason != UnavailableReason.favoriteIp) {
           _unavailableLocationsStore.toggleAvailability(
             VPNLocation(
               id: location.id,
@@ -1529,13 +1539,20 @@ abstract class _VpnStore extends VpnGuard with Store {
               isAvailable: location.isAvailable,
             ),
             availability: false,
+            onlyCity: reason == UnavailableReason.city,
           );
         }
-        throw UnavailableLocationException(location, targetIp: targetIp);
+        throw UnavailableLocationException(location, reason: reason);
       }
       rethrow;
     }
   }
+
+  /// Not awaited: a connect reports its failure without waiting for the new list.
+  void _refreshLocations(IPType? ipType) => unawaited(switch (ipType) {
+    null || IPType.closest => _locationsStore.refreshAll(),
+    _ => _locationsStore.refresh(ipType),
+  });
 
   Future<ConnectionRegion?> _closestRegion(IPType ipType) async {
     final measured = _measuredRegions[ipType];

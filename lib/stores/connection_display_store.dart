@@ -1,4 +1,5 @@
 import 'package:mobx/mobx.dart';
+import 'package:mysterium_vpn/common/extensions/vpn_location.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
@@ -63,18 +64,52 @@ abstract class _ConnectionDisplayStore with Store {
   }
 
   /// The actual target location to connect to.
+  /// If only the selected city is unavailable, returns [offeredLocation].
   /// If selected location is unavailable, returns parent location (country).
   /// If parent is also unavailable, returns null (will use best location).
   @computed
   VPNLocation? get targetLocation {
-    if (displayLocation == null) {
+    final location = displayLocation;
+    // A session stays the target, so that its button still disconnects.
+    if (location == null || !_isUnavailable(location) || _isInUse(location)) {
+      return location;
+    }
+    return offeredLocation ?? _availableParent;
+  }
+
+  /// What to offer by name while only the selected city is unavailable: the
+  /// closest other city of its country, or the country when it lists no other.
+  @computed
+  VPNLocation? get offeredLocation {
+    final city = displayLocation;
+    // Not [parentLocation]: it keeps its old cities, as they do not count for equality.
+    final country = city == null ? null : _locationsStore.findParent(city);
+    if (city == null ||
+        country == null ||
+        _isUnavailable(country) ||
+        _isInUse(city) ||
+        !_unavailableLocationsStore.isOnlyCityUnavailable(city)) {
       return null;
     }
-
-    return _unavailableLocationsStore.unavailableLocations.contains(displayLocation)
-        ? parentLocation
-        : displayLocation;
+    final others = [
+      for (final it in country.children ?? const <VPNLocation>[])
+        if (it.isAvailable && !_isUnavailable(it) && !_isInUse(it)) it,
+    ];
+    return city.closestOf(others) ?? _availableParent;
   }
+
+  /// Null as well for the country we are connected in: asking for it would disconnect.
+  VPNLocation? get _availableParent => switch (parentLocation) {
+    final parent? when !_isUnavailable(parent) && !_isInUse(parent) => parent,
+    _ => null,
+  };
+
+  bool _isUnavailable(VPNLocation location) =>
+      _unavailableLocationsStore.unavailableLocations.contains(location);
+
+  /// Whether we are connected in [location], or a connect or refresh is at work there.
+  bool _isInUse(VPNLocation location) =>
+      (_vpnStore.isConnected || _vpnStore.isLoading) && location.covers(_vpnStore.location);
 
   /// Whether the display location is available for connection
   @computed
@@ -102,15 +137,6 @@ abstract class _ConnectionDisplayStore with Store {
     if (!_vpnStore.isConnected || selected == null || connected == null) {
       return false;
     }
-    if (connected == VPNLocation.closest) {
-      return false;
-    }
-    if (selected.id == connected.id) {
-      return false;
-    }
-    if (selected.isCountry && selected.countryCode == connected.countryCode) {
-      return false;
-    }
-    return true;
+    return connected != VPNLocation.closest && !selected.covers(connected);
   }
 }
