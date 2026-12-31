@@ -302,6 +302,7 @@ void main() {
                 location: captureAnyNamed('location'),
                 intent: anyNamed('intent'),
                 targetIp: anyNamed('targetIp'),
+                source: ConnectSource.favoriteIps,
               ),
             ).captured.single
             as VPNLocation?;

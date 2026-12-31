@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/hooks/hooks.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
@@ -17,7 +18,7 @@ class TooManyConnectionsBanner extends HookConsumerWidget {
     final isConnected = useComputedValue(() => vpnStore.isConnected, [vpnStore]);
 
     Future<void> handleDisconnect() async {
-      await handleToggleConnection();
+      await handleToggleConnection(source: ConnectSource.banner);
       connectionsLimitStore.connectionLimitReached = false;
     }
 

@@ -1718,6 +1718,8 @@ void main() {
             protocol: anyNamed('protocol'),
             errorCode: captureAnyNamed('errorCode'),
             errorMessage: captureAnyNamed('errorMessage'),
+            source: anyNamed('source'),
+            intent: anyNamed('intent'),
           ),
         ).captured;
         expect(captured[0], 1112);
@@ -1758,6 +1760,8 @@ void main() {
             protocol: anyNamed('protocol'),
             errorCode: anyNamed('errorCode'),
             errorMessage: captureAnyNamed('errorMessage'),
+            source: anyNamed('source'),
+            intent: anyNamed('intent'),
           ),
         ).captured.single;
         expect(message, isNotNull);
@@ -1787,6 +1791,8 @@ void main() {
             protocol: anyNamed('protocol'),
             errorCode: anyNamed('errorCode'),
             errorMessage: captureAnyNamed('errorMessage'),
+            source: anyNamed('source'),
+            intent: anyNamed('intent'),
           ),
         ).captured.single;
         expect(message, isNotNull);
@@ -2319,6 +2325,8 @@ void main() {
           protocol: anyNamed('protocol'),
           errorCode: anyNamed('errorCode'),
           errorMessage: anyNamed('errorMessage'),
+          source: anyNamed('source'),
+          intent: anyNamed('intent'),
         ),
       );
 
@@ -2350,6 +2358,104 @@ void main() {
           expectNoConnectFailureLogged();
         },
       );
+    });
+
+    group('connect source', () {
+      const country = VPNLocation(
+        id: 'fr',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'fr',
+      );
+
+      setUp(() {
+        stubConnectFlow();
+        when(anyToggleAction()).thenReturn(ConnectionAction.connect);
+        UserIntent? intent;
+        when(mockUserIntents.userIntent).thenAnswer((_) => intent);
+        when(mockUserIntents.userIntent = any).thenAnswer((it) {
+          intent = it.positionalArguments.single as UserIntent?;
+          return null;
+        });
+      });
+
+      /// The source and intent of every connect_success logged so far.
+      List<dynamic> succeeded() => verify(
+        mockAnalytics.logConnectSuccess(
+          location: anyNamed('location'),
+          time: anyNamed('time'),
+          isRefresh: anyNamed('isRefresh'),
+          protocol: anyNamed('protocol'),
+          source: captureAnyNamed('source'),
+          intent: captureAnyNamed('intent'),
+        ),
+      ).captured;
+
+      test('a connect that lands is logged with where it started', () async {
+        await vpnStore.manageConnection(location: country, source: ConnectSource.recents);
+
+        expect(succeeded(), [ConnectSource.recents, null]);
+      });
+
+      test('a specialty server that lands is logged with its intent', () async {
+        when(mockConnectionDecision.potentialLocation).thenReturn(country);
+
+        await vpnStore.manageConnection(
+          intent: UserIntent.streaming,
+          source: ConnectSource.specialtyServer,
+        );
+
+        expect(succeeded(), [ConnectSource.specialtyServer, UserIntent.streaming]);
+      });
+
+      test('a failed connect is logged with where it started and its intent', () async {
+        when(
+          mockWireguardRepo.connect(config: anyNamed('config'), dnsAddress: anyNamed('dnsAddress')),
+        ).thenThrow(TimeoutException('connect timed out'));
+
+        await vpnStore.manageConnection(
+          intent: UserIntent.streaming,
+          source: ConnectSource.specialtyServer,
+        );
+
+        expect(
+          verify(
+            mockAnalytics.logConnectFailure(
+              time: anyNamed('time'),
+              error: anyNamed('error'),
+              errorType: anyNamed('errorType'),
+              protocol: anyNamed('protocol'),
+              errorCode: anyNamed('errorCode'),
+              errorMessage: anyNamed('errorMessage'),
+              source: captureAnyNamed('source'),
+              intent: captureAnyNamed('intent'),
+            ),
+          ).captured,
+          [ConnectSource.specialtyServer, UserIntent.streaming],
+        );
+      });
+
+      test('an IP refresh is its own source, not that of the connect before it', () async {
+        await vpnStore.manageConnection(location: country, source: ConnectSource.recents);
+        when(anyToggleAction()).thenReturn(ConnectionAction.refreshIP);
+        await vpnStore.manageConnection(refreshIP: true);
+
+        expect(succeeded(), [ConnectSource.recents, null, ConnectSource.ipRefresh, null]);
+      });
+
+      test('a refresh that finds the tunnel down is still a refresh', () async {
+        await vpnStore.manageConnection(location: country, refreshIP: true);
+
+        expect(succeeded(), [ConnectSource.ipRefresh, null]);
+      });
+
+      test('a tap dropped by a running connect does not relabel it', () async {
+        final first = vpnStore.manageConnection(location: country, source: ConnectSource.recents);
+        final second = vpnStore.manageConnection(location: country, source: ConnectSource.map);
+        await Future.wait([first, second]);
+
+        expect(succeeded(), [ConnectSource.recents, null]);
+      });
     });
 
     group('Device & App Management', () {
@@ -2659,6 +2765,20 @@ void main() {
           time: anyNamed('time'),
           isRefresh: anyNamed('isRefresh'),
           protocol: captureAnyNamed('protocol'),
+          source: anyNamed('source'),
+          intent: anyNamed('intent'),
+        ),
+      ).captured;
+
+      /// The source of every connect_success logged so far.
+      List<dynamic> successSources() => verify(
+        mockAnalytics.logConnectSuccess(
+          location: anyNamed('location'),
+          time: anyNamed('time'),
+          isRefresh: anyNamed('isRefresh'),
+          protocol: anyNamed('protocol'),
+          source: captureAnyNamed('source'),
+          intent: anyNamed('intent'),
         ),
       ).captured;
 
@@ -2671,6 +2791,8 @@ void main() {
           protocol: captureAnyNamed('protocol'),
           errorCode: anyNamed('errorCode'),
           errorMessage: anyNamed('errorMessage'),
+          source: anyNamed('source'),
+          intent: anyNamed('intent'),
         ),
       ).captured;
 
@@ -2713,6 +2835,43 @@ void main() {
         expect(udpBlockedSuggestionStore.suggestionEpoch, 0);
       });
 
+      test('toggleActionFor weighs a request against the live connection', () async {
+        final store = buildStore();
+        await pumpEventQueue();
+        await store.manageConnection(location: paris);
+        wgStatus.add(VpnConnectionStatus.connected);
+        await pumpEventQueue();
+        final live = store.vpnConnection!;
+        const berlin = VPNLocation(
+          id: 'berlin',
+          ipType: IPType.datacenter,
+          translations: {},
+          countryCode: 'de',
+        );
+        clearInteractions(mockConnectionDecision);
+        when(anyToggleAction()).thenReturn(ConnectionAction.reconnect);
+
+        final action = store.toggleActionFor(
+          location: berlin,
+          intent: UserIntent.p2p,
+          targetIp: '10.0.0.7',
+        );
+
+        expect(action, ConnectionAction.reconnect);
+        verify(
+          mockConnectionDecision.determineToggleAction(
+            currentStatus: VpnConnectionStatus.connected,
+            currentLocation: live.location,
+            requestedLocation: berlin,
+            requestedIntent: UserIntent.p2p,
+            isRefreshIP: false,
+            requestedTargetIp: '10.0.0.7',
+            currentIp: live.connectionIP,
+          ),
+        ).called(1);
+        await store.disposeStore();
+      });
+
       group('reconnectSession', () {
         Future<VpnStore> connected() async {
           final store = buildStore();
@@ -2744,6 +2903,15 @@ void main() {
             ),
           )..called(1);
           expect(request.captured, ['fr', 'paris']);
+          await store.disposeStore();
+        });
+
+        test('is logged as started from the banner that offers it', () async {
+          final store = await connected();
+
+          await store.reconnectSession();
+
+          expect(successSources().last, ConnectSource.banner);
           await store.disposeStore();
         });
 
@@ -2926,6 +3094,15 @@ void main() {
 
           verify(mockVpnProtocolStore.setProtocol(ProtocolType.openvpn)).called(1);
           verify(openVpnFetch(country: 'fr', city: 'paris')).called(1);
+          await store.disposeStore();
+        });
+
+        test('logs the reconnect as started by the protocol switch', () async {
+          final store = await connectedOverWireguard();
+
+          await store.switchProtocolAndReconnect(ProtocolType.openvpn);
+
+          expect(successSources().last, ConnectSource.protocolSwitch);
           await store.disposeStore();
         });
 
@@ -3400,6 +3577,8 @@ void main() {
                   errorCode: 1113,
                   errorMessage: 'failedToConnect(1113)',
                   protocol: anyNamed('protocol'),
+                  source: anyNamed('source'),
+                  intent: anyNamed('intent'),
                 ),
               ).called(1);
             });
@@ -6521,6 +6700,8 @@ void main() {
             time: captureAnyNamed('time'),
             isRefresh: anyNamed('isRefresh'),
             protocol: anyNamed('protocol'),
+            source: anyNamed('source'),
+            intent: anyNamed('intent'),
           ),
         ).captured;
         expect(times.last as Duration, lessThan(teardown));

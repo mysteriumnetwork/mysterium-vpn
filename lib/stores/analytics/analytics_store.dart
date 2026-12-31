@@ -139,45 +139,39 @@ mixin AnalyticsStore {
     logEvent(AnalyticsEvent.bannerClick, parameters: {'banner': banner.name});
   }
 
+  /// A specialty server has an [intent] but no [location].
   Future<void> logConnect(
     VPNLocation? location, {
-    AnalyticsEvent? event,
+    required ConnectSource source,
     UserIntent? intent,
-  }) async {
-    await logEvent(
-      AnalyticsEvent.connectToVpn,
-      parameters: location != null
-          ? {
-              'location': location.id,
-              'ip_type': location.ipType.name.toSnakeCase,
-              if (intent != null) 'user_intent': intent.key,
-            }
-          : null,
-    );
-  }
+  }) => logEvent(
+    AnalyticsEvent.connectToVpn,
+    parameters: {
+      'location': ?location?.id,
+      'ip_type': ?location?.ipType.name.toSnakeCase,
+      'connect_source': source.analyticsName,
+      'user_intent': ?intent?.key,
+    },
+  );
 
-  Future<void> logDisconnect(
-    VPNLocation? location, {
-    AnalyticsEvent? event,
-    UserIntent? intent,
-  }) async {
-    await logEvent(
-      AnalyticsEvent.disconnectFromVpn,
-      parameters: location != null
-          ? {
-              'location': location.id,
-              'ip_type': location.ipType.name.toSnakeCase,
-              if (intent != null) 'user_intent': intent.key,
-            }
-          : null,
-    );
-  }
+  Future<void> logDisconnect(VPNLocation? location, {UserIntent? intent}) => logEvent(
+    AnalyticsEvent.disconnectFromVpn,
+    parameters: location == null && intent == null
+        ? null
+        : {
+            'location': ?location?.id,
+            'ip_type': ?location?.ipType.name.toSnakeCase,
+            'user_intent': ?intent?.key,
+          },
+  );
 
   Future<void> logConnectSuccess({
     required VPNLocation location,
     required Duration time,
     required bool? isRefresh,
     required ProtocolType protocol,
+    ConnectSource? source,
+    UserIntent? intent,
   }) async {
     logEvent(
       AnalyticsEvent.connectSuccess,
@@ -187,6 +181,8 @@ mixin AnalyticsStore {
         'time': time.inSeconds,
         'refresh_ip': isRefresh,
         'protocol': protocol.name,
+        'connect_source': ?source?.analyticsName,
+        'user_intent': ?intent?.key,
       },
     );
   }
@@ -198,6 +194,8 @@ mixin AnalyticsStore {
     required ProtocolType protocol,
     int? errorCode,
     String? errorMessage,
+    ConnectSource? source,
+    UserIntent? intent,
   }) async {
     await logEvent(
       AnalyticsEvent.connectError,
@@ -208,6 +206,8 @@ mixin AnalyticsStore {
         'error_code': ?errorCode,
         'error_message': ?errorMessage,
         'protocol': protocol.name,
+        'connect_source': ?source?.analyticsName,
+        'user_intent': ?intent?.key,
       },
     );
   }

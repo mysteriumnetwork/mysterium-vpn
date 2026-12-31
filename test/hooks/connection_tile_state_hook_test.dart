@@ -334,6 +334,19 @@ void main() {
       expect(capturedState!.connectLabel.toLowerCase(), isNot(contains('upgrade')));
     });
 
+    testWidgets('the button connects with the source the display store reports', (tester) async {
+      when(mockConnectionDisplayStore.targetLocation).thenReturn(testLocation);
+      when(mockConnectionDisplayStore.connectSource).thenReturn(ConnectSource.map);
+
+      await tester.pumpWidget(buildHarness());
+      await tester.pump();
+      capturedState!.onToggle!();
+      await tester.pump();
+
+      verify(mockVpnStore.manageConnection(location: testLocation, source: ConnectSource.map))
+          .called(1);
+    });
+
     testWidgets(
       'onToggle is handleUpgradePlan for residential location without residentialIPsAllowed',
       (tester) async {

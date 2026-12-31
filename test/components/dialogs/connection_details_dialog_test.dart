@@ -532,12 +532,13 @@ void main() {
     });
 
     testWidgets('Connect triggers a connection', (tester) async {
+      when(connectionDisplayStore.connectSource).thenReturn(ConnectSource.connectButton);
       await openDialog(tester);
 
       await tester.tap(find.text('Connect'));
       await tester.pump();
 
-      verify(vpnStore.manageConnection()).called(1);
+      verify(vpnStore.manageConnection(source: ConnectSource.connectButton)).called(1);
     });
 
     testWidgets('pool count falls back to the rejoin location when nothing is requested', (

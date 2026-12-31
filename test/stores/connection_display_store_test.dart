@@ -108,6 +108,27 @@ void main() {
       });
     });
 
+    group('connectSource', () {
+      const picked = VPNLocation(
+        id: 'FR',
+        ipType: IPType.datacenter,
+        translations: {},
+        countryCode: 'FR',
+      );
+
+      test('is the map while a location is picked on it', () {
+        when(mockSelectedLocationStore.value).thenReturn(picked);
+
+        expect(store.connectSource, ConnectSource.map);
+      });
+
+      test('is the connect button when nothing is picked', () {
+        when(mockSelectedLocationStore.value).thenReturn(null);
+
+        expect(store.connectSource, ConnectSource.connectButton);
+      });
+    });
+
     group('connectedOrDisplayLocation', () {
       const germany = VPNLocation(
         id: 'DE',

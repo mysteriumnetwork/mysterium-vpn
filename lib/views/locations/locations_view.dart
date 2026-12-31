@@ -34,15 +34,11 @@ class LocationsSliverView extends HookConsumerWidget {
     }
 
     void handleLocationTapped(VPNLocation location) {
-      handleToggleConnection(location: location);
+      handleToggleConnection(source: ConnectSource.locationsList, location: location);
     }
 
     void handleRecentLocationTapped(VPNLocation location) {
-      handleToggleConnection(
-        location: location,
-        selectEvent: (connected) =>
-            connected ? AnalyticsEvent.disconnectRecents : AnalyticsEvent.connectRecents,
-      );
+      handleToggleConnection(source: ConnectSource.recents, location: location);
     }
 
     return Observer(
@@ -261,7 +257,8 @@ class _UserIntent extends HookConsumerWidget {
           items: intents?.toList(),
           onChanged: isLoading || (locationsEmpty ?? true)
               ? null
-              : (value) => handleToggleConnection(intent: value),
+              : (value) =>
+                    handleToggleConnection(source: ConnectSource.specialtyServer, intent: value),
           value: selected,
         ),
       ],

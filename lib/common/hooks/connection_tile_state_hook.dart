@@ -182,7 +182,11 @@ ConnectionTileState useConnectionTileState(WidgetRef ref) {
       ? null
       : needsUpgrade
       ? handleUpgradePlan
-      : () => handleToggleConnection(location: targetLocation, intent: intent);
+      : () => handleToggleConnection(
+          source: connectionDisplayStore.connectSource,
+          location: targetLocation,
+          intent: intent,
+        );
 
   final onDismissPreview = useCallback(() {
     selectedLocationStore.value = null;

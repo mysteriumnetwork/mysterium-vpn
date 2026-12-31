@@ -437,6 +437,7 @@ mixin _$VpnStore on _VpnStore, Store {
     bool refreshIP = false,
     bool isSessionRestore = false,
     String? targetIp,
+    ConnectSource? source,
   }) {
     return _$manageConnectionAsyncAction.run(
       () => super.manageConnection(
@@ -446,6 +447,7 @@ mixin _$VpnStore on _VpnStore, Store {
         refreshIP: refreshIP,
         isSessionRestore: isSessionRestore,
         targetIp: targetIp,
+        source: source,
       ),
     );
   }
@@ -473,6 +475,7 @@ mixin _$VpnStore on _VpnStore, Store {
     bool isSessionRestore = false,
     UserIntent? intent,
     String? targetIp,
+    ConnectSource? source,
   }) {
     return _$_startConnectionAsyncAction.run(
       () => super._startConnection(
@@ -482,6 +485,7 @@ mixin _$VpnStore on _VpnStore, Store {
         isSessionRestore: isSessionRestore,
         intent: intent,
         targetIp: targetIp,
+        source: source,
       ),
     );
   }
