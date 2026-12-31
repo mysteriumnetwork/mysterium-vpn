@@ -1307,7 +1307,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     final response = e.response;
     return response == null
         ? e.gotNoAnswer
-        : blockedByResponse(response.statusCode ?? 0, response.headers);
+        : blockedByResponse(response.statusCode ?? 0, response.headers, response.data);
   }
 
   /// A region comes from pings on the user's side, which a live tunnel cannot give.
