@@ -864,7 +864,7 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   // ==================== Connection Management ====================
 
-  /// What [manageConnection] would do with this request right now.
+  /// What [manageConnection] does with this request, unless another action is still running.
   ConnectionAction toggleActionFor({
     VPNLocation? location,
     UserIntent? intent,
@@ -929,9 +929,9 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
   }
 
-  /// Puts the live session through a connect, as the session-ended banner offers.
+  /// Puts the live session through a connect, for settings a running tunnel cannot take.
   @action
-  Future<void> reconnectSession() async {
+  Future<void> reconnectSession({required ConnectSource source}) async {
     if (!isConnected || _inFlightAction != null) {
       return;
     }
@@ -946,7 +946,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         intent: intent,
         targetIp: _sessionTargetIp,
         isSessionRestore: true,
-        source: ConnectSource.banner,
+        source: source,
       );
     } finally {
       _inFlightAction = null;

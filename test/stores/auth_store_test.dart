@@ -475,7 +475,7 @@ void main() {
       verify(analyticsStore.setUserId('u1')).called(1);
     });
 
-    test('identifies the user to analytics by id, never by email', () async {
+    test('identifies and logs the user by id, never by email', () async {
       when(authService.currentUser())
           .thenAnswer((_) async => AuthUser(userId: 'u1', username: 'a@b.c'));
       when(abTestingStore.configFuture).thenAnswer((_) => ObservableFuture.value({}));
@@ -485,16 +485,6 @@ void main() {
 
       verify(analyticsStore.setUserId('u1')).called(1);
       verifyNever(analyticsStore.setUserProperty(any));
-    });
-
-    test('logs the user by id, never by email', () async {
-      when(authService.currentUser())
-          .thenAnswer((_) async => AuthUser(userId: 'u1', username: 'a@b.c'));
-      when(abTestingStore.configFuture).thenAnswer((_) => ObservableFuture.value({}));
-
-      await store.fetchAuthUser();
-      await pumpEventQueue();
-
       final logged = verify(logger.info(captureAny)).captured.join('\n');
       expect(logged, contains('u1'));
       expect(logged, isNot(contains('a@b.c')));

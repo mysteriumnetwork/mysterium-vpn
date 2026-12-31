@@ -11,7 +11,7 @@ part 'user_data.g.dart';
 @HiveType(typeId: 1)
 class UserData {
   UserData({
-    required this.userId,
+    required this.username,
     // TODO(david): remove at a certain point
     required this.recentVPNLocations,
     this.emailCommunication = Approval.notSet,
@@ -37,9 +37,9 @@ class UserData {
     this.favoriteIps = const [],
   });
 
-  /// The account email, not the user ID; left out of [toString], which is logged.
+  /// Left out of [toString], which is logged.
   @HiveField(0)
-  String userId;
+  String username;
 
   @Deprecated('Removed')
   @HiveField(1)

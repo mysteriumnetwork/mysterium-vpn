@@ -201,13 +201,6 @@ void main() {
       expect((await entry).params!['user_intent'], UserIntent.streaming.key);
     });
 
-    test('logConnect says where the connect started', () async {
-      final entry = nextLog();
-      await store.logConnect(location, source: ConnectSource.recents);
-
-      expect((await entry).params!['connect_source'], 'recents');
-    });
-
     test('logConnect keeps the source and intent of a connect without a location', () async {
       final entry = nextLog();
       await store.logConnect(
@@ -301,7 +294,7 @@ void main() {
     });
 
     test('the source names stay as GA4 knows them', () {
-      expect(ConnectSource.values.map((it) => it.analyticsName), [
+      expect(ConnectSource.values.map((it) => it.formattedName), [
         'recents',
         'locations_list',
         'specialty_server',

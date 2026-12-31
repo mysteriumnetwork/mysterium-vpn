@@ -176,15 +176,14 @@ class RestAuthRepository extends AuthRepository {
   }
 
   Future<void> removeLocalData() async {
-    final currentUser = _authSession.user;
-    final currentUsername = currentUser?.username;
+    final user = _authSession.user;
     _localDb.clearUser();
     await _authSession.setUnauthenticated();
 
-    if (currentUsername != null && currentUsername.isNotEmpty) {
-      _logger.info('User ${currentUser?.userId} logged out');
+    if (user != null && user.username.isNotEmpty) {
+      _logger.info('User ${user.userId} logged out');
       try {
-        await _securedStorage.saveLastLoggedInUser(username: currentUsername);
+        await _securedStorage.saveLastLoggedInUser(username: user.username);
       } catch (e) {
         // Bookkeeping only; it must not replace the error that caused the logout.
         _logger.warning('Could not record the last logged in user: $e');

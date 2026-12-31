@@ -458,8 +458,8 @@ mixin _$VpnStore on _VpnStore, Store {
   );
 
   @override
-  Future<void> reconnectSession() {
-    return _$reconnectSessionAsyncAction.run(() => super.reconnectSession());
+  Future<void> reconnectSession({required ConnectSource source}) {
+    return _$reconnectSessionAsyncAction.run(() => super.reconnectSession(source: source));
   }
 
   late final _$_startConnectionAsyncAction = AsyncAction(

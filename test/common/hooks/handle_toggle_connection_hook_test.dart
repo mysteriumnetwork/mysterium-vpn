@@ -298,11 +298,11 @@ void main() {
         source: ConnectSource.recents,
       ),
     ).called(1);
+    verify(analyticsStore.logConnect(_location, source: ConnectSource.recents)).called(1);
   });
 
   testWidgets('a switch is logged as a connect, with where it was tapped', (tester) async {
     whenConnect().thenAnswer((_) async {});
-    when(vpnStore.isConnected).thenReturn(true);
     stubToggleAction(ConnectionAction.reconnect);
 
     await pumpHost(tester);
@@ -313,7 +313,6 @@ void main() {
 
   testWidgets('a tap that disconnects is logged as a disconnect', (tester) async {
     whenConnect().thenAnswer((_) async {});
-    when(vpnStore.isConnected).thenReturn(true);
     stubToggleAction(ConnectionAction.disconnect);
 
     await pumpHost(tester);
@@ -330,14 +329,6 @@ void main() {
     await pumpHost(tester, targetIp: '10.0.0.7');
 
     verify(vpnStore.toggleActionFor(location: _location, targetIp: '10.0.0.7')).called(1);
-  });
-
-  testWidgets('the tap is logged with where it was made', (tester) async {
-    whenConnect().thenAnswer((_) async {});
-
-    await pumpHost(tester);
-
-    verify(analyticsStore.logConnect(_location, source: ConnectSource.recents)).called(1);
   });
 }
 

@@ -225,7 +225,7 @@ class LocalDBService implements ResidentialEducationStorage {
   }
 
   Future<void> _setInitUserData(String key) async {
-    await _userBox.put(key, UserData(userId: key, recentVPNLocations: []));
+    await _userBox.put(key, UserData(username: key, recentVPNLocations: []));
   }
 
   Future<void> setLocations(VPNLocations locations, {required IPType type}) async {

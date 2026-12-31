@@ -149,7 +149,7 @@ mixin AnalyticsStore {
     parameters: {
       'location': ?location?.id,
       'ip_type': ?location?.ipType.name.toSnakeCase,
-      'connect_source': source.analyticsName,
+      'connect_source': source.formattedName,
       'user_intent': ?intent?.key,
     },
   );
@@ -181,7 +181,7 @@ mixin AnalyticsStore {
         'time': time.inSeconds,
         'refresh_ip': isRefresh,
         'protocol': protocol.name,
-        'connect_source': ?source?.analyticsName,
+        'connect_source': ?source?.formattedName,
         'user_intent': ?intent?.key,
       },
     );
@@ -206,7 +206,7 @@ mixin AnalyticsStore {
         'error_code': ?errorCode,
         'error_message': ?errorMessage,
         'protocol': protocol.name,
-        'connect_source': ?source?.analyticsName,
+        'connect_source': ?source?.formattedName,
         'user_intent': ?intent?.key,
       },
     );

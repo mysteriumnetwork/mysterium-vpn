@@ -17,7 +17,7 @@ class UserDataAdapter extends TypeAdapter<UserData> {
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
     return UserData(
-      userId: fields[0] as String,
+      username: fields[0] as String,
       recentVPNLocations: fields[11] == null ? [] : (fields[11] as List).cast<VPNLocation>(),
       emailCommunication: fields[1] == null ? Approval.notSet : fields[1] as Approval,
       notifications: fields[3] == null ? Approval.notSet : fields[3] as Approval,
@@ -48,7 +48,7 @@ class UserDataAdapter extends TypeAdapter<UserData> {
     writer
       ..writeByte(23)
       ..writeByte(0)
-      ..write(obj.userId)
+      ..write(obj.username)
       ..writeByte(1)
       ..write(obj.emailCommunication)
       ..writeByte(2)

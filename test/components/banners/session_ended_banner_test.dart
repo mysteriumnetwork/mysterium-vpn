@@ -44,19 +44,20 @@ void main() {
   final reconnect = find.text(S.current.tooManyConnectionsBannerCTAReconnect);
 
   testWidgets('reconnects the session', (tester) async {
-    when(vpnStore.reconnectSession()).thenAnswer((_) async {});
+    when(vpnStore.reconnectSession(source: ConnectSource.banner)).thenAnswer((_) async {});
     await pumpBanner(tester);
     expect(find.text(S.current.tooManyConnectionsBannerTitle), findsOneWidget);
 
     await tester.tap(reconnect);
     await tester.pump();
 
-    verify(vpnStore.reconnectSession()).called(1);
+    verify(vpnStore.reconnectSession(source: ConnectSource.banner)).called(1);
     expect(find.text(S.current.somethingWentWrong), findsNothing);
   });
 
   testWidgets('says so when the reconnect fails', (tester) async {
-    when(vpnStore.reconnectSession()).thenAnswer((_) => Future.error(Exception('refused')));
+    when(vpnStore.reconnectSession(source: ConnectSource.banner))
+        .thenAnswer((_) => Future.error(Exception('refused')));
     await pumpBanner(tester);
 
     await tester.tap(reconnect);

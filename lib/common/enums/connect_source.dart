@@ -1,15 +1,11 @@
 import 'package:mysterium_vpn/common/extensions/extensions.dart';
 
-/// Where a connect started, sent to analytics as `connect_source`.
-/// Renaming a value splits its metric from the history.
+/// Where a connect started, sent to analytics as `connect_source`; a rename splits the metric.
 enum ConnectSource {
-  /// The recent locations row.
   recents,
 
   /// The main list in the Locations tab.
   locationsList,
-
-  /// The specialty server picker.
   specialtyServer,
   favoriteIps,
 
@@ -26,5 +22,5 @@ enum ConnectSource {
   /// The reconnect after the UDP-blocked dialog switched the protocol.
   protocolSwitch;
 
-  String get analyticsName => name.toSnakeCase;
+  String get formattedName => name.toSnakeCase;
 }

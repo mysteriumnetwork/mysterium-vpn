@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/ui/ui.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/service_providers.dart';
@@ -16,7 +17,7 @@ class SessionEndedBanner extends ConsumerWidget {
 
     Future<void> handleReconnect() async {
       try {
-        await vpnStore.reconnectSession();
+        await vpnStore.reconnectSession(source: ConnectSource.banner);
       } catch (e, stackTrace) {
         logger.warning('Reconnect after an ended session failed: $e', e, stackTrace);
         showSnackbar(S.current.somethingWentWrong);
