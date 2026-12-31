@@ -57,7 +57,8 @@ class ConnectionSettings extends HookConsumerWidget {
                         context: context,
                         analyticsStore: analyticsStore,
                         vpnStore: vpnStore,
-                        handleToggleConnection: handleToggleConnection,
+                        handleToggleConnection: () =>
+                            handleToggleConnection(source: ConnectSource.banner),
                       ),
                 child: Text(S.current.resetBtn),
               ),

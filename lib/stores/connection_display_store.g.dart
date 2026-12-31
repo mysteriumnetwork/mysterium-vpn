@@ -74,6 +74,13 @@ mixin _$ConnectionDisplayStore on _ConnectionDisplayStore, Store {
     () => super.connectionIntent,
     name: '_ConnectionDisplayStore.connectionIntent',
   )).value;
+  Computed<ConnectSource>? _$connectSourceComputed;
+
+  @override
+  ConnectSource get connectSource => (_$connectSourceComputed ??= Computed<ConnectSource>(
+    () => super.connectSource,
+    name: '_ConnectionDisplayStore.connectSource',
+  )).value;
   Computed<bool>? _$hasDifferentSelectionComputed;
 
   @override
@@ -94,6 +101,7 @@ isLocationAvailable: ${isLocationAvailable},
 connectionIP: ${connectionIP},
 isLoading: ${isLoading},
 connectionIntent: ${connectionIntent},
+connectSource: ${connectSource},
 hasDifferentSelection: ${hasDifferentSelection}
     ''';
   }

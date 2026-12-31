@@ -539,6 +539,7 @@ abstract class _VpnStore extends VpnGuard with Store {
           intent: intent,
           targetIp: targetIp,
           isSessionRestore: true,
+          source: ConnectSource.protocolSwitch,
         );
       } catch (e, stackTrace) {
         // With another protocol picked by now, it says nothing about this one.
@@ -863,6 +864,25 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   // ==================== Connection Management ====================
 
+  /// What [manageConnection] does with this request; null while another action runs.
+  ConnectionAction? toggleActionFor({
+    VPNLocation? location,
+    UserIntent? intent,
+    String? targetIp,
+    bool refreshIP = false,
+  }) => _inFlightAction != null
+      ? null
+      : _connectionDecisionStore.determineToggleAction(
+          currentStatus: _connectionStatus,
+          currentLocation: _vpnConnection?.location,
+          requestedLocation: location,
+          requestedIntent: intent,
+          isRefreshIP: refreshIP,
+          requestedTargetIp: targetIp,
+          currentIp: _vpnConnection?.connectionIP,
+        );
+
+  /// [source] is where the user started this from; a refresh is always [ConnectSource.ipRefresh].
   @action
   Future<void> manageConnection({
     VPNLocation? location,
@@ -871,19 +891,17 @@ abstract class _VpnStore extends VpnGuard with Store {
     bool refreshIP = false,
     bool isSessionRestore = false,
     String? targetIp,
+    ConnectSource? source,
   }) async {
-    if (_inFlightAction != null) {
+    final action = toggleActionFor(
+      location: location,
+      intent: intent,
+      targetIp: targetIp,
+      refreshIP: refreshIP,
+    );
+    if (action == null) {
       return;
     }
-    final action = _connectionDecisionStore.determineToggleAction(
-      currentStatus: _connectionStatus,
-      currentLocation: _vpnConnection?.location,
-      requestedLocation: location,
-      requestedIntent: intent,
-      isRefreshIP: refreshIP,
-      requestedTargetIp: targetIp,
-      currentIp: _vpnConnection?.connectionIP,
-    );
     _inFlightAction = action;
     try {
       switch (action) {
@@ -900,6 +918,7 @@ abstract class _VpnStore extends VpnGuard with Store {
             refreshIP: refreshIP,
             isSessionRestore: isSessionRestore,
             targetIp: targetIp,
+            source: source,
           );
           break;
 
@@ -913,8 +932,9 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   /// Puts the live session through a connect, for settings a running tunnel cannot take.
+  /// Logs the tap too, as only it knows what is asked for.
   @action
-  Future<void> reconnectSession() async {
+  Future<void> reconnectSession({required ConnectSource source}) async {
     if (!isConnected || _inFlightAction != null) {
       return;
     }
@@ -922,13 +942,16 @@ abstract class _VpnStore extends VpnGuard with Store {
     final intent = _requestedLocation == null && !_refreshIPStore.refreshIPConnection
         ? _userIntentsStore.userIntent
         : null;
+    final location = intent == null ? _sessionRetargetLocation : null;
+    _analyticsStore.logConnect(location, source: source, intent: intent).ignore();
     _inFlightAction = ConnectionAction.reconnect;
     try {
       await _startConnection(
-        location: intent == null ? _sessionRetargetLocation : null,
+        location: location,
         intent: intent,
         targetIp: _sessionTargetIp,
         isSessionRestore: true,
+        source: source,
       );
     } finally {
       _inFlightAction = null;
@@ -949,6 +972,7 @@ abstract class _VpnStore extends VpnGuard with Store {
     bool isSessionRestore = false,
     UserIntent? intent,
     String? targetIp,
+    ConnectSource? source,
   }) async {
     _connectCalledOff = _disposed;
     // It would take the new tunnel and the new session for its own.
@@ -1003,10 +1027,11 @@ abstract class _VpnStore extends VpnGuard with Store {
     }
 
     _switch = null;
+    final startedFrom = refreshIP ? ConnectSource.ipRefresh : source;
     var succeeded = false;
     try {
       await _executeConnection(refreshIP, targetIp: targetIp);
-      _logConnectionSuccess(refreshIP, protocol: engine);
+      _logConnectionSuccess(refreshIP, protocol: engine, source: startedFrom, intent: intent);
       succeeded = true;
     } on OperationCancelledException {
       _handleOperationCancelled();
@@ -1016,7 +1041,7 @@ abstract class _VpnStore extends VpnGuard with Store {
         _logger.warning('Connect failed after it was called off', e, stackTrace);
         _handleOperationCancelled();
       } else {
-        _handleConnectFailure(e, stackTrace, protocol: engine);
+        _handleConnectFailure(e, stackTrace, protocol: engine, source: startedFrom, intent: intent);
       }
     } finally {
       _stopwatch.stop();
@@ -1214,7 +1239,12 @@ abstract class _VpnStore extends VpnGuard with Store {
     );
   }
 
-  void _logConnectionSuccess(bool refreshIP, {required ProtocolType protocol}) {
+  void _logConnectionSuccess(
+    bool refreshIP, {
+    required ProtocolType protocol,
+    required ConnectSource? source,
+    required UserIntent? intent,
+  }) {
     _stopwatch.stop();
     if (!refreshIP) {
       _userConnectEpoch++;
@@ -1225,6 +1255,8 @@ abstract class _VpnStore extends VpnGuard with Store {
         time: _stopwatch.elapsed,
         isRefresh: refreshIP,
         protocol: protocol,
+        source: source,
+        intent: intent,
       );
       if (refreshIP) {
         // At the limit the backend keeps the IP, so nothing was used up.
@@ -1268,7 +1300,13 @@ abstract class _VpnStore extends VpnGuard with Store {
     _logger.info('Operation cancelled by user');
   }
 
-  void _handleConnectFailure(Object e, StackTrace stackTrace, {required ProtocolType protocol}) {
+  void _handleConnectFailure(
+    Object e,
+    StackTrace stackTrace, {
+    required ProtocolType protocol,
+    required ConnectSource? source,
+    required UserIntent? intent,
+  }) {
     _pendingConnect = null;
     _userIntentsStore.userIntent = null;
     // A failed tunnel check was shown and logged where it failed.
@@ -1287,6 +1325,8 @@ abstract class _VpnStore extends VpnGuard with Store {
       errorCode: code,
       errorMessage: label,
       protocol: protocol,
+      source: source,
+      intent: intent,
     );
   }
 

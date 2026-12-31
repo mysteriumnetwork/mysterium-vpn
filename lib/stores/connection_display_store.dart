@@ -1,4 +1,5 @@
 import 'package:mobx/mobx.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 
@@ -92,6 +93,11 @@ abstract class _ConnectionDisplayStore with Store {
   @computed
   UserIntent? get connectionIntent =>
       targetLocation == null && displayLocation != null ? UserIntent.bestSpeed : null;
+
+  /// What a connect button starts from: the location picked on the map, if any.
+  @computed
+  ConnectSource get connectSource =>
+      _selectedLocationStore.value == null ? ConnectSource.connectButton : ConnectSource.map;
 
   /// Whether the user has selected a location that differs from the currently
   /// connected one — i.e. a "switch" scenario.

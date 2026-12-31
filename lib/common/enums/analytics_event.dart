@@ -25,8 +25,6 @@ enum AnalyticsEvent {
   refreshIpDisable,
   refreshIpEnable,
   openSupport,
-  connectRecents,
-  disconnectRecents,
   refreshIp,
   search,
   scrollLocations,

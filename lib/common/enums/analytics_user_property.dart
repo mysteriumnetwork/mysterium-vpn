@@ -13,7 +13,6 @@ enum AnalyticsUserPropName {
   validTo,
   userStatus,
   marketingConsent,
-  email,
   protocol,
   appVersion,
   gateway;

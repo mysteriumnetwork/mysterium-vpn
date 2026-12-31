@@ -12,10 +12,12 @@ import 'package:mysterium_vpn/providers/service_providers.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/stores/stores.dart';
 import 'package:mysterium_vpn/views/home/home_map.dart';
+import 'package:mysterium_vpn/views/home/locations_map.dart';
 import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   VPNLocation place(String id, String countryCode, [LatLng? coordinates]) => VPNLocation(
@@ -32,13 +34,14 @@ void main() {
   late Observable<VPNLocation?> exit;
   late bool connecting;
   late SelectedLocationStore picked;
+  late MockVpnStore vpnStore;
 
   Future<void> pumpMap(WidgetTester tester) async {
     exit = Observable(place('fr', 'fr'));
     connecting = false;
     picked = SelectedLocationStore();
 
-    final vpnStore = MockVpnStore();
+    vpnStore = MockVpnStore()..stubToggleAction(ConnectionAction.connect);
     when(vpnStore.location).thenAnswer((_) => exit.value);
     when(vpnStore.isConnected).thenAnswer((_) => !connecting);
     when(vpnStore.isLoading).thenAnswer((_) => connecting);
@@ -112,6 +115,16 @@ void main() {
     await tester.pump();
 
     expect(center(tester), isNot(view));
+  });
+
+  testWidgets('a double tap connects as started from the map', (tester) async {
+    await pumpMap(tester);
+
+    // Wired on desktop only, which is where the tests run.
+    tester.widget<LocationsMap>(find.byType(LocationsMap)).onLocationDoubleTapped!(berlin);
+    await tester.pump();
+
+    verify(vpnStore.manageConnection(location: berlin, source: ConnectSource.map)).called(1);
   });
 
   testWidgets('drops the picked location once a connect moves the exit', (tester) async {

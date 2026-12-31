@@ -15,6 +15,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 const _location = VPNLocation(
   id: 'de',
@@ -34,7 +35,7 @@ void main() {
     vpnStore = MockVpnStore();
     analyticsStore = MockAnalyticsStore();
     subscriptionStore = MockSubscriptionStore();
-    when(vpnStore.isConnected).thenReturn(false);
+    vpnStore.stubToggleAction(ConnectionAction.connect);
     when(subscriptionStore.subscriptionFuture).thenAnswer(
       (_) => ObservableFuture.value(Subscription(active: true, id: 'sub-1', paused: true)),
     );
@@ -65,6 +66,7 @@ void main() {
       location: anyNamed('location'),
       intent: anyNamed('intent'),
       targetIp: anyNamed('targetIp'),
+      source: anyNamed('source'),
     ),
   );
 
@@ -223,10 +225,12 @@ void main() {
     expect(find.text(S.current.resumeSubscriptionTitle), findsNothing);
   });
 
-  testWidgets('the retry after a resume keeps the IP that was tapped', (tester) async {
+  testWidgets('the retry after a resume keeps the IP and source of the tap', (tester) async {
     final targets = <String?>[];
+    final sources = <ConnectSource?>[];
     whenConnect().thenAnswer((invocation) async {
       targets.add(invocation.namedArguments[#targetIp] as String?);
+      sources.add(invocation.namedArguments[#source] as ConnectSource?);
       if (targets.length == 1) {
         throw const SubscriptionPausedException();
       }
@@ -238,6 +242,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(targets, ['10.0.0.7', '10.0.0.7']);
+    expect(sources, [ConnectSource.recents, ConnectSource.recents]);
   });
 
   testWidgets('dismissing the prompt does not retry the connection', (tester) async {
@@ -283,8 +288,52 @@ void main() {
         location: _location,
         intent: anyNamed('intent'),
         targetIp: anyNamed('targetIp'),
+        source: ConnectSource.recents,
       ),
     ).called(1);
+    verify(analyticsStore.logConnect(_location, source: ConnectSource.recents)).called(1);
+  });
+
+  testWidgets('a switch is logged as a connect, with where it was tapped', (tester) async {
+    whenConnect().thenAnswer((_) async {});
+    vpnStore.stubToggleAction(ConnectionAction.reconnect);
+
+    await pumpHost(tester);
+
+    verify(analyticsStore.logConnect(_location, source: ConnectSource.recents)).called(1);
+    verifyNever(analyticsStore.logDisconnect(any, intent: anyNamed('intent')));
+  });
+
+  testWidgets('a tap that disconnects is logged as a disconnect', (tester) async {
+    whenConnect().thenAnswer((_) async {});
+    vpnStore.stubToggleAction(ConnectionAction.disconnect);
+
+    await pumpHost(tester);
+
+    verify(analyticsStore.logDisconnect(_location)).called(1);
+    verifyNever(
+      analyticsStore.logConnect(any, source: anyNamed('source'), intent: anyNamed('intent')),
+    );
+  });
+
+  testWidgets('a tap that another connect drops is not logged', (tester) async {
+    whenConnect().thenAnswer((_) async {});
+    vpnStore.stubToggleAction(null);
+
+    await pumpHost(tester);
+
+    verifyNever(
+      analyticsStore.logConnect(any, source: anyNamed('source'), intent: anyNamed('intent')),
+    );
+    verifyNever(analyticsStore.logDisconnect(any, intent: anyNamed('intent')));
+  });
+
+  testWidgets('the action logged is the one for the IP that was tapped', (tester) async {
+    whenConnect().thenAnswer((_) async {});
+
+    await pumpHost(tester, targetIp: '10.0.0.7');
+
+    verify(vpnStore.toggleActionFor(location: _location, targetIp: '10.0.0.7')).called(1);
   });
 }
 
@@ -297,7 +346,8 @@ class _Host extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final toggle = useHandleToggleConnection();
     return ElevatedButton(
-      onPressed: () async => toggle(location: _location, targetIp: targetIp),
+      onPressed: () async =>
+          toggle(source: ConnectSource.recents, location: _location, targetIp: targetIp),
       child: const Text('toggle'),
     );
   }

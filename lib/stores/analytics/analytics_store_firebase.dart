@@ -57,6 +57,9 @@ abstract class _AnalyticsStoreFirebase with AnalyticsStore, Store {
       FirebaseAnalyticsObserver(analytics: _analytics, nameExtractor: (settings) => settings.name),
     );
 
+    // Up to 2.4.x the email was a user property, which Firebase keeps on the device until cleared.
+    unawaited(_analytics.setUserProperty(name: 'email', value: null));
+
     final pendingUserId = _pendingUserId;
     _pendingUserId = null;
     if (pendingUserId != null) {

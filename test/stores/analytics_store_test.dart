@@ -77,8 +77,8 @@ void main() {
     test('emits to user-properties stream', () async {
       final next = nextProperty();
       final prop = AnalyticsUserProperty.fromEnum(
-        name: AnalyticsUserPropName.email,
-        value: 'a@b.com',
+        name: AnalyticsUserPropName.planId,
+        value: 'plan-1',
       );
       await store.setUserProperty(prop);
 
@@ -182,7 +182,7 @@ void main() {
 
     test('logConnect with a location embeds location + ip_type', () async {
       final entry = nextLog();
-      await store.logConnect(location);
+      await store.logConnect(location, source: ConnectSource.locationsList);
 
       final params = (await entry).params!;
       expect(params['location'], 'us-1');
@@ -192,16 +192,119 @@ void main() {
 
     test('logConnect with intent adds user_intent', () async {
       final entry = nextLog();
-      await store.logConnect(location, intent: UserIntent.streaming);
+      await store.logConnect(
+        location,
+        source: ConnectSource.connectButton,
+        intent: UserIntent.streaming,
+      );
 
       expect((await entry).params!['user_intent'], UserIntent.streaming.key);
     });
 
-    test('logConnect with null location emits no parameters', () async {
+    test('logConnect keeps the source and intent of a connect without a location', () async {
       final entry = nextLog();
-      await store.logConnect(null);
+      await store.logConnect(
+        null,
+        source: ConnectSource.specialtyServer,
+        intent: UserIntent.streaming,
+      );
+
+      expect((await entry).params, {
+        'connect_source': 'specialty_server',
+        'user_intent': 'streaming',
+      });
+    });
+
+    test('logDisconnect keeps the intent when there is no location', () async {
+      final entry = nextLog();
+      await store.logDisconnect(null, intent: UserIntent.streaming);
+
+      expect((await entry).params, {'user_intent': 'streaming'});
+    });
+
+    test('logDisconnect with nothing to say emits no parameters', () async {
+      final entry = nextLog();
+      await store.logDisconnect(null);
 
       expect((await entry).params, isNull);
+    });
+
+    test('logConnectSuccess carries the source and intent', () async {
+      final entry = nextLog();
+      await store.logConnectSuccess(
+        location: location,
+        time: const Duration(seconds: 2),
+        isRefresh: false,
+        protocol: ProtocolType.wireguard,
+        source: ConnectSource.specialtyServer,
+        intent: UserIntent.p2p,
+      );
+
+      expect((await entry).params, {
+        'location': 'us-1',
+        'ipType': 'residential',
+        'time': 2,
+        'refresh_ip': false,
+        'protocol': 'wireguard',
+        'connect_source': 'specialty_server',
+        'user_intent': 'p2p',
+      });
+    });
+
+    test('logConnectFailure carries the source and intent', () async {
+      final entry = nextLog();
+      await store.logConnectFailure(
+        time: const Duration(seconds: 2),
+        error: 'boom',
+        errorType: 'Exception',
+        protocol: ProtocolType.wireguard,
+        source: ConnectSource.specialtyServer,
+        intent: UserIntent.p2p,
+      );
+
+      expect((await entry).params, {
+        'time': 2,
+        'error': 'boom',
+        'error_type': 'Exception',
+        'protocol': 'wireguard',
+        'connect_source': 'specialty_server',
+        'user_intent': 'p2p',
+      });
+    });
+
+    test('the outcome events leave out a source and intent they were not given', () async {
+      await store.logConnectSuccess(
+        location: location,
+        time: Duration.zero,
+        isRefresh: false,
+        protocol: ProtocolType.wireguard,
+      );
+      await store.logConnectFailure(
+        time: Duration.zero,
+        error: 'boom',
+        errorType: 'Exception',
+        protocol: ProtocolType.wireguard,
+      );
+
+      final logs = await store.watchLogs().take(2).toList();
+      for (final log in logs) {
+        expect(log.params!.keys, isNot(contains('connect_source')));
+        expect(log.params!.keys, isNot(contains('user_intent')));
+      }
+    });
+
+    test('the source names stay as GA4 knows them', () {
+      expect(ConnectSource.values.map((it) => it.formattedName), [
+        'recents',
+        'locations_list',
+        'specialty_server',
+        'favorite_ips',
+        'map',
+        'connect_button',
+        'banner',
+        'ip_refresh',
+        'protocol_switch',
+      ]);
     });
 
     test('logDisconnect mirrors logConnect parameters', () async {

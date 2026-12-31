@@ -13,6 +13,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../support/mocks.dart';
 import '../support/test_localizations.dart';
+import '../support/vpn_store_stubs.dart';
 
 void main() {
   // ---------------------------------------------------------------------------
@@ -45,7 +46,7 @@ void main() {
   setUp(() {
     capturedState = null;
 
-    mockVpnStore = MockVpnStore();
+    mockVpnStore = MockVpnStore()..stubToggleAction(ConnectionAction.connect);
     mockConnectionDisplayStore = MockConnectionDisplayStore();
     mockAnalyticsStore = MockAnalyticsStore();
     mockSelectedLocationStore = MockSelectedLocationStore();
@@ -332,6 +333,19 @@ void main() {
 
       expect(capturedState, isNotNull);
       expect(capturedState!.connectLabel.toLowerCase(), isNot(contains('upgrade')));
+    });
+
+    testWidgets('the button connects with the source the display store reports', (tester) async {
+      when(mockConnectionDisplayStore.targetLocation).thenReturn(testLocation);
+      when(mockConnectionDisplayStore.connectSource).thenReturn(ConnectSource.map);
+
+      await tester.pumpWidget(buildHarness());
+      await tester.pump();
+      capturedState!.onToggle!();
+      await tester.pump();
+
+      verify(mockVpnStore.manageConnection(location: testLocation, source: ConnectSource.map))
+          .called(1);
     });
 
     testWidgets(

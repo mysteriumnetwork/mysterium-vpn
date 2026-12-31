@@ -132,6 +132,7 @@ class _ConnectionDetailsPage extends HookConsumerWidget {
 
     final onConnect = useCallback(
       () => handleToggleConnection(
+        source: connectionDisplayStore.connectSource,
         location: connectionDisplayStore.targetLocation,
         intent: connectionDisplayStore.connectionIntent,
       ),

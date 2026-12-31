@@ -39,10 +39,20 @@ class FavoriteIpsSliver extends HookConsumerWidget {
     }, [store]);
 
     Future<void> handleConnect(FavoriteIp favorite, VPNLocation location) async {
+      Future<void> toggle() => handleToggleConnection(
+        source: ConnectSource.favoriteIps,
+        location: location,
+        targetIp: favorite.ip,
+      );
+
+      final action = vpnStore.toggleActionFor(location: location, targetIp: favorite.ip);
+      if (action == null) {
+        return;
+      }
       // A tap on the connected favorite is a disconnect toggle, so it gets no
       // connect-attempt analytics.
-      if (vpnStore.isConnected && displayStore.connectionIP == favorite.ip) {
-        await handleToggleConnection(location: location, targetIp: favorite.ip);
+      if (action == ConnectionAction.disconnect) {
+        await toggle();
         return;
       }
 
@@ -51,7 +61,7 @@ class FavoriteIpsSliver extends HookConsumerWidget {
         ..recordConnectClicked(favorite)
         ..setConnectingIp(favorite.ip);
       try {
-        await handleToggleConnection(location: location, targetIp: favorite.ip);
+        await toggle();
       } finally {
         store.setConnectingIp(null);
       }

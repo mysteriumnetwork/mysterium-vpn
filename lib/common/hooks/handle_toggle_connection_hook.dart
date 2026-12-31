@@ -1,9 +1,9 @@
 part of 'hooks.dart';
 
 Future<void> Function({
+  required ConnectSource source,
   VPNLocation? location,
   UserIntent? intent,
-  AnalyticsEventSelector? selectEvent,
   String? targetIp,
 })
 useHandleToggleConnection() {
@@ -13,22 +13,31 @@ useHandleToggleConnection() {
   final handleUpgradePlan = useHandleUpgradePlan();
 
   return useCallback(({
+    required ConnectSource source,
     VPNLocation? location,
     UserIntent? intent,
-    AnalyticsEventSelector? selectEvent,
     String? targetIp,
   }) async {
     final ref = ProviderScope.containerOf(context, listen: false);
     final vpnStore = ref.read(vpnStorePOD);
     final analyticsStore = ref.read(analyticsStorePOD);
 
-    final logEvent = vpnStore.isConnected
-        ? analyticsStore.logDisconnect
-        : analyticsStore.logConnect;
-    logEvent(location, event: selectEvent?.call(vpnStore.isConnected), intent: intent);
+    final action = vpnStore.toggleActionFor(location: location, intent: intent, targetIp: targetIp);
+    if (action == null) {
+      return;
+    }
+    if (action == ConnectionAction.disconnect) {
+      analyticsStore.logDisconnect(location, intent: intent);
+    } else {
+      analyticsStore.logConnect(location, source: source, intent: intent);
+    }
 
-    Future<void> connect() =>
-        vpnStore.manageConnection(location: location, intent: intent, targetIp: targetIp);
+    Future<void> connect() => vpnStore.manageConnection(
+      location: location,
+      intent: intent,
+      targetIp: targetIp,
+      source: source,
+    );
 
     Future<void> connectWithRecovery() async {
       try {
@@ -71,9 +80,6 @@ useHandleToggleConnection() {
     }
   }, [handleSubscribe, handleSetupTunnel, handleUpgradePlan]);
 }
-
-// ignore: avoid_positional_boolean_parameters
-typedef AnalyticsEventSelector = AnalyticsEvent Function(bool connected);
 
 // Outlives the calling widget, so a flow can still finish once that widget is gone.
 BuildContext _rootNavigatorContext(BuildContext context) =>

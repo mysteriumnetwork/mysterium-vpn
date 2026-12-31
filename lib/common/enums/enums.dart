@@ -3,6 +3,7 @@ export 'analytics_user_property.dart';
 export 'auth_status.dart';
 export 'banner_type.dart';
 export 'blocker_type.dart';
+export 'connect_source.dart';
 export 'connection_action.dart';
 export 'exception_severity.dart';
 export 'extra_duration_unit.dart';

@@ -127,7 +127,7 @@ class HomeMap extends HookConsumerWidget {
       if (vpnStore.isConnected && resolved.covers(vpnStore.location)) {
         return;
       }
-      handleToggleConnection(location: resolved);
+      handleToggleConnection(source: ConnectSource.map, location: resolved);
       handleClearSelectedLocation();
     }
 

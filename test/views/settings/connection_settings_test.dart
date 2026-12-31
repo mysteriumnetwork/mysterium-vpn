@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/mockito.dart';
 import 'package:mysterium_vpn/common/constants/constants.dart';
+import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/common/exceptions/exceptions.dart';
 import 'package:mysterium_vpn/generated/l10n.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
@@ -12,6 +13,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   late MockVpnStore vpnStore;
@@ -20,7 +22,7 @@ void main() {
   late MockAuthSessionStore authSessionStore;
 
   setUp(() {
-    vpnStore = MockVpnStore();
+    vpnStore = MockVpnStore()..stubToggleAction(ConnectionAction.connect);
     refreshIPStore = MockRefreshIPStore();
     dnsStore = MockDNSStore();
     authSessionStore = MockAuthSessionStore();
@@ -68,13 +70,13 @@ void main() {
     await tester.tap(reconnect);
     await tester.pump();
 
-    verify(vpnStore.manageConnection()).called(1);
+    verify(vpnStore.manageConnection(source: ConnectSource.banner)).called(1);
   });
 
   testWidgets('the reset snackbar reconnects after the page is closed', (tester) async {
     // On iOS and macOS a reset removes the tunnel, so the reconnect asks for permission again.
     var attempts = 0;
-    when(vpnStore.manageConnection()).thenAnswer((_) async {
+    when(vpnStore.manageConnection(source: ConnectSource.banner)).thenAnswer((_) async {
       if (++attempts == 1) {
         throw const TunnelSetupRequiredException();
       }
@@ -88,6 +90,6 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(vpnStore.setupTunnel(trigger: anyNamed('trigger'))).called(1);
-    verify(vpnStore.manageConnection()).called(2);
+    verify(vpnStore.manageConnection(source: ConnectSource.banner)).called(2);
   });
 }
