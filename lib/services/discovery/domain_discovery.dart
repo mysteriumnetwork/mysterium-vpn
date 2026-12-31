@@ -41,7 +41,7 @@ class DomainDiscovery {
        resolveTimeout = resolveTimeout ?? const Duration(seconds: 6);
 
   static final cacheKey = StorageKeys.domainDiscovery.name;
-  // For what a user waits on; background checks use the tuned limit.
+  // For what a user waits on, and for asking again; background checks use the tuned limit.
   static const _timeout = Duration(seconds: 3);
   static const _sources = [
     'https://static-resources-hub.github.io/config.json',
@@ -496,12 +496,13 @@ class DomainDiscovery {
     if (!enabled || !supports(original)) {
       return;
     }
-    // Requests failing over together share one health check.
+    // Requests failing over together share one health check. The removed future is not
+    // returned: it is this very one, which would then wait on itself.
     await (_confirming[original.origin] ??= _check(
       original,
       answered: fallback,
       reason: reason,
-    ).whenComplete(() => _confirming.remove(original.origin)));
+    ).whenComplete(() => unawaited(_confirming.remove(original.origin))));
   }
 
   // Health-checks [original] and records the verdict; [answered] is a fallback seen working.
@@ -529,9 +530,10 @@ class DomainDiscovery {
       if (fallback == null) {
         return;
       }
-      // Nothing else failed yet, and one slow answer is not a block: ask again.
+      // Nothing else failed yet, and one slow answer is not a block: ask again. Briefly, as the
+      // fallback has shown the link is awake, and links open the primary until the verdict.
       if (outcome.kind == _Probe.silent && !waiting) {
-        outcome = await _probe(original, limit);
+        outcome = await _probe(original);
         if (_closed) {
           return;
         }
