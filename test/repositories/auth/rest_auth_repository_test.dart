@@ -22,11 +22,15 @@ void main() {
     when(api.getAuthentication()).thenReturn(auth);
   });
 
-  RestAuthRepository build({Future<Uri> Function(Uri)? resolveWebUrl}) => RestAuthRepository(
+  RestAuthRepository build({
+    Future<Uri> Function(Uri)? resolveWebUrl,
+    MockAuthSessionGateway? authSession,
+    Talker? logger,
+  }) => RestAuthRepository(
     api: api,
     networkService: MockNetworkService(),
-    authSession: MockAuthSessionGateway(),
-    logger: Talker(settings: TalkerSettings(useConsoleLogs: false)),
+    authSession: authSession ?? MockAuthSessionGateway(),
+    logger: logger ?? Talker(settings: TalkerSettings(useConsoleLogs: false)),
     securedStorage: MockSecureStorageService(),
     localDb: MockLocalDBService(),
     resolveWebUrl: resolveWebUrl,
@@ -59,6 +63,18 @@ void main() {
   // No Google Sign-In plugin on the test host, so its initialisation always fails here.
   test('logout completes when Google Sign-In cannot be initialised', () async {
     await build().logout(invalidateRemotely: false);
+  });
+
+  test('a logout is logged by user id, never by email', () async {
+    final session = MockAuthSessionGateway();
+    when(session.user).thenReturn(AuthUser(userId: 'u1', username: 'a@b.c'));
+    final logger = Talker(settings: TalkerSettings(useConsoleLogs: false));
+
+    await build(authSession: session, logger: logger).logout(invalidateRemotely: false);
+
+    final logged = logger.history.map((it) => it.message).join('\n');
+    expect(logged, contains('User u1 logged out'));
+    expect(logged, isNot(contains('a@b.c')));
   });
 
   test('a Google sign-in still fails loudly when it cannot be initialised', () async {

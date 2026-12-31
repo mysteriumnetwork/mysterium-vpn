@@ -211,7 +211,7 @@ abstract class _AuthStore with Store {
     // Set auth user
     await _session.cacheUserRecord(user);
     final userSettings = await _session.userRecord();
-    _logger.info(userSettings.toString());
+    _logger.info('User ${user.userId} signed in, $userSettings');
   }
 
   Future<void> _initializeAnalyticsStores({
@@ -223,9 +223,6 @@ abstract class _AuthStore with Store {
     }
     await _abTestingStore.configFuture;
     await _analyticsStore.setUserId(userId);
-    await _analyticsStore.setUserProperty(
-      AnalyticsUserProperty.fromEnum(name: AnalyticsUserPropName.email, value: username),
-    );
     Sentry.configureScope((scope) => scope.setUser(SentryUser(id: userId, email: username)));
   }
 

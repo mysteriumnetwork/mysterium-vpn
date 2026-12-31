@@ -37,6 +37,7 @@ class UserData {
     this.favoriteIps = const [],
   });
 
+  /// The account email, not the user ID; left out of [toString], which is logged.
   @HiveField(0)
   String userId;
 
@@ -138,7 +139,6 @@ class UserData {
   String toString() =>
       '''
 UserData : 
-userId: $userId,
 subscriptionPlan: $subscriptionPlan,
 resetConnection: $refreshIPConnection
 malwareBlocker: $malwareContentBlocker

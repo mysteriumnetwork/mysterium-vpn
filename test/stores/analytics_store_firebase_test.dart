@@ -1,4 +1,5 @@
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' hide when;
 import 'package:mockito/mockito.dart';
@@ -86,6 +87,21 @@ void main() {
     await store.setUserId('user-1');
 
     verify(crashlytics.setUserIdentifier('user-1'));
+  });
+
+  test('clears the email that earlier versions left on the device', () async {
+    final properties = <Object?>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(
+      '$analyticsHostApi.setUserProperty',
+      (message) async {
+        properties.add(const StandardMessageCodec().decodeMessage(message));
+        return const StandardMessageCodec().encodeMessage(<Object?>[null]);
+      },
+    );
+
+    await init();
+
+    expect(properties, contains(equals(['email', null])));
   });
 
   test('reports an unavailable Crashlytics once on init', () async {
