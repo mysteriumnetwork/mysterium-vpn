@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
 import 'package:mysterium_vpn/models/models.dart';
@@ -398,6 +399,106 @@ void main() {
     await service.candidatesAfterFailure(Uri.https(apiHost));
 
     expect(events, contains(AnalyticsEvent.domainDiscoveryUnavailable));
+  });
+
+  group('the bundled list', () {
+    // A network that blocks us and both places the list is published.
+    DiscoveryTestAdapter unreachable() => DiscoveryTestAdapter(
+      (request, _) async =>
+          throw DioException.connectionError(requestOptions: request, reason: 'refused'),
+    );
+    final original = Uri.https(apiHost);
+    Future<List<String>> hosts(DomainDiscovery service) async => [
+      for (final uri in await service.candidatesAfterFailure(original)) uri.host,
+    ];
+
+    test('serves a device that never reached the published one', () async {
+      final events = <AnalyticsEvent>[];
+      final service = testDiscovery(
+        unreachable(),
+        bundled: discoveryJson,
+        report: (event, _) => events.add(event),
+      );
+
+      expect(await hosts(service), [apiHost, alternativeApiHost]);
+      expect(events, isEmpty);
+    });
+
+    test('is not read until something fails', () async {
+      var reads = 0;
+      final service = testDiscovery(
+        unreachable(),
+        bundled: () {
+          reads++;
+          return discoveryJson();
+        },
+      );
+
+      await service.cachedCandidates(original);
+      await service.record(original, original, success: true);
+      expect(reads, 0);
+
+      await hosts(service);
+      await hosts(service);
+      expect(reads, 1);
+    });
+
+    test('gives way to a newer published one', () async {
+      final service = testDiscovery(
+        DiscoveryTestAdapter(
+          (_, _) async => jsonResponse(
+            await discoveryJson(
+              version: 3,
+              mappings: {
+                apiHost: ['published.example'],
+              },
+            ),
+          ),
+        ),
+        bundled: () => discoveryJson(version: 2),
+      );
+
+      expect(await hosts(service), [apiHost, 'published.example']);
+    });
+
+    for (final (cached, expected) in [(1, alternativeApiHost), (2, 'cached.example')]) {
+      test('v2 against a cached v$cached: the newer wins, a tie keeps the cache', () async {
+        final config = await discoveryJson(
+          version: cached,
+          mappings: {
+            apiHost: ['cached.example'],
+          },
+        );
+        final service = testDiscovery(
+          unreachable(),
+          storage: {
+            DomainDiscovery.cacheKey: jsonEncode({'config': jsonDecode(config)}),
+          },
+          bundled: () => discoveryJson(version: 2),
+        );
+
+        expect(await hosts(service), [apiHost, expected]);
+      });
+    }
+
+    test('still works after it expires', () async {
+      final service = testDiscovery(
+        unreachable(),
+        bundled: () => discoveryJson(expiresAt: '2026-02-01T00:00:00Z'),
+      );
+
+      expect(await hosts(service), [apiHost, alternativeApiHost]);
+    });
+
+    test('is ignored when unreadable or not signed by us', () async {
+      final forged = (await discoveryJson()).replaceFirst(alternativeApiHost, 'attacker.example');
+      for (final bundled in <Future<String> Function()>[
+        () async => forged,
+        () async => throw FlutterError('Unable to load asset'),
+      ]) {
+        expect(await hosts(testDiscovery(unreachable(), bundled: bundled)), [apiHost]);
+      }
+    });
   });
 
   test('a browser probe timeout is a weak link, not a block', () async {

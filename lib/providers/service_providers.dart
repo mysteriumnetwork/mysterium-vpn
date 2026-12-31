@@ -5,6 +5,7 @@ import 'package:configcat_client/configcat_client.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
@@ -19,6 +20,7 @@ import 'package:mysterium_vpn/common/interceptors/transport_errors.dart';
 import 'package:mysterium_vpn/common/utils/utils.dart';
 import 'package:mysterium_vpn/debug/network_logger/dio_network_logger_interceptor.dart';
 import 'package:mysterium_vpn/env.dart';
+import 'package:mysterium_vpn/gen/assets.gen.dart';
 import 'package:mysterium_vpn/models/models.dart';
 import 'package:mysterium_vpn/providers/state_providers.dart';
 import 'package:mysterium_vpn/repositories/repositories.dart';
@@ -46,6 +48,7 @@ final domainDiscoveryPOD = Provider<DomainDiscovery>((ref) {
     logger: ref.watch(loggerPOD),
     read: prefs.getString,
     write: prefs.setString,
+    bundled: () => rootBundle.loadString(Asset.data.domainDiscovery),
     // read, not watch: an invalidated store must not tear down the API client.
     tuning: () => ref.read(remoteConfigStorePOD).domainDiscoveryConfig,
     online: isOnline,

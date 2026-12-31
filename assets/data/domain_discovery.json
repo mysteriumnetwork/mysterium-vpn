@@ -1,0 +1,33 @@
+{
+  "signed": {
+    "schema_version": 1,
+    "version": 5,
+    "issued_at": "2026-12-31T05:57:06Z",
+    "expires_at": "2027-07-01T00:00:00Z",
+    "mappings": {
+      "app.mysteriumvpn.com": [
+        "app.6df9da00-ea0e-4c57-b088-5f4355fb899d.com",
+        "unblocked-app.mysteriumvpn.com"
+      ],
+      "api.mysteriumvpn.com": [
+        "api.6df9da00-ea0e-4c57-b088-5f4355fb899d.com",
+        "unblocked-api.mysteriumvpn.com"
+      ],
+      "app.test.mysteriumvpn.com": [
+        "app-test.6df9da00-ea0e-4c57-b088-5f4355fb899d.com",
+        "unblocked-app.test.mysteriumvpn.com"
+      ],
+      "api.test.mysteriumvpn.com": [
+        "api-test.6df9da00-ea0e-4c57-b088-5f4355fb899d.com",
+        "unblocked-api.test.mysteriumvpn.com"
+      ]
+    }
+  },
+  "signatures": [
+    {
+      "key_id": "discovery-2026-11",
+      "alg": "Ed25519",
+      "sig": "GEkb/mvjbeoP/AHNlYFj1pC/ORt8dFQTCVzuQumD6dBI3HOd6LbxOLicwJ7O/5bxQTtRM5YcR7cF6Gjstfd+CQ=="
+    }
+  ]
+}
