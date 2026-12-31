@@ -253,6 +253,23 @@ void main() {
     expect((await service.resolveBrowserUrl(Uri.https(appHost))).host, alternativeAppHost);
   });
 
+  test('health checks carry the app user agent, the list download does not', () async {
+    const agent = 'Mysterium VPN ios 2.4.17 (231)';
+    final source = discoverySource(down: {appHost});
+    final service = testDiscovery(source, userAgent: () => agent);
+
+    await service.warmBrowserHosts();
+    // Opening a page is what checks the fallback.
+    await service.resolveBrowserUrl(Uri.https(appHost));
+
+    final checks = source.calls.where((it) => it.uri.path == '/api/v1/healthcheck');
+    expect(checks.map((it) => it.uri.host), containsAll([appHost, alternativeAppHost]));
+    expect(checks.map((it) => it.headers['User-Agent']), everyElement(agent));
+    final downloads = source.calls.where((it) => it.uri.path.endsWith('config.json'));
+    expect(downloads, isNotEmpty);
+    expect(downloads.map((it) => it.headers['User-Agent']), everyElement(isNull));
+  });
+
   test('a warm-up success clears a stale fallback preference', () async {
     final adapter = DiscoveryTestAdapter(
       (options, _) async => options.uri.path.endsWith('config.json')

@@ -56,6 +56,7 @@ final domainDiscoveryPOD = Provider<DomainDiscovery>((ref) {
         ref.read(analyticsStorePOD).logEvent(event, parameters: parameters).ignore(),
     apiHosts: {Uri.parse(Env.baseUrl).host},
     browserHosts: {Env.webAppUri.host},
+    userAgent: () => Env.userAgent,
   );
   ref.onDispose(discovery.close);
   return discovery;

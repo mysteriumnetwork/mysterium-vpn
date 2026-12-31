@@ -93,6 +93,7 @@ DomainDiscovery testDiscovery(
   DiscoveryTuning Function()? tuning,
   DiscoveryReporter? report,
   Duration? resolveTimeout,
+  String Function()? userAgent,
 }) {
   final values = storage ?? <String, String>{};
   final discovery = DomainDiscovery(
@@ -108,6 +109,7 @@ DomainDiscovery testDiscovery(
     tuning: tuning,
     report: report,
     resolveTimeout: resolveTimeout,
+    userAgent: userAgent,
     verifier: testVerifier,
     now: now,
     apiHosts: {apiHost},
