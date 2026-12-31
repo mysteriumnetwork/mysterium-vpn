@@ -10,6 +10,17 @@ import 'package:mysterium_vpn/repositories/vpn/base_vpn_repository.dart';
 import 'package:openvpn_dart/openvpn_dart.dart';
 import 'package:vpn_api/vpn_api.dart';
 
+const _pollInterval = Duration(milliseconds: 100);
+
+/// How often a stop looks whether a tunnel that was still starting is down.
+const _stopPolls = 100;
+
+/// How often in a row it has to be down: Android can report its end twice, 0.2 s apart.
+const _downPolls = 4;
+
+/// How long a start waits for the tunnel before it to be down.
+const _earlierStopDeadline = Duration(seconds: 5);
+
 class OpenVpnRepository extends BaseVpnRepository {
   OpenVpnRepository({
     required OpenVPNDart service,
@@ -53,17 +64,22 @@ class OpenVpnRepository extends BaseVpnRepository {
           'data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305',
         );
       }
-      await _service
-          .connect(finalConfig)
-          .timeout(
-            const Duration(seconds: vpnConnectionTimeoutSeconds),
-            onTimeout: () {
-              throw TimeoutException(
-                'OpenVPN connection timed out after $vpnConnectionTimeoutSeconds seconds',
-              );
-            },
-          );
+      await startWhenReady(
+        _waitForEarlierStop,
+        (_) => _service
+            .connect(finalConfig)
+            .timeout(
+              const Duration(seconds: vpnConnectionTimeoutSeconds),
+              onTimeout: () {
+                throw TimeoutException(
+                  'OpenVPN connection timed out after $vpnConnectionTimeoutSeconds seconds',
+                );
+              },
+            ),
+      );
     } on TimeoutException {
+      rethrow;
+    } on OperationCancelledException {
       rethrow;
     } catch (e, stackTrace) {
       // Wrapped below, which drops the stack — so this is the only place it
@@ -73,14 +89,44 @@ class OpenVpnRepository extends BaseVpnRepository {
     }
   }
 
+  /// Android reports the end of a tunnel into the next start, which a stop then takes for down.
+  Future<void> _waitForEarlierStop() async {
+    var waiting = true;
+    await Future.doWhile(() async {
+      if (await currentStatus() != VpnConnectionStatus.disconnecting) {
+        return false;
+      }
+      await Future<void>.delayed(_pollInterval);
+      return waiting;
+    }).timeout(_earlierStopDeadline, onTimeout: () => waiting = false);
+  }
+
   @override
   Future<bool> disconnect() async {
-    final status = await currentStatus();
-    if (stoppable(status)) {
-      await _service.disconnect();
-      return true;
+    final calledOff = callOffWaitingStart();
+    final start = latestStart;
+    var status = await currentStatus();
+    if (start != latestStart || !stoppable(status)) {
+      return calledOff && start == latestStart;
     }
-    return false;
+    final starting = status == VpnConnectionStatus.connecting;
+    await _service.disconnect();
+    // Android drops a stop that comes before the OpenVPN process listens, and goes on connecting.
+    var down = 0;
+    for (var polls = 0; starting && down < _downPolls && polls < _stopPolls; polls++) {
+      status = await currentStatus();
+      if (start != latestStart) {
+        break;
+      }
+      if (stoppable(status)) {
+        down = 0;
+        await _service.disconnect();
+      } else if (status != VpnConnectionStatus.disconnecting) {
+        down++;
+      }
+      await Future<void>.delayed(_pollInterval);
+    }
+    return true;
   }
 
   @override

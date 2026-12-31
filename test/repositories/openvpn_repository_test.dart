@@ -69,7 +69,153 @@ void main() {
 
       await expectLater(repo.connect(config: 'cfg'), throwsA(isA<VpnConnectException>()));
     });
+
+    // Android would report its end into the start, and the next stop would take that for its own.
+    test('waits for the tunnel before it to be down', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.disconnecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+
+        repo.connect(config: 'cfg');
+        async.elapse(const Duration(milliseconds: 950));
+        verifyNever(service.connect(any));
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(milliseconds: 100));
+
+        verify(service.connect('cfg')).called(1);
+      });
+    });
+
+    for (final (tunnel, status) in <(String, Future<ConnectionStatus> Function())>[
+      ('goes on stopping', () async => ConnectionStatus.disconnecting),
+      ('has a status that never comes', () => Completer<ConnectionStatus>().future),
+    ]) {
+      test('does not wait forever for one that $tunnel', () {
+        FakeAsync().run((async) {
+          when(service.getVPNStatus()).thenAnswer((_) => status());
+
+          repo.connect(config: 'cfg');
+          async.elapse(const Duration(milliseconds: 4900));
+          verifyNever(service.connect(any));
+          async.elapse(const Duration(milliseconds: 200));
+
+          verify(service.connect('cfg')).called(1);
+          clearInteractions(service);
+          async.elapse(const Duration(seconds: 1));
+          verifyNever(service.getVPNStatus());
+        });
+      });
+    }
   });
+
+  // The stores of two sessions share the repository, and each answer can be late.
+  group('an older start or stop leaves a newer start alone', () {
+    late Completer<ConnectionStatus> firstLookup;
+
+    setUp(() {
+      firstLookup = Completer();
+      var lookups = 0;
+      when(service.getVPNStatus()).thenAnswer(
+        (_) => ++lookups == 1 ? firstLookup.future : Future.value(ConnectionStatus.disconnected),
+      );
+      when(service.connect(any)).thenAnswer((_) async {});
+      when(service.disconnect()).thenAnswer((_) async {});
+    });
+
+    test('while both wait for the tunnel before them to be down', () {
+      fakeAsync((async) {
+        var status = ConnectionStatus.disconnecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        when(service.connect(any)).thenAnswer((_) async => status = ConnectionStatus.connecting);
+        Object? ended;
+        repo.connect(config: 'old').catchError((Object e) {
+          ended = e;
+        }).ignore();
+        async.elapse(const Duration(milliseconds: 50));
+        repo.connect(config: 'new').ignore();
+        async.elapse(const Duration(milliseconds: 200));
+        expect(ended, isA<OperationCancelledException>());
+        verifyNever(service.connect(any));
+
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(seconds: 6));
+
+        expect(verify(service.connect(captureAny)).captured, ['new']);
+      });
+    });
+
+    test('a start whose lookup of the status is late', () async {
+      final old = expectLater(
+        repo.connect(config: 'old'),
+        throwsA(isA<OperationCancelledException>()),
+      );
+      await repo.connect(config: 'new');
+      firstLookup.complete(ConnectionStatus.disconnected);
+      await old;
+
+      expect(verify(service.connect(captureAny)).captured, ['new']);
+    });
+
+    test('a stop that called off a start before it', () async {
+      final waiting = Completer<ConnectionStatus>();
+      final lookup = Completer<ConnectionStatus>();
+      final answers = [waiting.future, lookup.future];
+      when(service.getVPNStatus()).thenAnswer(
+        (_) => answers.isEmpty ? Future.value(ConnectionStatus.disconnected) : answers.removeAt(0),
+      );
+      final old = expectLater(
+        repo.connect(config: 'old'),
+        throwsA(isA<OperationCancelledException>()),
+      );
+      final stop = repo.disconnect();
+      await old;
+      await repo.connect(config: 'new');
+      lookup.complete(ConnectionStatus.connected);
+
+      // Its caller would take the new tunnel for down.
+      expect(await stop, false);
+      verifyNever(service.disconnect());
+    });
+
+    test('a stop whose lookup of the status is late', () async {
+      final stop = repo.disconnect();
+      await repo.connect(config: 'new');
+      firstLookup.complete(ConnectionStatus.connected);
+
+      expect(await stop, false);
+      verifyNever(service.disconnect());
+    });
+  });
+
+  for (final status in [ConnectionStatus.disconnecting, ConnectionStatus.connected]) {
+    test(
+      'a stop calls off a start that still waits, while the tunnel before is ${status.name}',
+      () {
+        fakeAsync((async) {
+          final lookup = Completer<ConnectionStatus>();
+          when(service.getVPNStatus()).thenAnswer((_) => lookup.future);
+          when(service.disconnect()).thenAnswer((_) async {});
+          Object? ended;
+          repo.connect(config: 'cfg').catchError((Object e) {
+            ended = e;
+          }).ignore();
+          bool? stopped;
+          repo.disconnect().then((it) => stopped = it).ignore();
+          lookup.complete(status);
+          async.elapse(const Duration(seconds: 6));
+
+          expect(stopped, true);
+          expect(ended, isA<OperationCancelledException>());
+          verifyNever(service.connect(any));
+          if (status == ConnectionStatus.connected) {
+            verify(service.disconnect()).called(1);
+          } else {
+            verifyNever(service.disconnect());
+          }
+        });
+      },
+    );
+  }
 
   group('disconnect / status', () {
     test('disconnect short-circuits when not connected', () async {
@@ -82,10 +228,95 @@ void main() {
     });
 
     test('disconnect stops a tunnel that is still connecting', () async {
-      when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.connecting);
+      var status = ConnectionStatus.connecting;
+      when(service.getVPNStatus()).thenAnswer((_) async => status);
+      when(service.disconnect()).thenAnswer((_) async => status = ConnectionStatus.disconnected);
 
       expect(await repo.disconnect(), isTrue);
       verify(service.disconnect()).called(1);
+    });
+
+    test('disconnect asks again when a tunnel goes on connecting', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.connecting;
+        var listens = false;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        // As Android's plugin: it says `disconnecting`, and OpenVPN goes on until it listens.
+        when(service.disconnect()).thenAnswer((_) async {
+          status = ConnectionStatus.disconnecting;
+          Timer(const Duration(milliseconds: 250), () {
+            status = listens ? ConnectionStatus.disconnected : ConnectionStatus.connecting;
+            listens = true;
+          });
+        });
+
+        bool? stopped;
+        repo.disconnect().then((value) => stopped = value);
+        async.elapse(const Duration(milliseconds: 300));
+        expect(stopped, isNull);
+        async.elapse(const Duration(milliseconds: 800));
+
+        expect(stopped, isTrue);
+        expect(status, ConnectionStatus.disconnected);
+        verify(service.disconnect()).called(2);
+      });
+    });
+
+    test('disconnect does not take a report of the tunnel before for the end of this one', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.connecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        when(service.disconnect()).thenAnswer((_) async => status = ConnectionStatus.disconnecting);
+
+        bool? stopped;
+        repo.disconnect().then((value) => stopped = value);
+        async.elapse(const Duration(milliseconds: 50));
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(milliseconds: 300));
+        expect(stopped, isNull);
+        status = ConnectionStatus.connecting;
+        async.elapse(const Duration(milliseconds: 100));
+        verify(service.disconnect()).called(2);
+
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(milliseconds: 300));
+        expect(stopped, isNull);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(stopped, isTrue);
+      });
+    });
+
+    test('disconnect does not wait forever for a tunnel that goes on connecting', () {
+      FakeAsync().run((async) {
+        when(service.getVPNStatus()).thenAnswer((_) async => ConnectionStatus.connecting);
+
+        bool? stopped;
+        repo.disconnect().then((value) => stopped = value);
+        async.elapse(const Duration(seconds: 11));
+
+        expect(stopped, isTrue);
+      });
+    });
+
+    test('disconnect leaves the next start alone', () {
+      FakeAsync().run((async) {
+        var status = ConnectionStatus.connecting;
+        when(service.getVPNStatus()).thenAnswer((_) async => status);
+        when(service.disconnect()).thenAnswer((_) async => status = ConnectionStatus.disconnecting);
+        when(service.connect(any)).thenAnswer((_) async => status = ConnectionStatus.connecting);
+
+        repo.disconnect();
+        // Its looks fall between those of the stop.
+        async.elapse(const Duration(milliseconds: 50));
+        repo.connect(config: 'cfg');
+        async.elapse(const Duration(milliseconds: 180));
+        status = ConnectionStatus.disconnected;
+        async.elapse(const Duration(seconds: 1));
+
+        verify(service.connect('cfg')).called(1);
+        verify(service.disconnect()).called(1);
+        expect(status, ConnectionStatus.connecting);
+      });
     });
 
     test('disconnect calls service.disconnect when connected', () async {

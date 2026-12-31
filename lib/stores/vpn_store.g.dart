@@ -520,14 +520,11 @@ mixin _$VpnStore on _VpnStore, Store {
     );
   }
 
-  late final _$disconnectTunnelAsyncAction = AsyncAction(
-    '_VpnStore.disconnectTunnel',
-    context: context,
-  );
+  late final _$_tearDownAsyncAction = AsyncAction('_VpnStore._tearDown', context: context);
 
   @override
-  Future<void> disconnectTunnel({required VpnDisconnectReason reason}) {
-    return _$disconnectTunnelAsyncAction.run(() => super.disconnectTunnel(reason: reason));
+  Future<void> _tearDown({required VpnDisconnectReason reason}) {
+    return _$_tearDownAsyncAction.run(() => super._tearDown(reason: reason));
   }
 
   late final _$_applyConnectionUpdateAsyncAction = AsyncAction(

@@ -10,6 +10,9 @@ abstract class VpnRepository {
   /// ignore the argument.
   Future<void> connect({required String config, String? dnsAddress});
   Future<bool> disconnect();
+
+  /// Ends a [connect] that has not reached the platform yet, and says whether there was one.
+  bool callOffWaitingStart();
   Future<bool> isTunnelConfigured();
   Stream<VpnConnectionStatus> statusStream();
   Future<VpnConnectionStatus> currentStatus();

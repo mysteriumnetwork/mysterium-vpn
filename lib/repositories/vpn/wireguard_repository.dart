@@ -55,19 +55,22 @@ class WireguardRepository extends BaseVpnRepository {
   @override
   Future<void> connect({required String config, String? dnsAddress}) async {
     try {
-      final key = await _getWireguardKey();
-      final replaced = config.replaceFirst('%private_key%', key.privateKey);
-      await _service
-          .connect(cfg: replaced)
-          .timeout(
-            const Duration(seconds: vpnConnectionTimeoutSeconds),
-            onTimeout: () {
-              throw TimeoutException(
-                'Wireguard connection timed out after $vpnConnectionTimeoutSeconds seconds',
-              );
-            },
-          );
+      await startWhenReady(
+        _getWireguardKey,
+        (key) => _service
+            .connect(cfg: config.replaceFirst('%private_key%', key.privateKey))
+            .timeout(
+              const Duration(seconds: vpnConnectionTimeoutSeconds),
+              onTimeout: () {
+                throw TimeoutException(
+                  'Wireguard connection timed out after $vpnConnectionTimeoutSeconds seconds',
+                );
+              },
+            ),
+      );
     } on TimeoutException {
+      rethrow;
+    } on OperationCancelledException {
       rethrow;
     } catch (e, stackTrace) {
       // Wrapped below, which drops the stack — so this is the only place it
@@ -79,12 +82,14 @@ class WireguardRepository extends BaseVpnRepository {
 
   @override
   Future<bool> disconnect() async {
+    final calledOff = callOffWaitingStart();
+    final start = latestStart;
     final status = await currentStatus();
-    if (stoppable(status)) {
-      await _service.disconnect();
-      return true;
+    if (start != latestStart || !stoppable(status)) {
+      return calledOff && start == latestStart;
     }
-    return false;
+    await _service.disconnect();
+    return true;
   }
 
   @override
