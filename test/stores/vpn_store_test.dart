@@ -198,6 +198,9 @@ void main() {
     currentIp: anyNamed('currentIp'),
   );
 
+  Future<void> anyConnectTap() =>
+      mockAnalytics.logConnect(any, source: anyNamed('source'), intent: anyNamed('intent'));
+
   /// The source and intent of every connect_success logged so far.
   List<dynamic> succeeded() => verify(
     mockAnalytics.logConnectSuccess(
@@ -2876,6 +2879,14 @@ void main() {
         await store.disposeStore();
       });
 
+      test('a request has no action while another one runs', () async {
+        final running = vpnStore.manageConnection(location: paris);
+
+        expect(vpnStore.toggleActionFor(location: paris), isNull);
+        await running;
+        expect(vpnStore.toggleActionFor(location: paris), isNotNull);
+      });
+
       group('reconnectSession', () {
         Future<VpnStore> connected() async {
           final store = buildStore();
@@ -2915,6 +2926,7 @@ void main() {
 
           await store.reconnectSession(source: ConnectSource.banner);
 
+          verify(mockAnalytics.logConnect(paris, source: ConnectSource.banner)).called(1);
           expect(succeeded(), contains(ConnectSource.banner));
           await store.disposeStore();
         });
@@ -2974,6 +2986,13 @@ void main() {
 
           test('repeats the purpose when the IP should stay', () async {
             expect(await requested(newIp: false), [null, null, UserIntent.bestSpeed.key]);
+            verify(
+              mockAnalytics.logConnect(
+                null,
+                source: ConnectSource.banner,
+                intent: UserIntent.bestSpeed,
+              ),
+            ).called(1);
           });
         });
 
@@ -2990,6 +3009,7 @@ void main() {
           await vpnStore.reconnectSession(source: ConnectSource.banner);
 
           verifyNever(wireguardFetch());
+          verifyNever(anyConnectTap());
         });
 
         test('does nothing while another connect runs', () async {
@@ -3001,6 +3021,7 @@ void main() {
           ]);
 
           verify(wireguardFetch()).called(1);
+          verify(anyConnectTap()).called(1);
           await store.disposeStore();
         });
 

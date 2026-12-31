@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +65,7 @@ void main() {
     when(store.undoRemove()).thenAnswer((_) async => true);
     when(vpnStore.isConnected).thenReturn(false);
     when(displayStore.connectionIP).thenReturn(null);
+    vpnStore.stubToggleAction(ConnectionAction.connect);
   });
 
   Future<void> pumpSliver(WidgetTester tester, {bool settle = true}) async {
@@ -342,14 +344,31 @@ void main() {
     final favs = [fav('1.1.1.1')];
     when(store.favorites).thenReturn(favs);
     when(store.availableFavorites).thenReturn(favs);
-    when(vpnStore.isConnected).thenReturn(true);
-    when(displayStore.connectionIP).thenReturn('1.1.1.1');
+    vpnStore.stubToggleAction(ConnectionAction.disconnect);
+
+    await pumpSliver(tester);
+    await tester.tap(find.text('1.1.1.1'));
+    await tester.pumpAndSettle();
+
+    verify(vpnStore.toggleActionFor(location: anyNamed('location'), targetIp: '1.1.1.1'));
+    verify(analytics.logDisconnect(any)).called(1);
+    verifyNever(store.recordConnectClicked(any));
+    verifyNever(store.recordConnectOutcome(any, connectedIp: anyNamed('connectedIp')));
+  });
+
+  testWidgets('a favorite tapped while another connect runs is left alone', (tester) async {
+    final favs = [fav('1.1.1.1')];
+    when(store.favorites).thenReturn(favs);
+    when(store.availableFavorites).thenReturn(favs);
+    vpnStore.stubToggleAction(null);
 
     await pumpSliver(tester);
     await tester.tap(find.text('1.1.1.1'));
     await tester.pumpAndSettle();
 
     verifyNever(store.recordConnectClicked(any));
+    verifyNever(store.setConnectingIp(any));
+    // It would mark the favorite unavailable.
     verifyNever(store.recordConnectOutcome(any, connectedIp: anyNamed('connectedIp')));
   });
 

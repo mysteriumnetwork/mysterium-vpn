@@ -864,21 +864,23 @@ abstract class _VpnStore extends VpnGuard with Store {
 
   // ==================== Connection Management ====================
 
-  /// What [manageConnection] does with this request, unless another action is still running.
-  ConnectionAction toggleActionFor({
+  /// What [manageConnection] does with this request; null while another action runs.
+  ConnectionAction? toggleActionFor({
     VPNLocation? location,
     UserIntent? intent,
     String? targetIp,
     bool refreshIP = false,
-  }) => _connectionDecisionStore.determineToggleAction(
-    currentStatus: _connectionStatus,
-    currentLocation: _vpnConnection?.location,
-    requestedLocation: location,
-    requestedIntent: intent,
-    isRefreshIP: refreshIP,
-    requestedTargetIp: targetIp,
-    currentIp: _vpnConnection?.connectionIP,
-  );
+  }) => _inFlightAction != null
+      ? null
+      : _connectionDecisionStore.determineToggleAction(
+          currentStatus: _connectionStatus,
+          currentLocation: _vpnConnection?.location,
+          requestedLocation: location,
+          requestedIntent: intent,
+          isRefreshIP: refreshIP,
+          requestedTargetIp: targetIp,
+          currentIp: _vpnConnection?.connectionIP,
+        );
 
   /// [source] is where the user started this from; a refresh is always [ConnectSource.ipRefresh].
   @action
@@ -891,15 +893,15 @@ abstract class _VpnStore extends VpnGuard with Store {
     String? targetIp,
     ConnectSource? source,
   }) async {
-    if (_inFlightAction != null) {
-      return;
-    }
     final action = toggleActionFor(
       location: location,
       intent: intent,
       targetIp: targetIp,
       refreshIP: refreshIP,
     );
+    if (action == null) {
+      return;
+    }
     _inFlightAction = action;
     try {
       switch (action) {
@@ -930,6 +932,7 @@ abstract class _VpnStore extends VpnGuard with Store {
   }
 
   /// Puts the live session through a connect, for settings a running tunnel cannot take.
+  /// Logs the tap too, as only it knows what is asked for.
   @action
   Future<void> reconnectSession({required ConnectSource source}) async {
     if (!isConnected || _inFlightAction != null) {
@@ -939,10 +942,12 @@ abstract class _VpnStore extends VpnGuard with Store {
     final intent = _requestedLocation == null && !_refreshIPStore.refreshIPConnection
         ? _userIntentsStore.userIntent
         : null;
+    final location = intent == null ? _sessionRetargetLocation : null;
+    _analyticsStore.logConnect(location, source: source, intent: intent).ignore();
     _inFlightAction = ConnectionAction.reconnect;
     try {
       await _startConnection(
-        location: intent == null ? _sessionRetargetLocation : null,
+        location: location,
         intent: intent,
         targetIp: _sessionTargetIp,
         isSessionRestore: true,

@@ -13,6 +13,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   late MockVpnStore vpnStore;
@@ -21,7 +22,7 @@ void main() {
   late MockAuthSessionStore authSessionStore;
 
   setUp(() {
-    vpnStore = MockVpnStore();
+    vpnStore = MockVpnStore()..stubToggleAction(ConnectionAction.connect);
     refreshIPStore = MockRefreshIPStore();
     dnsStore = MockDNSStore();
     authSessionStore = MockAuthSessionStore();

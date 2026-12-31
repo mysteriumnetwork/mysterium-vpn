@@ -10,11 +10,13 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   testWidgets('its reconnect is logged as started from a banner', (tester) async {
     final vpnStore = MockVpnStore();
     when(vpnStore.isConnected).thenReturn(false);
+    vpnStore.stubToggleAction(ConnectionAction.connect);
 
     await tester.pumpWidget(
       ProviderScope(

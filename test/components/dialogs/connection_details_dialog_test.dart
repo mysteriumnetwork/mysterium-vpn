@@ -17,6 +17,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   const germany = VPNLocation(
@@ -39,7 +40,7 @@ void main() {
   late Duration uptime;
 
   setUp(() {
-    vpnStore = MockVpnStore();
+    vpnStore = MockVpnStore()..stubToggleAction(ConnectionAction.connect);
     connectionDisplayStore = MockConnectionDisplayStore();
     protocolStore = MockVpnProtocolStore();
     analyticsStore = MockAnalyticsStore();

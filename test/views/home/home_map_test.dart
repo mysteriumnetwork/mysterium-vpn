@@ -17,6 +17,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 void main() {
   VPNLocation place(String id, String countryCode, [LatLng? coordinates]) => VPNLocation(
@@ -40,7 +41,7 @@ void main() {
     connecting = false;
     picked = SelectedLocationStore();
 
-    vpnStore = MockVpnStore();
+    vpnStore = MockVpnStore()..stubToggleAction(ConnectionAction.connect);
     when(vpnStore.location).thenAnswer((_) => exit.value);
     when(vpnStore.isConnected).thenAnswer((_) => !connecting);
     when(vpnStore.isLoading).thenAnswer((_) => connecting);

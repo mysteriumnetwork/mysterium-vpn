@@ -23,6 +23,9 @@ useHandleToggleConnection() {
     final analyticsStore = ref.read(analyticsStorePOD);
 
     final action = vpnStore.toggleActionFor(location: location, intent: intent, targetIp: targetIp);
+    if (action == null) {
+      return;
+    }
     if (action == ConnectionAction.disconnect) {
       analyticsStore.logDisconnect(location, intent: intent);
     } else {

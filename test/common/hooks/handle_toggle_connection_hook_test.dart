@@ -15,6 +15,7 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 
 import '../../support/mocks.dart';
 import '../../support/test_localizations.dart';
+import '../../support/vpn_store_stubs.dart';
 
 const _location = VPNLocation(
   id: 'de',
@@ -30,19 +31,11 @@ void main() {
   late MockAnalyticsStore analyticsStore;
   late MockSubscriptionStore subscriptionStore;
 
-  void stubToggleAction(ConnectionAction action) => when(
-    vpnStore.toggleActionFor(
-      location: anyNamed('location'),
-      intent: anyNamed('intent'),
-      targetIp: anyNamed('targetIp'),
-    ),
-  ).thenReturn(action);
-
   setUp(() {
     vpnStore = MockVpnStore();
     analyticsStore = MockAnalyticsStore();
     subscriptionStore = MockSubscriptionStore();
-    stubToggleAction(ConnectionAction.connect);
+    vpnStore.stubToggleAction(ConnectionAction.connect);
     when(subscriptionStore.subscriptionFuture).thenAnswer(
       (_) => ObservableFuture.value(Subscription(active: true, id: 'sub-1', paused: true)),
     );
@@ -303,7 +296,7 @@ void main() {
 
   testWidgets('a switch is logged as a connect, with where it was tapped', (tester) async {
     whenConnect().thenAnswer((_) async {});
-    stubToggleAction(ConnectionAction.reconnect);
+    vpnStore.stubToggleAction(ConnectionAction.reconnect);
 
     await pumpHost(tester);
 
@@ -313,7 +306,7 @@ void main() {
 
   testWidgets('a tap that disconnects is logged as a disconnect', (tester) async {
     whenConnect().thenAnswer((_) async {});
-    stubToggleAction(ConnectionAction.disconnect);
+    vpnStore.stubToggleAction(ConnectionAction.disconnect);
 
     await pumpHost(tester);
 
@@ -321,6 +314,18 @@ void main() {
     verifyNever(
       analyticsStore.logConnect(any, source: anyNamed('source'), intent: anyNamed('intent')),
     );
+  });
+
+  testWidgets('a tap that another connect drops is not logged', (tester) async {
+    whenConnect().thenAnswer((_) async {});
+    vpnStore.stubToggleAction(null);
+
+    await pumpHost(tester);
+
+    verifyNever(
+      analyticsStore.logConnect(any, source: anyNamed('source'), intent: anyNamed('intent')),
+    );
+    verifyNever(analyticsStore.logDisconnect(any, intent: anyNamed('intent')));
   });
 
   testWidgets('the action logged is the one for the IP that was tapped', (tester) async {
