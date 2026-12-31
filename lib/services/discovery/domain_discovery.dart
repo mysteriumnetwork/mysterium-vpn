@@ -45,6 +45,7 @@ class DomainDiscovery {
        resolveTimeout = resolveTimeout ?? const Duration(seconds: 6);
 
   static final cacheKey = StorageKeys.domainDiscovery.name;
+  // For what a user waits on, and for asking again; background checks use the tuned limit.
   static const _timeout = Duration(seconds: 3);
   static const _sources = [
     'https://static-resources-hub.github.io/config.json',
@@ -526,20 +527,23 @@ class DomainDiscovery {
     if (!enabled || !supports(original)) {
       return;
     }
-    // Requests failing over together share one health check.
+    // Requests failing over together share one health check. The removed future is not
+    // returned: it is this very one, which would then wait on itself.
     await (_confirming[original.origin] ??= _check(
       original,
       answered: fallback,
       reason: reason,
-    ).whenComplete(() => _confirming.remove(original.origin)));
+    ).whenComplete(() => unawaited(_confirming.remove(original.origin))));
   }
 
   // Health-checks [original] and records the verdict; [answered] is a fallback seen working.
-  Future<void> _check(Uri original, {Uri? answered, String? reason}) async {
+  // [waiting]: a page failed to load, and its retry waits on the verdict.
+  Future<void> _check(Uri original, {Uri? answered, String? reason, bool waiting = false}) async {
     if (_closed) {
       return;
     }
-    final outcome = await _probe(original);
+    final limit = waiting ? _timeout : _settings.checkTimeout;
+    var outcome = await _probe(original, limit);
     if (_closed) {
       return;
     }
@@ -551,11 +555,23 @@ class DomainDiscovery {
     var fallback = answered;
     if (outcome.kind == _Probe.blocked) {
       await candidatesAfterFailure(original);
-    } else {
+    } else if (fallback == null) {
       // Only a fallback answering tells a block or an outage from a bad link.
-      fallback ??= await _healthyFallback(original);
+      fallback = await _healthyFallback(original, limit);
       if (fallback == null) {
         return;
+      }
+      // Nothing else failed yet, and one slow answer is not a block: ask again. Briefly, as the
+      // fallback has shown the link is awake, and links open the primary until the verdict.
+      if (outcome.kind == _Probe.silent && !waiting) {
+        outcome = await _probe(original);
+        if (_closed) {
+          return;
+        }
+        if (outcome.kind == _Probe.healthy) {
+          await record(original, original, success: true);
+          return;
+        }
       }
     }
     // Our own edge failing is an outage: fail over, but record no block.
@@ -567,9 +583,10 @@ class DomainDiscovery {
     }
   }
 
-  Future<Uri?> _healthyFallback(Uri original) async {
+  Future<Uri?> _healthyFallback(Uri original, Duration limit) async {
     for (final candidate in await candidatesAfterFailure(original)) {
-      if (candidate.host != original.host && (await _probe(candidate)).kind == _Probe.healthy) {
+      if (candidate.host != original.host &&
+          (await _probe(candidate, limit)).kind == _Probe.healthy) {
         return candidate;
       }
     }
@@ -583,7 +600,7 @@ class DomainDiscovery {
     }
     // One failed page load proves little about the primary: a health check decides.
     if (target.host == original.host) {
-      return _check(original);
+      return _check(original, waiting: true);
     }
     await candidatesAfterFailure(original);
     await record(original, target, success: false, reason: 'webview_error');
@@ -667,10 +684,10 @@ class DomainDiscovery {
   ];
 
   // Silent means no answer at all, which alone cannot tell a block from a bad link.
-  Future<({_Probe kind, String reason})> _probe(Uri candidate) async {
+  Future<({_Probe kind, String reason})> _probe(Uri candidate, [Duration limit = _timeout]) async {
     try {
       final response = await _within(
-        _timeout,
+        limit,
         (token) => _client.get<Object?>(
           Uri.https(candidate.host, '/api/v1/healthcheck').toString(),
           options: Options(
