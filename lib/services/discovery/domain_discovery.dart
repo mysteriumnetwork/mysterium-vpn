@@ -27,6 +27,7 @@ class DomainDiscovery {
     DiscoveryVerifier verifier = const DiscoveryVerifier(),
     DateTime Function()? now,
     Duration? resolveTimeout,
+    String Function()? userAgent,
     this.apiHosts = const {},
     this.browserHosts = const {},
   }) : _read = read,
@@ -38,6 +39,7 @@ class DomainDiscovery {
        _report = report,
        _verifier = verifier,
        _now = now ?? DateTime.now,
+       _userAgent = userAgent,
        resolveTimeout = resolveTimeout ?? const Duration(seconds: 6);
 
   static final cacheKey = StorageKeys.domainDiscovery.name;
@@ -65,6 +67,7 @@ class DomainDiscovery {
   final DiscoveryReporter? _report;
   final DiscoveryVerifier _verifier;
   final DateTime Function() _now;
+  final String Function()? _userAgent;
   final _records = <String, _DomainRecord>{};
   final _warmed = <String, DateTime>{};
   final _exhausted = <String>{};
@@ -642,7 +645,12 @@ class DomainDiscovery {
         _timeout,
         (token) => _client.get<Object?>(
           Uri.https(candidate.host, '/api/v1/healthcheck').toString(),
-          options: Options(followRedirects: false, validateStatus: (_) => true),
+          options: Options(
+            // Identify as the app, like every other request to our hosts.
+            headers: {'User-Agent': ?_userAgent?.call()},
+            followRedirects: false,
+            validateStatus: (_) => true,
+          ),
           cancelToken: token,
         ),
       );
