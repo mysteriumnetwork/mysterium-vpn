@@ -148,5 +148,14 @@ void main() {
       // Both blockers are false by default
       expect(store.dnsAddress, '1.1.1.1');
     });
+
+    test('leaves out a picked blocker that the plan does not include', () async {
+      when(mockSubscriptionStore.malwareBlockingAllowed).thenReturn(false);
+      when(mockLocalDBService.malwareContentBlocker()).thenAnswer((_) async => true);
+      await store.getMalwareContentBlocker();
+      expect(store.blockerType, BlockerType.malware);
+      expect(store.appliedBlocker, BlockerType.none);
+      expect(store.dnsAddress, '1.1.1.1');
+    });
   });
 }

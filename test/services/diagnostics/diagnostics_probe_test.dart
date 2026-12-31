@@ -17,7 +17,7 @@ void main() {
 
   NetworkDiagnosticsProbe createProbe({
     MockInfrastructure? api,
-    String apiHost = 'localhost',
+    Future<String> Function()? apiHost,
     List<String> internetHosts = const ['127.0.0.1'],
     int port = 1,
     Duration timeout = const Duration(seconds: 2),
@@ -25,7 +25,7 @@ void main() {
     Future<List<InternetAddress>> Function(String host) resolve = InternetAddress.lookup,
   }) => NetworkDiagnosticsProbe(
     api ?? MockInfrastructure(),
-    apiHost: apiHost,
+    apiHost: apiHost ?? () async => 'localhost',
     internetHosts: internetHosts,
     internetPort: port,
     stunHost: '127.0.0.1',
@@ -103,12 +103,30 @@ void main() {
     });
 
     test('fails when the host has no address', () async {
-      final probe = createProbe(apiHost: 'invalid.invalid');
+      final probe = createProbe(apiHost: () async => 'invalid.invalid');
 
       await expectLater(
         probe.dns(),
         throwsA(anyOf(isA<SocketException>(), isA<TimeoutException>())),
       );
+    });
+
+    test('looks up the host in use at the time', () async {
+      final looked = <String>[];
+      var host = 'api.example';
+      final probe = createProbe(
+        apiHost: () async => host,
+        resolve: (it) async {
+          looked.add(it);
+          return [loopback];
+        },
+      );
+
+      await probe.dns();
+      host = 'backup.example';
+      await probe.dns();
+
+      expect(looked, ['api.example', 'backup.example']);
     });
   });
 

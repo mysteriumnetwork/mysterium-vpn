@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mysterium_vpn/common/enums/enums.dart';
@@ -16,20 +17,31 @@ import 'package:mysterium_vpn_design/mysterium_vpn_design.dart';
 const _iconSize = 20.0;
 
 /// Shows how the app and what it depends on are doing, and hands that over to support.
-class DiagnosticsView extends HookConsumerWidget {
+class DiagnosticsView extends ConsumerStatefulWidget {
   const DiagnosticsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DiagnosticsView> createState() => _DiagnosticsViewState();
+}
+
+class _DiagnosticsViewState extends ConsumerState<DiagnosticsView> {
+  @override
+  void initState() {
+    super.initState();
+    // Again for a new store, as after a logout.
+    ref.listenManual(
+      diagnosticsStorePOD,
+      // After the build: the run changes what this page observes.
+      (_, store) => unawaited(Future.microtask(store.run)),
+      fireImmediately: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final store = ref.watch(diagnosticsStorePOD);
     final theme = Theme.of(context);
     final isDesktop = ScreenType.of(context) >= ScreenType.tablet;
-
-    useEffect(() {
-      // After the build: the run changes what this page observes.
-      Future.microtask(store.run);
-      return null;
-    }, [store]);
 
     return Padding(
       padding: isDesktop

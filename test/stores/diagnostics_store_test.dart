@@ -33,6 +33,7 @@ void main() {
   late MockMQTTService mqtt;
   late MockVpnStore vpnStore;
   late MockVpnProtocolStore protocolStore;
+  late MockDNSStore dnsStore;
   late MockAuthSessionStore authSessionStore;
   late MockSubscriptionStore subscriptionStore;
   late MockPushNotificationsStore pushNotificationsStore;
@@ -79,7 +80,7 @@ void main() {
     when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.connected);
     when(vpnStore.location).thenReturn(_location);
     when(vpnStore.vpnConnection)
-        .thenReturn(VpnConnection(connectionIP: exitIp, location: _location));
+        .thenReturn(VpnConnection(connectionIP: exitIp, location: _location, sessionId: 'a1b2'));
     when(tunnelProbe.probe(exitIp: exitIp, controlIps: anyNamed('controlIps'))).thenAnswer(
       (_) async => TunnelHealthSample(
         tunnelled: tunnelled,
@@ -92,6 +93,28 @@ void main() {
 
   const deadLeg = (elapsed: null, ip: null, error: 'connectionTimeout');
 
+  DiagnosticsStore createStore({bool hasVpnPermission = true}) => DiagnosticsStore(
+    probe: probe,
+    tunnelProbe: tunnelProbe,
+    mqtt: mqtt,
+    vpnStore: vpnStore,
+    protocolStore: protocolStore,
+    dnsStore: dnsStore,
+    authSessionStore: authSessionStore,
+    subscriptionStore: subscriptionStore,
+    pushNotificationsStore: pushNotificationsStore,
+    updateAvailableStore: updateAvailableStore,
+    remoteConfigStore: remoteConfigStore,
+    realIPInfoStore: realIPInfoStore,
+    analyticsStore: analyticsStore,
+    logger: MockTalker(),
+    buildInfo: BuildInfo(buildNumber: 42, buildVersion: '3.0.0'),
+    device: 'Pixel 9, Android 16',
+    hasVpnPermission: hasVpnPermission,
+    connectivity: () async => networks,
+    clock: () => _now,
+  );
+
   DiagnosticFinding? found(DiagnosticCheck check) => store.resultOf(check)?.finding;
 
   setUp(() {
@@ -100,6 +123,7 @@ void main() {
     mqtt = MockMQTTService();
     vpnStore = MockVpnStore();
     protocolStore = MockVpnProtocolStore();
+    dnsStore = MockDNSStore();
     authSessionStore = MockAuthSessionStore();
     subscriptionStore = MockSubscriptionStore();
     pushNotificationsStore = MockPushNotificationsStore();
@@ -124,6 +148,7 @@ void main() {
     when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.disconnected);
     when(vpnStore.isTunnelConfigured()).thenAnswer((_) async => true);
     when(protocolStore.protocol).thenReturn(ProtocolType.wireguard);
+    when(dnsStore.appliedBlocker).thenReturn(BlockerType.none);
     when(authSessionStore.isAuthenticated).thenReturn(true);
     when(subscriptionStore.subscriptionFuture)
         .thenAnswer((_) => ObservableFuture.value(Subscription(active: true)));
@@ -136,25 +161,7 @@ void main() {
     when(realIPInfoStore.info)
         .thenReturn(const IPInfo(ip: _homeIp, country: 'LT', city: 'Vilnius'));
 
-    store = DiagnosticsStore(
-      probe: probe,
-      tunnelProbe: tunnelProbe,
-      mqtt: mqtt,
-      vpnStore: vpnStore,
-      protocolStore: protocolStore,
-      authSessionStore: authSessionStore,
-      subscriptionStore: subscriptionStore,
-      pushNotificationsStore: pushNotificationsStore,
-      updateAvailableStore: updateAvailableStore,
-      remoteConfigStore: remoteConfigStore,
-      realIPInfoStore: realIPInfoStore,
-      analyticsStore: analyticsStore,
-      logger: MockTalker(),
-      buildInfo: BuildInfo(buildNumber: 42, buildVersion: '3.0.0'),
-      device: 'Pixel 9, Android 16',
-      connectivity: () async => networks,
-      clock: () => _now,
-    );
+    store = createStore();
   });
 
   test('passes when everything works, with the VPN off as neither good nor bad', () async {
@@ -300,6 +307,20 @@ void main() {
 
         expect(found(DiagnosticCheck.udp), finding);
         expect(store.status, finding.status);
+      });
+    }
+
+    for (final protocol in ProtocolType.values) {
+      test('a missing UDP reply through a ${protocol.name} tunnel blames no network', () async {
+        connectedWith();
+        when(probe.udp()).thenAnswer((_) async => throw const NoUdpReplyException());
+        when(protocolStore.protocol).thenReturn(protocol);
+
+        await store.run();
+
+        expect(found(DiagnosticCheck.tunnel), DiagnosticFinding.tunnelUp);
+        expect(found(DiagnosticCheck.udp), DiagnosticFinding.notChecked);
+        expect(store.status, DiagnosticStatus.passed);
       });
     }
 
@@ -567,6 +588,16 @@ void main() {
       expect(found(DiagnosticCheck.vpnPermission), DiagnosticFinding.vpnPermissionMissing);
     });
 
+    test('the VPN permission is left out where the system has none', () async {
+      when(vpnStore.isTunnelConfigured()).thenAnswer((_) async => false);
+      store = createStore(hasVpnPermission: false);
+
+      await store.run();
+
+      expect(store.checks, isNot(contains(DiagnosticCheck.vpnPermission)));
+      expect(store.status, DiagnosticStatus.passed);
+    });
+
     test('a check that throws is not checked and does not stop the rest', () async {
       when(vpnStore.isTunnelConfigured()).thenAnswer((_) async => throw Exception('no plugin'));
 
@@ -645,6 +676,7 @@ void main() {
     test('sums up the run in English', () async {
       connectedWith();
       when(probe.udp()).thenAnswer((_) async => throw const NoUdpReplyException());
+      when(dnsStore.appliedBlocker).thenReturn(BlockerType.malware);
 
       await store.run();
 
@@ -656,12 +688,15 @@ device: Pixel 9, Android 16
 network: wifi
 country: LT
 protocol: wireguard
+vpn: connected
 exit: DE
+session: a1b2
+blocker: malware
 api: 0.570
 
 internet: passed (internetUp), 11 ms
 dns: passed (dnsUp), 12 ms
-udp: failed (udpBlocked), no reply
+udp: info (notChecked), no reply
 api: passed (apiUp), 14 ms
 liveUpdates: passed (liveUpdatesUp)
 tunnel: passed (tunnelUp), 80 ms
@@ -671,6 +706,21 @@ subscription: passed (subscriptionActive)
 appVersion: passed (appVersionLatest)
 notifications: passed (notificationsOn)
 clock: passed (clockRight)''');
+    });
+
+    test('tells a VPN that was still connecting from one that is off', () async {
+      when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.connecting);
+      when(probe.api()).thenAnswer((_) async {
+        when(vpnStore.vpnStatus).thenReturn(VpnConnectionStatus.disconnected);
+        throw apiException(answered: false);
+      });
+
+      await store.run();
+
+      final report = store.report();
+      expect(report, contains('\nvpn: connecting\n'));
+      expect(report, contains('\ntunnel: info (tunnelOff)\n'));
+      expect(report, isNot(contains('session: ')));
     });
 
     test('names the reason of a request that got no answer', () async {

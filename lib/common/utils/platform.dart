@@ -44,6 +44,10 @@ bool hapticsSupported() => isMobile() && !isIosAppOnOtherHost();
 /// FCM support, so they keep the no-op notifications repository.
 bool isPushSupported() => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
+/// Platforms where the system asks the user to allow a VPN. On Windows each engine's
+/// `isTunnelConfigured` means something else, none of it a permission.
+bool hasVpnPermission() => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+
 /// Windows takes app updates from GitHub rather than a store.
 bool isWindowsPlatform() => Platform.isWindows;
 

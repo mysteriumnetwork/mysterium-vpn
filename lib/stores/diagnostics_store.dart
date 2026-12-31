@@ -40,6 +40,7 @@ abstract class _DiagnosticsStore with Store {
     required this._mqtt,
     required this._vpnStore,
     required this._protocolStore,
+    required this._dnsStore,
     required this._authSessionStore,
     required this._subscriptionStore,
     required this._pushNotificationsStore,
@@ -50,6 +51,7 @@ abstract class _DiagnosticsStore with Store {
     required this._logger,
     required this._buildInfo,
     required this._device,
+    required this._hasVpnPermission,
     Future<List<ConnectivityResult>> Function()? connectivity,
     DateTime Function()? clock,
   }) : _connectivity = connectivity ?? Connectivity().checkConnectivity,
@@ -60,6 +62,7 @@ abstract class _DiagnosticsStore with Store {
   final MQTTService _mqtt;
   final VpnStore _vpnStore;
   final VpnProtocolStore _protocolStore;
+  final DNSStore _dnsStore;
   final AuthSessionStore _authSessionStore;
   final SubscriptionStore _subscriptionStore;
   final PushNotificationsStore _pushNotificationsStore;
@@ -70,6 +73,7 @@ abstract class _DiagnosticsStore with Store {
   final Talker _logger;
   final BuildInfo _buildInfo;
   final String _device;
+  final bool _hasVpnPermission;
   final Future<List<ConnectivityResult>> Function() _connectivity;
   final DateTime Function() _clock;
 
@@ -105,6 +109,7 @@ abstract class _DiagnosticsStore with Store {
     }
     _isRunning = true;
     _results.clear();
+    final vpnStatus = _vpnStore.vpnStatus;
 
     final internet = _attempt(_probe.internet);
     final udp = _attempt(_probe.udp);
@@ -116,12 +121,12 @@ abstract class _DiagnosticsStore with Store {
     final checks = <DiagnosticCheck, Future<DiagnosticResult?>>{
       DiagnosticCheck.internet: _checkInternet(path, internet),
       DiagnosticCheck.dns: _checkDns(path),
-      DiagnosticCheck.udp: _checkUdp(path, udp),
+      DiagnosticCheck.udp: _checkUdp(path, udp, isTunnelled: tunnel != null),
       DiagnosticCheck.api: _checkApi(path, api),
       if (_remoteConfigStore.mqttExperiment) DiagnosticCheck.liveUpdates: _checkLiveUpdates(path),
       DiagnosticCheck.tunnel: _checkTunnel(path, tunnel),
       DiagnosticCheck.otherVpn: _checkOtherVpn(networks),
-      DiagnosticCheck.vpnPermission: _checkVpnPermission(),
+      if (_hasVpnPermission) DiagnosticCheck.vpnPermission: _checkVpnPermission(),
       DiagnosticCheck.account: _checkAccount(),
       if (_authSessionStore.isAuthenticated) DiagnosticCheck.subscription: _checkSubscription(),
       DiagnosticCheck.appVersion: _checkAppVersion(),
@@ -135,7 +140,7 @@ abstract class _DiagnosticsStore with Store {
     await Future.wait([
       for (final MapEntry(key: check, value: result) in checks.entries) _record(check, result),
     ]);
-    _context = _describeRun(await networks, await api);
+    _context = _describeRun(await networks, await api, vpnStatus);
     _isRunning = false;
     _logCompleted();
   }
@@ -215,12 +220,17 @@ abstract class _DiagnosticsStore with Store {
     return _failed(path, DiagnosticFinding.dnsDown, attempt.error);
   }
 
-  Future<DiagnosticResult> _checkUdp(Future<_Path> path, Future<_Attempt<Duration>> udp) async {
+  Future<DiagnosticResult> _checkUdp(
+    Future<_Path> path,
+    Future<_Attempt<Duration>> udp, {
+    required bool isTunnelled,
+  }) async {
     final attempt = await udp;
     if (attempt.value case final latency?) {
       return _found(DiagnosticFinding.udpUp, latency: latency);
     }
-    if (attempt.error is! NoUdpReplyException) {
+    // Through the tunnel, a missing reply is about the exit and not the user's network.
+    if (isTunnelled || attempt.error is! NoUdpReplyException) {
       return _notChecked(attempt.error);
     }
     return _failed(
@@ -402,6 +412,7 @@ abstract class _DiagnosticsStore with Store {
   Map<String, String> _describeRun(
     _Attempt<List<ConnectivityResult>> networks,
     _Attempt<ApiReply> api,
+    VpnConnectionStatus vpnStatus,
   ) => {
     'time': _clock().toUtc().toIso8601String(),
     'app': '${_buildInfo.buildVersion} (${_buildInfo.buildNumber})',
@@ -409,7 +420,12 @@ abstract class _DiagnosticsStore with Store {
     'network': ?networks.value?.reportLabel,
     'country': ?_realIPInfoStore.info?.country,
     'protocol': _protocolStore.protocol.name,
-    if (_vpnStore.isConnected) 'exit': ?_vpnStore.location?.countryCode,
+    'vpn': vpnStatus.name,
+    if (_vpnStore.isConnected) ...{
+      'exit': ?_vpnStore.location?.countryCode,
+      'session': ?_vpnStore.vpnConnection?.sessionId,
+    },
+    'blocker': _dnsStore.appliedBlocker.name,
     'api': ?api.value?.version,
   };
 

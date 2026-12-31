@@ -494,6 +494,7 @@ final diagnosticsStorePOD = Provider.autoDispose<DiagnosticsStore>(
     mqtt: ref.watch(vpnApiMQTTPOD),
     vpnStore: ref.watch(vpnStorePOD),
     protocolStore: ref.watch(vpnProtocolStorePOD),
+    dnsStore: ref.watch(dnsStorePOD),
     authSessionStore: ref.watch(authSessionStorePOD),
     subscriptionStore: ref.watch(subscriptionStorePOD),
     pushNotificationsStore: ref.watch(pushNotificationsStorePOD),
@@ -504,6 +505,7 @@ final diagnosticsStorePOD = Provider.autoDispose<DiagnosticsStore>(
     logger: ref.watch(loggerPOD),
     buildInfo: Env.buildInfo,
     device: deviceSummary(),
+    hasVpnPermission: hasVpnPermission(),
   ),
 );
 

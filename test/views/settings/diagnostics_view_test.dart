@@ -89,6 +89,21 @@ void main() {
       verify(store.run()).called(1);
     });
 
+    testWidgets('runs the checks of a new store, as after a logout', (tester) async {
+      await openPage(tester);
+      final old = store;
+      clearInteractions(old);
+
+      store = MockDiagnosticsStore();
+      when(store.checks).thenReturn([]);
+      when(store.isRunning).thenReturn(false);
+      when(store.status).thenReturn(DiagnosticStatus.passed);
+      await openPage(tester);
+
+      verify(store.run()).called(1);
+      verifyNever(old.run());
+    });
+
     testWidgets('shows a result with its latency', (tester) async {
       await openPage(tester);
 

@@ -13,7 +13,7 @@ abstract class DiagnosticsProbe {
   /// A TLS handshake that needs neither DNS nor our own servers.
   Future<Duration> internet();
 
-  /// A lookup of the API's host.
+  /// A lookup of the host that API requests go to now.
   Future<Duration> dns();
 
   /// A STUN round trip. A [NoUdpReplyException] means that no reply came, any other
@@ -39,14 +39,16 @@ class NetworkDiagnosticsProbe implements DiagnosticsProbe {
   });
 
   final Infrastructure _api;
-  final String apiHost;
+
+  /// Asked on each run, as a blocked domain is swapped for another one.
+  final Future<String> Function() apiHost;
   final List<String> internetHosts;
   final int internetPort;
   final String stunHost;
   final int stunPort;
   final Duration timeout;
 
-  /// Longer than [timeout]: a blocked domain fails over to another one first.
+  /// For a single attempt: the check neither retries nor moves on to another domain.
   final Duration apiTimeout;
   final int stunAttempts;
   final Duration stunWait;
@@ -95,8 +97,9 @@ class NetworkDiagnosticsProbe implements DiagnosticsProbe {
 
   @override
   Future<Duration> dns() async {
+    final host = await apiHost();
     final watch = Stopwatch()..start();
-    await resolve(apiHost).timeout(timeout);
+    await resolve(host).timeout(timeout);
     return watch.elapsed;
   }
 
