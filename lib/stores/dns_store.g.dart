@@ -44,6 +44,13 @@ mixin _$DNSStore on _DNSStore, Store {
     () => super.hideMalwareContentBlocker,
     name: '_DNSStore.hideMalwareContentBlocker',
   )).value;
+  Computed<BlockerType>? _$appliedBlockerComputed;
+
+  @override
+  BlockerType get appliedBlocker => (_$appliedBlockerComputed ??= Computed<BlockerType>(
+    () => super.appliedBlocker,
+    name: '_DNSStore.appliedBlocker',
+  )).value;
   Computed<String>? _$dnsAddressComputed;
 
   @override
@@ -168,6 +175,7 @@ notSafeContentBlocker: ${notSafeContentBlocker},
 blockerType: ${blockerType},
 hideNotSafeContentBlocker: ${hideNotSafeContentBlocker},
 hideMalwareContentBlocker: ${hideMalwareContentBlocker},
+appliedBlocker: ${appliedBlocker},
 dnsAddress: ${dnsAddress}
     ''';
   }

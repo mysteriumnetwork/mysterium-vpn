@@ -260,6 +260,14 @@ final tunnelHealthProbePOD = Provider<TunnelHealthProbe>((ref) {
   );
 });
 
+final diagnosticsProbePOD = Provider<DiagnosticsProbe>((ref) {
+  final discovery = ref.watch(domainDiscoveryPOD);
+  return NetworkDiagnosticsProbe(
+    ref.watch(vpnApiPOD).getInfrastructure(),
+    apiHost: () async => (await discovery.cachedCandidates(Uri.parse(Env.baseUrl))).first.host,
+  );
+});
+
 /// Dev-only QA tooling. Harmless in production: the endpoints are not mounted
 /// there, so every call returns 404.
 final testTrafficServicePOD = Provider<TestTrafficService>(

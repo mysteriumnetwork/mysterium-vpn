@@ -120,4 +120,19 @@ void main() async {
 
     expect(store.appUpdateAvailable, true);
   });
+
+  for (final (configured, play, known) in [
+    (true, null, true),
+    (false, null, false),
+    (false, UpdateAvailability.unknown, false),
+    (false, UpdateAvailability.updateNotAvailable, true),
+  ]) {
+    test('the latest version is ${known ? 'known' : 'unknown'} with it '
+        '${configured ? 'configured' : 'missing'} and ${play?.name ?? 'nothing'} from Play', () {
+      when(mockRemoteConfigStore.hasLatestStableAppVersion).thenReturn(configured);
+      store.updateAvailabilityFuture = ObservableFuture.value(play);
+
+      expect(store.isLatestVersionKnown, known);
+    });
+  }
 }

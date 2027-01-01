@@ -214,6 +214,9 @@ enum AnalyticsEvent {
   domainFailoverExhausted,
   domainDiscoveryRecovered,
   domainDiscoveryUnavailable,
+  // Lists the checks of one run that found something, by name.
+  diagnosticsCompleted,
+  diagnosticsReportCopied,
   // One per location switch or IP refresh that began on a live tunnel.
   tunnelSwitch;
 

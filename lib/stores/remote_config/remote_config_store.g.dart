@@ -131,6 +131,13 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
     () => super.latestStableAppVersion,
     name: 'RemoteConfigStoreBase.latestStableAppVersion',
   )).value;
+  Computed<bool>? _$hasLatestStableAppVersionComputed;
+
+  @override
+  bool get hasLatestStableAppVersion => (_$hasLatestStableAppVersionComputed ??= Computed<bool>(
+    () => super.hasLatestStableAppVersion,
+    name: 'RemoteConfigStoreBase.hasLatestStableAppVersion',
+  )).value;
   Computed<Set<String>?>? _$cancelSubscriptionReasonKeysComputed;
 
   @override
@@ -216,6 +223,13 @@ mixin _$RemoteConfigStore on RemoteConfigStoreBase, Store {
   bool get switchThroughTunnelEnabled => (_$switchThroughTunnelEnabledComputed ??= Computed<bool>(
     () => super.switchThroughTunnelEnabled,
     name: 'RemoteConfigStoreBase.switchThroughTunnelEnabled',
+  )).value;
+  Computed<bool>? _$diagnosticsEnabledComputed;
+
+  @override
+  bool get diagnosticsEnabled => (_$diagnosticsEnabledComputed ??= Computed<bool>(
+    () => super.diagnosticsEnabled,
+    name: 'RemoteConfigStoreBase.diagnosticsEnabled',
   )).value;
   Computed<int>? _$newsCenterRefreshIntervalMinutesComputed;
 
@@ -455,6 +469,7 @@ hideResetAppSetting: ${hideResetAppSetting},
 browseUnauthenticated: ${browseUnauthenticated},
 shouldCheckUdp: ${shouldCheckUdp},
 latestStableAppVersion: ${latestStableAppVersion},
+hasLatestStableAppVersion: ${hasLatestStableAppVersion},
 cancelSubscriptionReasonKeys: ${cancelSubscriptionReasonKeys},
 pauseSubscriptionEnabled: ${pauseSubscriptionEnabled},
 useStoreVersionChecker: ${useStoreVersionChecker},
@@ -467,6 +482,7 @@ newsCenterEnabled: ${newsCenterEnabled},
 pushNotificationsEnabled: ${pushNotificationsEnabled},
 notifierEnabled: ${notifierEnabled},
 switchThroughTunnelEnabled: ${switchThroughTunnelEnabled},
+diagnosticsEnabled: ${diagnosticsEnabled},
 newsCenterRefreshIntervalMinutes: ${newsCenterRefreshIntervalMinutes},
 tunnelHealthConfig: ${tunnelHealthConfig},
 locationsRefreshButtonEnabled: ${locationsRefreshButtonEnabled},

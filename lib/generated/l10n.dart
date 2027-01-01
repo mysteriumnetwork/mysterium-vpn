@@ -164,6 +164,52 @@ class S {
     'deviceLimitReachedDesc': [],
     'deviceLimitReachedOpenDashboard': [],
     'deviceLimitReachedTitle': [],
+    'diagnosticsAllGood': [],
+    'diagnosticsAllowed': [],
+    'diagnosticsApi': [],
+    'diagnosticsApiError': [],
+    'diagnosticsApiUnreachable': [],
+    'diagnosticsAppSection': [],
+    'diagnosticsAppVersion': [],
+    'diagnosticsAppVersionLatest': ['version'],
+    'diagnosticsAppVersionOutdated': ['version'],
+    'diagnosticsClock': [],
+    'diagnosticsClockRight': [],
+    'diagnosticsClockWrong': [],
+    'diagnosticsContactSupportBtn': [],
+    'diagnosticsCopyReportBtn': [],
+    'diagnosticsDns': [],
+    'diagnosticsDnsDown': [],
+    'diagnosticsInternet': [],
+    'diagnosticsInternetDown': [],
+    'diagnosticsIssuesFound': [],
+    'diagnosticsLatency': ['ms'],
+    'diagnosticsLbl': [],
+    'diagnosticsLiveUpdates': [],
+    'diagnosticsLiveUpdatesDown': [],
+    'diagnosticsNetworkSection': [],
+    'diagnosticsNotChecked': [],
+    'diagnosticsNotificationsOff': [],
+    'diagnosticsOtherVpn': [],
+    'diagnosticsOtherVpnOn': [],
+    'diagnosticsReportCopied': [],
+    'diagnosticsReportNote': [],
+    'diagnosticsRunAgainBtn': [],
+    'diagnosticsRunning': [],
+    'diagnosticsSignedIn': [],
+    'diagnosticsSignedOut': [],
+    'diagnosticsSubscriptionActive': [],
+    'diagnosticsTunnel': [],
+    'diagnosticsTunnelBypassed': [],
+    'diagnosticsTunnelNoTraffic': [],
+    'diagnosticsTunnelOff': [],
+    'diagnosticsUdp': [],
+    'diagnosticsUdpBlocked': [],
+    'diagnosticsUdpBlockedUnused': [],
+    'diagnosticsVpnPermission': [],
+    'diagnosticsVpnPermissionMissing': [],
+    'diagnosticsVpnSection': [],
+    'diagnosticsWorking': [],
     'disconnect': [],
     'disconnected': [],
     'disconnecting': [],
@@ -1354,6 +1400,331 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Everything looks good`
+  String get diagnosticsAllGood {
+    return Intl.message('Everything looks good', name: 'diagnosticsAllGood', desc: '', args: []);
+  }
+
+  /// `Allowed`
+  String get diagnosticsAllowed {
+    return Intl.message('Allowed', name: 'diagnosticsAllowed', desc: '', args: []);
+  }
+
+  /// `Mysterium VPN service`
+  String get diagnosticsApi {
+    return Intl.message('Mysterium VPN service', name: 'diagnosticsApi', desc: '', args: []);
+  }
+
+  /// `Answered with an error. Try again later.`
+  String get diagnosticsApiError {
+    return Intl.message(
+      'Answered with an error. Try again later.',
+      name: 'diagnosticsApiError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can't be reached. Try again later or on another network.`
+  String get diagnosticsApiUnreachable {
+    return Intl.message(
+      'Can\'t be reached. Try again later or on another network.',
+      name: 'diagnosticsApiUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App and account`
+  String get diagnosticsAppSection {
+    return Intl.message('App and account', name: 'diagnosticsAppSection', desc: '', args: []);
+  }
+
+  /// `App version`
+  String get diagnosticsAppVersion {
+    return Intl.message('App version', name: 'diagnosticsAppVersion', desc: '', args: []);
+  }
+
+  /// `{version} is up to date`
+  String diagnosticsAppVersionLatest(String version) {
+    return Intl.message(
+      '$version is up to date',
+      name: 'diagnosticsAppVersionLatest',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `{version} is installed, a newer one is available`
+  String diagnosticsAppVersionOutdated(String version) {
+    return Intl.message(
+      '$version is installed, a newer one is available',
+      name: 'diagnosticsAppVersionOutdated',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Date and time`
+  String get diagnosticsClock {
+    return Intl.message('Date and time', name: 'diagnosticsClock', desc: '', args: []);
+  }
+
+  /// `Correct`
+  String get diagnosticsClockRight {
+    return Intl.message('Correct', name: 'diagnosticsClockRight', desc: '', args: []);
+  }
+
+  /// `Your device's clock is wrong. Turn on automatic date and time.`
+  String get diagnosticsClockWrong {
+    return Intl.message(
+      'Your device\'s clock is wrong. Turn on automatic date and time.',
+      name: 'diagnosticsClockWrong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Contact support`
+  String get diagnosticsContactSupportBtn {
+    return Intl.message(
+      'Contact support',
+      name: 'diagnosticsContactSupportBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy report`
+  String get diagnosticsCopyReportBtn {
+    return Intl.message('Copy report', name: 'diagnosticsCopyReportBtn', desc: '', args: []);
+  }
+
+  /// `Domain lookup (DNS)`
+  String get diagnosticsDns {
+    return Intl.message('Domain lookup (DNS)', name: 'diagnosticsDns', desc: '', args: []);
+  }
+
+  /// `Can't look up our address. Try another network or DNS server.`
+  String get diagnosticsDnsDown {
+    return Intl.message(
+      'Can\'t look up our address. Try another network or DNS server.',
+      name: 'diagnosticsDnsDown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Internet connection`
+  String get diagnosticsInternet {
+    return Intl.message('Internet connection', name: 'diagnosticsInternet', desc: '', args: []);
+  }
+
+  /// `No connection. Check your Wi-Fi or mobile data.`
+  String get diagnosticsInternetDown {
+    return Intl.message(
+      'No connection. Check your Wi-Fi or mobile data.',
+      name: 'diagnosticsInternetDown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some things need your attention`
+  String get diagnosticsIssuesFound {
+    return Intl.message(
+      'Some things need your attention',
+      name: 'diagnosticsIssuesFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{ms} ms`
+  String diagnosticsLatency(int ms) {
+    return Intl.message('$ms ms', name: 'diagnosticsLatency', desc: '', args: [ms]);
+  }
+
+  /// `Diagnostics`
+  String get diagnosticsLbl {
+    return Intl.message('Diagnostics', name: 'diagnosticsLbl', desc: '', args: []);
+  }
+
+  /// `Live updates`
+  String get diagnosticsLiveUpdates {
+    return Intl.message('Live updates', name: 'diagnosticsLiveUpdates', desc: '', args: []);
+  }
+
+  /// `Not connected. The app still works, but changes may show up late.`
+  String get diagnosticsLiveUpdatesDown {
+    return Intl.message(
+      'Not connected. The app still works, but changes may show up late.',
+      name: 'diagnosticsLiveUpdatesDown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network`
+  String get diagnosticsNetworkSection {
+    return Intl.message('Network', name: 'diagnosticsNetworkSection', desc: '', args: []);
+  }
+
+  /// `Couldn't check`
+  String get diagnosticsNotChecked {
+    return Intl.message('Couldn\'t check', name: 'diagnosticsNotChecked', desc: '', args: []);
+  }
+
+  /// `Turned off in your system settings`
+  String get diagnosticsNotificationsOff {
+    return Intl.message(
+      'Turned off in your system settings',
+      name: 'diagnosticsNotificationsOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other VPN apps`
+  String get diagnosticsOtherVpn {
+    return Intl.message('Other VPN apps', name: 'diagnosticsOtherVpn', desc: '', args: []);
+  }
+
+  /// `Another VPN seems to be on. Turn it off before you connect.`
+  String get diagnosticsOtherVpnOn {
+    return Intl.message(
+      'Another VPN seems to be on. Turn it off before you connect.',
+      name: 'diagnosticsOtherVpnOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Report copied. Paste it into your message to support.`
+  String get diagnosticsReportCopied {
+    return Intl.message(
+      'Report copied. Paste it into your message to support.',
+      name: 'diagnosticsReportCopied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your IP address and email are not in the report.`
+  String get diagnosticsReportNote {
+    return Intl.message(
+      'Your IP address and email are not in the report.',
+      name: 'diagnosticsReportNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Run again`
+  String get diagnosticsRunAgainBtn {
+    return Intl.message('Run again', name: 'diagnosticsRunAgainBtn', desc: '', args: []);
+  }
+
+  /// `Checking…`
+  String get diagnosticsRunning {
+    return Intl.message('Checking…', name: 'diagnosticsRunning', desc: '', args: []);
+  }
+
+  /// `Signed in`
+  String get diagnosticsSignedIn {
+    return Intl.message('Signed in', name: 'diagnosticsSignedIn', desc: '', args: []);
+  }
+
+  /// `Not signed in`
+  String get diagnosticsSignedOut {
+    return Intl.message('Not signed in', name: 'diagnosticsSignedOut', desc: '', args: []);
+  }
+
+  /// `Active`
+  String get diagnosticsSubscriptionActive {
+    return Intl.message('Active', name: 'diagnosticsSubscriptionActive', desc: '', args: []);
+  }
+
+  /// `VPN connection`
+  String get diagnosticsTunnel {
+    return Intl.message('VPN connection', name: 'diagnosticsTunnel', desc: '', args: []);
+  }
+
+  /// `Some traffic may be going outside the VPN. Disconnect and connect again.`
+  String get diagnosticsTunnelBypassed {
+    return Intl.message(
+      'Some traffic may be going outside the VPN. Disconnect and connect again.',
+      name: 'diagnosticsTunnelBypassed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected, but no traffic gets through. Refresh your IP or choose another location.`
+  String get diagnosticsTunnelNoTraffic {
+    return Intl.message(
+      'Connected, but no traffic gets through. Refresh your IP or choose another location.',
+      name: 'diagnosticsTunnelNoTraffic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not connected`
+  String get diagnosticsTunnelOff {
+    return Intl.message('Not connected', name: 'diagnosticsTunnelOff', desc: '', args: []);
+  }
+
+  /// `UDP traffic`
+  String get diagnosticsUdp {
+    return Intl.message('UDP traffic', name: 'diagnosticsUdp', desc: '', args: []);
+  }
+
+  /// `No reply over UDP. WireGuard needs it, so try another protocol or network.`
+  String get diagnosticsUdpBlocked {
+    return Intl.message(
+      'No reply over UDP. WireGuard needs it, so try another protocol or network.',
+      name: 'diagnosticsUdpBlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No reply over UDP. Your current protocol works without it.`
+  String get diagnosticsUdpBlockedUnused {
+    return Intl.message(
+      'No reply over UDP. Your current protocol works without it.',
+      name: 'diagnosticsUdpBlockedUnused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN permission`
+  String get diagnosticsVpnPermission {
+    return Intl.message('VPN permission', name: 'diagnosticsVpnPermission', desc: '', args: []);
+  }
+
+  /// `Missing. Press Connect and accept the system's request.`
+  String get diagnosticsVpnPermissionMissing {
+    return Intl.message(
+      'Missing. Press Connect and accept the system\'s request.',
+      name: 'diagnosticsVpnPermissionMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN`
+  String get diagnosticsVpnSection {
+    return Intl.message('VPN', name: 'diagnosticsVpnSection', desc: '', args: []);
+  }
+
+  /// `Working`
+  String get diagnosticsWorking {
+    return Intl.message('Working', name: 'diagnosticsWorking', desc: '', args: []);
   }
 
   /// `Disconnect`

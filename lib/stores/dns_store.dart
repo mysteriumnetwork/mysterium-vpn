@@ -78,16 +78,25 @@ abstract class _DNSStore with Store {
   bool get hideMalwareContentBlocker =>
       _remoteConfigStore.hideMalwareBlocker || !_subscriptionStore.malwareBlockingAllowed;
 
+  /// The one the tunnel's DNS server applies. Unlike [blockerType] it leaves out a picked
+  /// one that is not available, as on a plan without it.
   @computed
-  String get dnsAddress {
-    var replaceDNS = _defaultDNSAddress;
+  BlockerType get appliedBlocker {
     if (!hideNotSafeContentBlocker && notSafeContentBlocker) {
-      replaceDNS = _remoteConfigStore.notSafeContentBlockerDnsAddress;
-    } else if (!hideMalwareContentBlocker && malwareContentBlocker) {
-      replaceDNS = _remoteConfigStore.malwareBlockerDnsAddress;
+      return BlockerType.nsfwAndMalware;
     }
-    return replaceDNS;
+    if (!hideMalwareContentBlocker && malwareContentBlocker) {
+      return BlockerType.malware;
+    }
+    return BlockerType.none;
   }
+
+  @computed
+  String get dnsAddress => switch (appliedBlocker) {
+    BlockerType.nsfwAndMalware => _remoteConfigStore.notSafeContentBlockerDnsAddress,
+    BlockerType.malware => _remoteConfigStore.malwareBlockerDnsAddress,
+    BlockerType.none => _defaultDNSAddress,
+  };
 
   @action
   Future<bool> getMalwareContentBlocker() =>

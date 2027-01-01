@@ -359,6 +359,29 @@ void main() {
     });
   });
 
+  group('RemoteConfigStore.diagnosticsEnabled', () {
+    test('returns the config value when present', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'diagnosticsEnabled': true});
+      store = createStore();
+      await store.configFuture;
+      expect(store.diagnosticsEnabled, isTrue);
+    });
+
+    test('defaults to false when not in config', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {});
+      store = createStore();
+      await store.configFuture;
+      expect(store.diagnosticsEnabled, isFalse);
+    });
+
+    test('defaults to false when value has the wrong type', () async {
+      when(client.getAllValues()).thenAnswer((_) async => {'diagnosticsEnabled': 'yes'});
+      store = createStore();
+      await store.configFuture;
+      expect(store.diagnosticsEnabled, isFalse);
+    });
+  });
+
   group('RemoteConfigStore.newsCenterRefreshIntervalMinutes', () {
     test('returns the config value when present (0 disables auto-refresh)', () async {
       when(client.getAllValues()).thenAnswer((_) async => {'newsCenterRefreshIntervalMinutes': 0});
@@ -1323,6 +1346,27 @@ void main() {
         expect(rejected, unset);
         verify(logger.warning(argThat(contains(key)))).called(1);
       });
+    }
+
+    for (final (value, configured) in [
+      ('3.1.0', true),
+      (' v3.1.0-dev ', true),
+      (null, false),
+      ('  ', false),
+      ('latest', false),
+      ('3.', false),
+      (3, false),
+    ]) {
+      test(
+        'latestStableAppVersion is${configured ? '' : ' not'} configured with "$value"',
+        () async {
+          final store = await storeWith({
+            'latestStableAppVersion': ?value,
+            'showUserIntents': true,
+          });
+          expect(store.hasLatestStableAppVersion, configured);
+        },
+      );
     }
 
     test('logs a rejected value once however often it is read', () async {

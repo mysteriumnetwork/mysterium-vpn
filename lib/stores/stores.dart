@@ -8,6 +8,7 @@ export 'connection_decision_store.dart';
 export 'connection_display_store.dart';
 export 'connections_limit_store.dart';
 export 'device_id_store.dart';
+export 'diagnostics_store.dart';
 export 'dns_store.dart';
 export 'favorite_ips_store.dart';
 export 'haptics_store.dart';

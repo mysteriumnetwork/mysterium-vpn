@@ -57,74 +57,80 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(couponCode) => "تم نسخ ${couponCode} إلى الحافظة!";
 
-  static String m15(email) => "أرسلنا بريدًا إلكترونيًا إلى ${email}";
+  static String m15(version) => "${version} هو أحدث إصدار";
 
-  static String m16(email) => "قد يكون لديك بالفعل اشتراك مدفوع باستخدام “${email}”";
+  static String m16(version) => "الإصدار ${version} مثبّت، ويتوفر إصدار أحدث";
 
-  static String m17(count, price) =>
+  static String m17(ms) => "${ms} مللي ثانية";
+
+  static String m18(email) => "أرسلنا بريدًا إلكترونيًا إلى ${email}";
+
+  static String m19(email) => "قد يكون لديك بالفعل اشتراك مدفوع باستخدام “${email}”";
+
+  static String m20(count, price) =>
       "${Intl.plural(count, zero: 'مدّد خطتك ${count} يوم مقابل ${price}', one: 'مدّد خطتك يومًا واحدًا مقابل ${price}', two: 'مدّد خطتك يومين مقابل ${price}', few: 'مدّد خطتك ${count} أيام مقابل ${price}', many: 'مدّد خطتك ${count} يومًا مقابل ${price}', other: 'مدّد خطتك ${count} يوم مقابل ${price}')}";
 
-  static String m18(errorCode) => "فشل الاتصال. يُرجى المحاولة مرة أخرى [الخطأ: ${errorCode}]";
+  static String m21(errorCode) => "فشل الاتصال. يُرجى المحاولة مرة أخرى [الخطأ: ${errorCode}]";
 
-  static String m19(plan) => "احصل على ${plan}";
+  static String m22(plan) => "احصل على ${plan}";
 
-  static String m20(plan) => "احصل على خطة اشتراك ${plan}";
+  static String m23(plan) => "احصل على خطة اشتراك ${plan}";
 
-  static String m21(count) => "${count} :مجموعة IP";
+  static String m24(count) => "${count} :مجموعة IP";
 
-  static String m22(location) =>
+  static String m25(location) =>
       "لا تتوفر عناوين IP بديلة في ${location}. اختر دولة أو مدينة أخرى للحصول على عنوان IP مختلف في المرة القادمة.";
 
-  static String m23(location) =>
+  static String m26(location) =>
       "لا تتوفر عناوين IP بديلة في ${location}. اختر دولة أخرى للحصول على عنوان IP مختلف في المرة القادمة.";
 
-  static String m24(time) =>
+  static String m27(time) =>
       "لقد بلغت الحد الأقصى لتحديث IP. يمكنك طلب عنوان IP جديد مرة أخرى بعد ${time}.";
 
-  static String m25(count) =>
+  static String m28(count) =>
       "${Intl.plural(count, zero: '${count} مدينة', one: 'مدينة واحدة', two: 'مدينتان', few: '${count} مدن', many: '${count} مدينة', other: '${count} مدينة')}";
 
-  static String m26(count) =>
+  static String m29(count) =>
       "${Intl.plural(count, zero: '${count} IP', one: 'IP واحد', two: 'عنوانا IP', few: '${count} عناوين IP', many: '${count} عنوان IP', other: '${count} IP')}";
 
-  static String m27(count) =>
+  static String m30(count) =>
       "${Intl.plural(count, zero: '${count} ولاية', one: 'ولاية واحدة', two: 'ولايتان', few: '${count} ولايات', many: '${count} ولاية', other: '${count} ولاية')}";
 
-  static String m28(location) => "${location} غير متاح";
+  static String m31(location) => "${location} غير متاح";
 
-  static String m29(location) => "تعذّر تحديث ${location}";
+  static String m32(location) => "تعذّر تحديث ${location}";
 
-  static String m30(location) => "تم تحديث ${location}";
+  static String m33(location) => "تم تحديث ${location}";
 
-  static String m31(date) => "الفوترة التالية: ${date}";
+  static String m34(date) => "الفوترة التالية: ${date}";
 
-  static String m32(count) =>
+  static String m35(count) =>
       "${Intl.plural(count, zero: 'إيقاف مؤقت لمدة ${count} شهر', one: 'إيقاف مؤقت لمدة شهر', two: 'إيقاف مؤقت لمدة شهرين', few: 'إيقاف مؤقت لمدة ${count} أشهر', many: 'إيقاف مؤقت لمدة ${count} شهرًا', other: 'إيقاف مؤقت لمدة ${count} شهر')}";
 
-  static String m33(date) => "متوقف مؤقتًا حتى ${date}";
+  static String m36(date) => "متوقف مؤقتًا حتى ${date}";
 
-  static String m34(time) => "تحديث بعد ${time}";
+  static String m37(time) => "تحديث بعد ${time}";
 
-  static String m35(location) => "تحديث ${location}";
+  static String m38(location) => "تحديث ${location}";
 
-  static String m36(date) => "يتجدد في ${date}";
+  static String m39(date) => "يتجدد في ${date}";
 
-  static String m37(date) => "يُستأنف في ${date}";
+  static String m40(date) => "يُستأنف في ${date}";
 
-  static String m38(count) =>
+  static String m41(count) =>
       "${Intl.plural(count, zero: 'إعادة الإرسال', one: 'إعادة الإرسال', two: 'إعادة الإرسال', few: 'إعادة الإرسال (${count})', many: 'إعادة الإرسال (${count})', other: 'إعادة الإرسال (${count})')}";
 
-  static String m39(percent) => "وفّر ${percent}%";
+  static String m42(percent) => "وفّر ${percent}%";
 
-  static String m40(percent, planId) => "وفّر ${percent}% مع خطة ${planId}";
+  static String m43(percent, planId) => "وفّر ${percent}% مع خطة ${planId}";
 
-  static String m41(plan) => "الترقية إلى ${plan}";
+  static String m44(plan) => "الترقية إلى ${plan}";
 
-  static String m42(plan) => "الترقية إلى خطة ${plan}";
+  static String m45(plan) => "الترقية إلى خطة ${plan}";
 
-  static String m43(location) => "التبديل إلى ${location}";
+  static String m46(location) => "التبديل إلى ${location}";
 
-  static String m44(word) => "اكتب ${word}";
+  static String m47(word) => "اكتب ${word}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -271,6 +277,80 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "deviceLimitReachedOpenDashboard": MessageLookupByLibrary.simpleMessage("فتح لوحة التحكم"),
     "deviceLimitReachedTitle": MessageLookupByLibrary.simpleMessage("تم بلوغ حد الأجهزة"),
+    "diagnosticsAllGood": MessageLookupByLibrary.simpleMessage("كل شيء على ما يرام"),
+    "diagnosticsAllowed": MessageLookupByLibrary.simpleMessage("مسموح"),
+    "diagnosticsApi": MessageLookupByLibrary.simpleMessage("خدمة Mysterium VPN"),
+    "diagnosticsApiError": MessageLookupByLibrary.simpleMessage(
+      "استجابت بخطأ. حاول مرة أخرى لاحقًا.",
+    ),
+    "diagnosticsApiUnreachable": MessageLookupByLibrary.simpleMessage(
+      "يتعذّر الوصول إليها. حاول لاحقًا أو عبر شبكة أخرى.",
+    ),
+    "diagnosticsAppSection": MessageLookupByLibrary.simpleMessage("التطبيق والحساب"),
+    "diagnosticsAppVersion": MessageLookupByLibrary.simpleMessage("إصدار التطبيق"),
+    "diagnosticsAppVersionLatest": m15,
+    "diagnosticsAppVersionOutdated": m16,
+    "diagnosticsClock": MessageLookupByLibrary.simpleMessage("التاريخ والوقت"),
+    "diagnosticsClockRight": MessageLookupByLibrary.simpleMessage("صحيح"),
+    "diagnosticsClockWrong": MessageLookupByLibrary.simpleMessage(
+      "ساعة جهازك غير صحيحة. فعّل التاريخ والوقت التلقائيين.",
+    ),
+    "diagnosticsContactSupportBtn": MessageLookupByLibrary.simpleMessage("تواصل مع الدعم"),
+    "diagnosticsCopyReportBtn": MessageLookupByLibrary.simpleMessage("نسخ التقرير"),
+    "diagnosticsDns": MessageLookupByLibrary.simpleMessage("البحث عن النطاقات (DNS)"),
+    "diagnosticsDnsDown": MessageLookupByLibrary.simpleMessage(
+      "تعذّر العثور على عنواننا. جرّب شبكة أخرى أو خادم DNS آخر.",
+    ),
+    "diagnosticsInternet": MessageLookupByLibrary.simpleMessage("الاتصال بالإنترنت"),
+    "diagnosticsInternetDown": MessageLookupByLibrary.simpleMessage(
+      "لا يوجد اتصال. تحقق من Wi-Fi أو بيانات الهاتف.",
+    ),
+    "diagnosticsIssuesFound": MessageLookupByLibrary.simpleMessage("بعض الأمور تحتاج إلى انتباهك"),
+    "diagnosticsLatency": m17,
+    "diagnosticsLbl": MessageLookupByLibrary.simpleMessage("التشخيص"),
+    "diagnosticsLiveUpdates": MessageLookupByLibrary.simpleMessage("التحديثات المباشرة"),
+    "diagnosticsLiveUpdatesDown": MessageLookupByLibrary.simpleMessage(
+      "غير متصلة. لا يزال التطبيق يعمل، لكن قد تظهر التغييرات متأخرة.",
+    ),
+    "diagnosticsNetworkSection": MessageLookupByLibrary.simpleMessage("الشبكة"),
+    "diagnosticsNotChecked": MessageLookupByLibrary.simpleMessage("تعذّر الفحص"),
+    "diagnosticsNotificationsOff": MessageLookupByLibrary.simpleMessage("متوقفة في إعدادات النظام"),
+    "diagnosticsOtherVpn": MessageLookupByLibrary.simpleMessage("تطبيقات VPN أخرى"),
+    "diagnosticsOtherVpnOn": MessageLookupByLibrary.simpleMessage(
+      "يبدو أن هناك VPN آخر قيد التشغيل. أوقفه قبل الاتصال.",
+    ),
+    "diagnosticsReportCopied": MessageLookupByLibrary.simpleMessage(
+      "تم نسخ التقرير. الصقه في رسالتك إلى الدعم.",
+    ),
+    "diagnosticsReportNote": MessageLookupByLibrary.simpleMessage(
+      "لا يتضمن التقرير عنوان IP أو بريدك الإلكتروني.",
+    ),
+    "diagnosticsRunAgainBtn": MessageLookupByLibrary.simpleMessage("إعادة الفحص"),
+    "diagnosticsRunning": MessageLookupByLibrary.simpleMessage("جارٍ الفحص…"),
+    "diagnosticsSignedIn": MessageLookupByLibrary.simpleMessage("تم تسجيل الدخول"),
+    "diagnosticsSignedOut": MessageLookupByLibrary.simpleMessage("لم يتم تسجيل الدخول"),
+    "diagnosticsSubscriptionActive": MessageLookupByLibrary.simpleMessage("نشط"),
+    "diagnosticsTunnel": MessageLookupByLibrary.simpleMessage("اتصال VPN"),
+    "diagnosticsTunnelBypassed": MessageLookupByLibrary.simpleMessage(
+      "قد يمر بعض البيانات خارج VPN. اقطع الاتصال ثم اتصل من جديد.",
+    ),
+    "diagnosticsTunnelNoTraffic": MessageLookupByLibrary.simpleMessage(
+      "متصل، لكن لا تمر أي بيانات. حدّث عنوان IP أو اختر موقعًا آخر.",
+    ),
+    "diagnosticsTunnelOff": MessageLookupByLibrary.simpleMessage("غير متصل"),
+    "diagnosticsUdp": MessageLookupByLibrary.simpleMessage("حركة بيانات UDP"),
+    "diagnosticsUdpBlocked": MessageLookupByLibrary.simpleMessage(
+      "لا يوجد رد عبر UDP. يحتاج WireGuard إليه، لذا جرّب بروتوكولًا آخر أو شبكة أخرى.",
+    ),
+    "diagnosticsUdpBlockedUnused": MessageLookupByLibrary.simpleMessage(
+      "لا يوجد رد عبر UDP. بروتوكولك الحالي يعمل بدونه.",
+    ),
+    "diagnosticsVpnPermission": MessageLookupByLibrary.simpleMessage("إذن VPN"),
+    "diagnosticsVpnPermissionMissing": MessageLookupByLibrary.simpleMessage(
+      "غير ممنوح. اضغط على \"اتصال\" واقبل طلب النظام.",
+    ),
+    "diagnosticsVpnSection": MessageLookupByLibrary.simpleMessage("VPN"),
+    "diagnosticsWorking": MessageLookupByLibrary.simpleMessage("يعمل"),
     "disconnect": MessageLookupByLibrary.simpleMessage("قطع الاتصال"),
     "disconnected": MessageLookupByLibrary.simpleMessage("غير متصل"),
     "disconnecting": MessageLookupByLibrary.simpleMessage("جارٍ قطع الاتصال"),
@@ -284,15 +364,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "emailIsNotValid": MessageLookupByLibrary.simpleMessage("عنوان البريد الإلكتروني غير صالح"),
     "emailIsRequired": MessageLookupByLibrary.simpleMessage("عنوان البريد الإلكتروني مطلوب"),
     "emailNotificationsSetting": MessageLookupByLibrary.simpleMessage("إشعارات البريد الإلكتروني"),
-    "emailSentTo": m15,
+    "emailSentTo": m18,
     "en": MessageLookupByLibrary.simpleMessage("الإنجليزية"),
     "es": MessageLookupByLibrary.simpleMessage("الإسبانية"),
-    "existingSubscriptionDesc": m16,
+    "existingSubscriptionDesc": m19,
     "existingSubscriptionTitle": MessageLookupByLibrary.simpleMessage(
       "يمكنك تسجيل الخروج والمحاولة ببريدك الإلكتروني أو تجاهل هذا التحذير",
     ),
-    "extendPlanOffer": m17,
-    "failedToConnectError": m18,
+    "extendPlanOffer": m20,
+    "failedToConnectError": m21,
     "failedToSubmitFeedback": MessageLookupByLibrary.simpleMessage(
       "فشل إرسال الملاحظات. يُرجى المحاولة مرة أخرى.",
     ),
@@ -346,8 +426,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "getSubscriptionModalDesc": MessageLookupByLibrary.simpleMessage(
       "أمّن اتصالك واستمتع بتصفح خاص فورًا",
     ),
-    "getSubscriptionModalTitle": m19,
-    "getSubscriptionPlanBtn": m20,
+    "getSubscriptionModalTitle": m22,
+    "getSubscriptionPlanBtn": m23,
     "gettingIPAddress": MessageLookupByLibrary.simpleMessage("جارٍ الحصول على عنوان IP..."),
     "goBackButton": MessageLookupByLibrary.simpleMessage("رجوع"),
     "goToLoginBtn": MessageLookupByLibrary.simpleMessage("الانتقال إلى تسجيل الدخول"),
@@ -369,10 +449,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipAddressLbl": MessageLookupByLibrary.simpleMessage("عنوان IP"),
     "ipDetails": MessageLookupByLibrary.simpleMessage("تفاصيل IP"),
     "ipPool": MessageLookupByLibrary.simpleMessage("مجموعة IP"),
-    "ipPoolLabel": m21,
-    "ipRefreshExhaustedCity": m22,
-    "ipRefreshExhaustedCountry": m23,
-    "ipRefreshLimitReached": m24,
+    "ipPoolLabel": m24,
+    "ipRefreshExhaustedCity": m25,
+    "ipRefreshExhaustedCountry": m26,
+    "ipRefreshLimitReached": m27,
     "ipType": MessageLookupByLibrary.simpleMessage("نوع IP"),
     "ipTypeDataCenter": MessageLookupByLibrary.simpleMessage("عناوين IP لمراكز البيانات"),
     "ipTypeDataCenterDisclaimer": MessageLookupByLibrary.simpleMessage(
@@ -405,17 +485,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "تنتهي صلاحية الرابط خلال 30 دقيقة ويمكن استخدامه مرة واحدة فقط.",
     ),
     "location": MessageLookupByLibrary.simpleMessage("الموقع"),
-    "locationItemCityCount": m25,
-    "locationItemNodeCount": m26,
-    "locationItemStatesCount": m27,
+    "locationItemCityCount": m28,
+    "locationItemNodeCount": m29,
+    "locationItemStatesCount": m30,
     "locationLbl": MessageLookupByLibrary.simpleMessage("الموقع"),
     "locationUnavailableAction": MessageLookupByLibrary.simpleMessage("الاتصال بأقرب عنوان IP"),
     "locationUnavailableSubtitle": MessageLookupByLibrary.simpleMessage(
       "اتصل بأقرب عنوان IP — أو اختره يدويًا",
     ),
-    "locationUnavailableTitle": m28,
-    "locationsUpdateFailed": m29,
-    "locationsUpdated": m30,
+    "locationUnavailableTitle": m31,
+    "locationsUpdateFailed": m32,
+    "locationsUpdated": m33,
     "loginSessionExpired": MessageLookupByLibrary.simpleMessage(
       "انتهت صلاحية جلستك. يُرجى تسجيل الدخول مرة أخرى.",
     ),
@@ -445,7 +525,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "navLocations": MessageLookupByLibrary.simpleMessage("المواقع"),
     "navMap": MessageLookupByLibrary.simpleMessage("الخريطة"),
     "navProducts": MessageLookupByLibrary.simpleMessage("المنتجات"),
-    "nextBilling": m31,
+    "nextBilling": m34,
     "nextBillingDateLbl": MessageLookupByLibrary.simpleMessage("تاريخ الفوترة التالي:"),
     "no": MessageLookupByLibrary.simpleMessage("لا"),
     "noActiveSubsDesc": MessageLookupByLibrary.simpleMessage("ليس لديك اشتراك نشط"),
@@ -485,7 +565,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pauseDurationRequiredError": MessageLookupByLibrary.simpleMessage(
       "يرجى اختيار مدة الإيقاف المؤقت.",
     ),
-    "pauseForMonths": m32,
+    "pauseForMonths": m35,
     "pauseSubscriptionBtn": MessageLookupByLibrary.simpleMessage("إيقاف الاشتراك مؤقتًا"),
     "pauseSubscriptionFailed": MessageLookupByLibrary.simpleMessage(
       "تعذّر إيقاف اشتراكك مؤقتًا. يُرجى المحاولة مرة أخرى.",
@@ -494,7 +574,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "يمكنك إيقاف خطتك مؤقتًا مرة واحدة لكل دورة فوترة.",
     ),
     "paused": MessageLookupByLibrary.simpleMessage("متوقف مؤقتًا"),
-    "pausedUntil": m33,
+    "pausedUntil": m36,
     "pendingTransactionMessage": MessageLookupByLibrary.simpleMessage(
       "لديك بالفعل عملية دفع جارية. يُرجى إكمالها قبل بدء عملية جديدة.",
     ),
@@ -587,9 +667,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "refresh": MessageLookupByLibrary.simpleMessage("تحديث"),
     "refreshIP": MessageLookupByLibrary.simpleMessage("تحديث IP"),
     "refreshIPAddress": MessageLookupByLibrary.simpleMessage("تحديث عنوان IP"),
-    "refreshIn": m34,
-    "refreshLocationsTooltip": m35,
-    "renewsOn": m36,
+    "refreshIn": m37,
+    "refreshLocationsTooltip": m38,
+    "renewsOn": m39,
     "resetAppDesc": MessageLookupByLibrary.simpleMessage("أعد الضبط عندما لا يعمل شيء ما"),
     "resetAppDialogContent": MessageLookupByLibrary.simpleMessage(
       "إذا تابعت إعادة ضبط التطبيق، فسيتم فصلك عن Mysterium VPN.",
@@ -639,7 +719,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "سيتم استئناف اشتراكك فورًا.",
     ),
     "resumeSubscriptionTitle": MessageLookupByLibrary.simpleMessage("استئناف الاشتراك؟"),
-    "resumesOn": m37,
+    "resumesOn": m40,
     "retryBtn": MessageLookupByLibrary.simpleMessage("إعادة المحاولة"),
     "reviewLeaveReviewBtn": MessageLookupByLibrary.simpleMessage("اترك تقييمًا"),
     "reviewPositiveTitle": MessageLookupByLibrary.simpleMessage("رائع! هل تمانع في ترك تقييم لنا؟"),
@@ -650,7 +730,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seePlansBtn": MessageLookupByLibrary.simpleMessage("عرض الخطط"),
     "selectEmailApp": MessageLookupByLibrary.simpleMessage("اختر تطبيق البريد الإلكتروني للمتابعة"),
     "semiAnnual": MessageLookupByLibrary.simpleMessage("نصف سنوي"),
-    "sendAgain": m38,
+    "sendAgain": m41,
     "serverUnreachableError": MessageLookupByLibrary.simpleMessage(
       "تعذّر الاتصال بالخادم. يُرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.",
     ),
@@ -781,8 +861,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "subscriptionPlanResidentialIPsDesc": MessageLookupByLibrary.simpleMessage(
       "اظهر كمستخدم منزلي عادي، مما يتيح لك الوصول إلى خدمات البث وتجنّب اكتشاف VPN.",
     ),
-    "subscriptionPlanSavePercent": m39,
-    "subscriptionPlanSaveWith": m40,
+    "subscriptionPlanSavePercent": m42,
+    "subscriptionPlanSaveWith": m43,
     "subscriptionPlanServers": MessageLookupByLibrary.simpleMessage("الخوادم"),
     "subscriptionPlanSupportedCountries": MessageLookupByLibrary.simpleMessage("الدول المدعومة"),
     "subscriptionPlanWireGuard": MessageLookupByLibrary.simpleMessage("بروتوكول VPN"),
@@ -794,15 +874,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "subscriptionResumed": MessageLookupByLibrary.simpleMessage("اشتراكك نشط مرة أخرى."),
     "subscriptionUpgrade": MessageLookupByLibrary.simpleMessage("ترقية"),
-    "subscriptionUpgradeCTA": m41,
+    "subscriptionUpgradeCTA": m44,
     "subscriptionUpgradeModalDescription": MessageLookupByLibrary.simpleMessage(
       "للوصول إلى أكثر من 7,500 عنوان IP سكني",
     ),
-    "subscriptionUpgradeModalTitle": m42,
+    "subscriptionUpgradeModalTitle": m45,
     "subscriptionUpgradeSeeAllPlans": MessageLookupByLibrary.simpleMessage("عرض جميع الخطط"),
     "subscriptionVerificationFailed": MessageLookupByLibrary.simpleMessage("إعادة محاولة التحقق"),
     "subscripton": MessageLookupByLibrary.simpleMessage("الاشتراك"),
-    "switchToLocationBtn": m43,
+    "switchToLocationBtn": m46,
     "system": MessageLookupByLibrary.simpleMessage("النظام"),
     "takeBackTheInternetLbl": MessageLookupByLibrary.simpleMessage("استعد الإنترنت."),
     "termsAndConditions": MessageLookupByLibrary.simpleMessage("الأحكام والشروط"),
@@ -858,7 +938,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunnelNoNetwork": MessageLookupByLibrary.simpleMessage("لم يتم اكتشاف اتصال بالإنترنت."),
     "tunnelPermissionRequired": MessageLookupByLibrary.simpleMessage("يجب منح الإذن لبدء نفق VPN."),
     "tunnelSetupError": MessageLookupByLibrary.simpleMessage("حدث خطأ أثناء إعداد النفق"),
-    "typeDelete": m44,
+    "typeDelete": m47,
     "typeFeedback": MessageLookupByLibrary.simpleMessage("اكتب ملاحظاتك هنا..."),
     "udpBlockedConfirm": MessageLookupByLibrary.simpleMessage("التبديل إلى OpenVPN"),
     "udpBlockedDesc": MessageLookupByLibrary.simpleMessage(
